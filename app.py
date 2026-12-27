@@ -10536,16 +10536,27 @@ def _send_order_cancellation_email(order_id, reason, admin_response=None):
             }
         )
 
+        bridge_url = (os.getenv("KIYARA_EMAIL_WEB_APP_URL") or "").strip()
+        bridge_token = (os.getenv("KIYARA_API_TOKEN") or "").strip()
+        use_https_bridge = bool(bridge_url and bridge_token)
+
+        if bool(bridge_url) != bool(bridge_token):
+            raise RuntimeError("Cancellation email HTTPS bridge configuration is incomplete.")
+
         host = (os.getenv("MAIL_SERVER") or "smtp.gmail.com").strip()
         port = int(os.getenv("MAIL_PORT", "587"))
         username = (os.getenv("MAIL_USERNAME") or "").strip()
         password = (os.getenv("MAIL_PASSWORD") or "").strip()
-        sender = (os.getenv("MAIL_DEFAULT_SENDER") or username).strip()
+        sender = (
+            os.getenv("MAIL_DEFAULT_SENDER")
+            or username
+            or "kiyaratonemilk@gmail.com"
+        ).strip()
         use_ssl = (
             os.getenv("MAIL_USE_SSL", "0").strip() == "1" or port == 465
         )
 
-        if not all([username, password, sender]):
+        if not use_https_bridge and not all([username, password, sender]):
             raise RuntimeError("Cancellation email SMTP configuration is incomplete.")
 
         customer_email = str(order.get("customer_email") or "").strip()
@@ -10596,29 +10607,83 @@ def _send_order_cancellation_email(order_id, reason, admin_response=None):
             filename=f"KIYARA-Cancellation-{order_number}.pdf"
         )
 
-        context = ssl.create_default_context()
+        if use_https_bridge:
+            import base64
 
-        if use_ssl:
-            with smtplib.SMTP_SSL(
-                host, port, context=context, timeout=25
-            ) as server:
-                server.login(username, password)
-                refused = server.send_message(message)
+            body_part = message.get_body(preferencelist=("plain",))
+            if body_part is None:
+                raise RuntimeError("Cancellation email body is missing.")
+
+            payload = {
+                "token": bridge_token,
+                "to": str(message["To"]),
+                "subject": str(message["Subject"]),
+                "body": body_part.get_content(),
+            }
+
+            for part in message.iter_attachments():
+                filename = part.get_filename()
+                attachment_bytes = part.get_payload(decode=True)
+
+                if filename and attachment_bytes is not None:
+                    payload["pdf_base64"] = base64.b64encode(
+                        attachment_bytes
+                    ).decode("ascii")
+                    payload["pdf_filename"] = filename
+                    break
+
+            api_request = Request(
+                bridge_url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST"
+            )
+
+            with urlopen(api_request, timeout=45) as response:
+                response_text = response.read().decode("utf-8")
+
+            try:
+                bridge_result = json.loads(response_text)
+            except json.JSONDecodeError as exc:
+                raise RuntimeError(
+                    "Cancellation email bridge returned an invalid response."
+                ) from exc
+
+            if bridge_result.get("success") is not True:
+                raise RuntimeError(
+                    "Cancellation email bridge rejected the message: "
+                    + str(bridge_result.get("error", "Unknown error"))
+                )
+
+            current_app.logger.info(
+                "Cancellation email accepted by HTTPS bridge: order=%s",
+                order_number
+            )
+
         else:
-            with smtplib.SMTP(host, port, timeout=25) as server:
-                server.ehlo()
-                server.starttls(context=context)
-                server.ehlo()
-                server.login(username, password)
-                refused = server.send_message(message)
+            context = ssl.create_default_context()
 
-        if refused:
-            raise RuntimeError("SMTP refused the cancellation email recipient.")
+            if use_ssl:
+                with smtplib.SMTP_SSL(
+                    host, port, context=context, timeout=25
+                ) as server:
+                    server.login(username, password)
+                    refused = server.send_message(message)
+            else:
+                with smtplib.SMTP(host, port, timeout=25) as server:
+                    server.ehlo()
+                    server.starttls(context=context)
+                    server.ehlo()
+                    server.login(username, password)
+                    refused = server.send_message(message)
 
-        current_app.logger.info(
-            "Cancellation email accepted by SMTP: order=%s",
-            order_number
-        )
+            if refused:
+                raise RuntimeError("SMTP refused the cancellation email recipient.")
+
+            current_app.logger.info(
+                "Cancellation email accepted by SMTP: order=%s",
+                order_number
+            )
 
     except Exception:
         current_app.logger.exception(
