@@ -62,6 +62,7 @@ from kiyara_ai import (
     match_products,
     detect_intent,
     detect_category,
+    detect_language,
 )
 
 from werkzeug.security import (
@@ -15368,7 +15369,7 @@ def kiyara_ai_chat():
 
         pending_checkout = session.get("kiyara_checkout_confirmation")
         yes_reply = bool(re.fullmatch(
-            r"\s*(?:yes|y|yeah|yep|sure|okay|ok|proceed|avunu|sare|haan)\s*[.!]?\s*",
+            r"\s*(?:yes|y|yeah|yep|sure|okay|ok|proceed|avunu|sare|haan)(?:[\s,]+(?:cash\s+on\s+delivery|cod|razorpay|online|card|upi))?\s*[.!]?\s*",
             message,
             flags=re.IGNORECASE
         ))
@@ -15654,11 +15655,37 @@ def kiyara_ai_chat():
 
         if direct_answer is not None:
             return ok(direct_answer,"verified_database",products=product_cards)
-        answer=generate_reply(
-            message, products=matched_products, history=history,
-            page_context=page_context, memory_context=memory_context
-        )
-        return ok(answer,"local_ai",products=[])
+        try:
+            answer=generate_reply(
+                message, products=matched_products, history=history,
+                page_context=page_context, memory_context=memory_context
+            )
+            return ok(answer,"local_ai",products=[])
+        except RuntimeError as exc:
+            current_app.logger.warning(
+                "KIYARA conversational AI unavailable; using safe fallback: %s",
+                str(exc)
+            )
+            language = detect_language(message)
+            if language == "te":
+                fallback = (
+                    'క్షమించండి, KIYARA AI సంభాషణ సేవ ప్రస్తుతం అందుబాటులో లేదు. అయితే మీ cart, products, orders మరియు checkout వివరాలను website లో చూడవచ్చు. మీ order లేదా payment పూర్తయిందని నేను నిర్ధారించలేను. దయచేసి My Orders లేదా Checkout పేజీలో verify చేయండి.'
+                )
+            elif language == "hi":
+                fallback = (
+                    "Maaf kijiye, KIYARA AI chat service abhi available nahi hai. "
+                    "Aap website par cart, products, orders aur checkout dekh sakte hain. "
+                    "Main order ya payment complete hone ki pushti nahi kar sakti. "
+                    "Kripya My Orders ya Checkout page par verify karein."
+                )
+            else:
+                fallback = (
+                    "Sorry, KIYARA's conversational AI is temporarily unavailable. "
+                    "You can still use the website to view your cart, products, orders "
+                    "and checkout. I cannot confirm that an order or payment is complete. "
+                    "Please verify it on the My Orders or Checkout page."
+                )
+            return ok(fallback, "local_ai_fallback", products=[])
 
     except RuntimeError as exc:
         current_app.logger.warning("KIYARA local AI unavailable: %s",str(exc))

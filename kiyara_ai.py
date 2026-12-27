@@ -14,6 +14,13 @@ OLLAMA_URL = os.getenv("KIYARA_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/"
 OLLAMA_MODEL = os.getenv("KIYARA_OLLAMA_MODEL", "llama3:latest")
 OLLAMA_TIMEOUT = int(os.getenv("KIYARA_OLLAMA_TIMEOUT", "180"))
 
+OLLAMA_PROXY_TOKEN = os.getenv("KIYARA_OLLAMA_PROXY_TOKEN", "").strip()
+OLLAMA_HEADERS = (
+    {"Authorization": f"Bearer {OLLAMA_PROXY_TOKEN}"}
+    if OLLAMA_PROXY_TOKEN else {}
+)
+
+
 SYSTEM_PROMPT = """You are Kiyara, a friendly customer-care assistant for KIYARA Dairy.
 Speak naturally and briefly in English, Telugu or Hindi, matching the customer's language.
 Be warm, clear, respectful and concise. Ask one focused question when details are missing.
@@ -48,7 +55,7 @@ CATEGORY_ALIASES = {
 }
 
 INTENT_PHRASES = {
-    "checkout_start": ("proceed to checkout", "continue to checkout", "go to checkout", "open checkout", "checkout", "place order", "buy now"),
+    "checkout_start": ("proceed to checkout", "continue to checkout", "go to checkout", "open checkout", "checkout", "place order", "place the order", "place my order", "buy now", "proceed to payment", "continue to payment", "go to payment", "open payment page", "payment page", "i want to pay", "pay now"),
     "cart_view": ("open cart page", "go to cart", "go to cart page", "take me to cart", "show my cart", "view my cart", "open my cart", "what is in my cart", "items in my cart", "check my cart", "my cart", "cart items", "naa cart", "cart lo em unnayi"),
     "wishlist_view": ("open wishlist page", "go to wishlist", "wishlist", "wish list", "saved products", "my favourites", "my favorites", "na wishlist"),
     "orders_view": ("open orders page", "go to orders", "my orders", "show orders", "order history", "previous orders", "recent orders", "na orders", "naa orders"),
@@ -313,7 +320,7 @@ def generate_reply(message, products=None, history=None, page_context=None, memo
     payload = {"model": OLLAMA_MODEL, "messages": messages, "stream": False,
                "options": {"temperature": 0.2, "num_predict": 180}}
     try:
-        response = requests.post(f"{OLLAMA_URL}/api/chat", json=payload, timeout=OLLAMA_TIMEOUT)
+        response = requests.post(f"{OLLAMA_URL}/api/chat", json=payload, headers=OLLAMA_HEADERS, timeout=OLLAMA_TIMEOUT)
         response.raise_for_status()
         answer = response.json().get("message", {}).get("content", "").strip()
         if not answer:
@@ -403,6 +410,7 @@ IMPORTANT SAFETY RULES:
         response = requests.post(
             f"{OLLAMA_URL}/api/chat",
             json=payload,
+            headers=OLLAMA_HEADERS,
             timeout=OLLAMA_TIMEOUT
         )
         response.raise_for_status()
