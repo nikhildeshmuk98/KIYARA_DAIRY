@@ -11645,40 +11645,122 @@ def _cash_otp_hash(order_id, admin_id, email, otp):
 
 
 def _send_cod_cash_receipt_email(order_id):
-    """Send COD cash receipt and the updated PDF invoice after DB commit."""
+    """Send COD cash receipt and updated PDF invoice through HTTPS bridge."""
     pdf_bytes, order = _build_order_invoice_pdf(order_id)
     email = str(order.get("customer_email") or "").strip()
     if not email:
-        raise RuntimeError("Customer email is missing; cash receipt email was not sent.")
+        raise RuntimeError(
+            "Customer email is missing; cash receipt email was not sent."
+        )
 
     host = (os.getenv("MAIL_SERVER") or "smtp.gmail.com").strip()
     port = int(os.getenv("MAIL_PORT", "587"))
     username = (os.getenv("MAIL_USERNAME") or "").strip()
     password = (os.getenv("MAIL_PASSWORD") or "").strip()
-    sender = (os.getenv("MAIL_DEFAULT_SENDER") or username).strip()
-    use_ssl = os.getenv("MAIL_USE_SSL", "0").strip() == "1" or port == 465
-    if not all([username, password, sender]):
-        raise RuntimeError("SMTP settings are incomplete; cash receipt email cannot be sent.")
+    bridge_url = (os.getenv("KIYARA_EMAIL_WEB_APP_URL") or "").strip()
+    bridge_token = (os.getenv("KIYARA_API_TOKEN") or "").strip()
+    sender = (
+        os.getenv("MAIL_DEFAULT_SENDER") or username
+        or "kiyaratonemilk@gmail.com"
+    ).strip()
+    use_ssl = (
+        os.getenv("MAIL_USE_SSL", "0").strip() == "1" or port == 465
+    )
+    use_https_bridge = bool(bridge_url and bridge_token)
 
+    if bool(bridge_url) != bool(bridge_token):
+        raise RuntimeError(
+            "KIYARA HTTPS email bridge configuration is incomplete."
+        )
+
+    if not use_https_bridge and not all([username, password, sender]):
+        raise RuntimeError(
+            "SMTP settings are incomplete; cash receipt email cannot be sent."
+        )
+
+    order_number = str(order["order_number"])
     message = EmailMessage()
-    message["Subject"] = f"Cash payment received - KIYARA Dairy order {order['order_number']}"
+    message["Subject"] = (
+        f"Cash payment received - KIYARA Dairy order {order_number}"
+    )
     message["From"] = sender
     message["To"] = email
     message.set_content(
-        f"Hello {order.get('customer_name') or 'Customer'},\\n\\n"
-        f"We have confirmed receipt of your COD cash payment for order {order['order_number']}.\\n"
-        f"Amount received: Rs. {Decimal(str(order['total_amount'])):.2f}\\n"
-        "Your updated PDF invoice is attached.\\n\\n"
+        f"Hello {order.get('customer_name') or 'Customer'},\n\n"
+        f"We have confirmed receipt of your COD cash payment for order "
+        f"{order_number}.\n"
+        f"Amount received: Rs. "
+        f"{Decimal(str(order['total_amount'])):.2f}\n"
+        "Your updated PDF invoice is attached.\n\n"
         "Thank you for choosing KIYARA Dairy!"
     )
     message.add_attachment(
-        pdf_bytes, maintype="application", subtype="pdf",
-        filename=f"KIYARA-Cash-Receipt-{order['order_number']}.pdf"
+        pdf_bytes,
+        maintype="application",
+        subtype="pdf",
+        filename=f"KIYARA-Cash-Receipt-{order_number}.pdf"
     )
+
+    if use_https_bridge:
+        body_part = message.get_body(preferencelist=("plain",))
+        if body_part is None:
+            raise RuntimeError("Email plain-text body is missing.")
+
+        payload = {
+            "token": bridge_token,
+            "to": email,
+            "subject": str(message["Subject"]),
+            "body": body_part.get_content(),
+        }
+
+        for part in message.iter_attachments():
+            filename = part.get_filename()
+            attachment_bytes = part.get_payload(decode=True)
+            if filename and attachment_bytes is not None:
+                import base64
+                payload["pdf_base64"] = base64.b64encode(
+                    attachment_bytes
+                ).decode("ascii")
+                payload["pdf_filename"] = filename
+                break
+
+        if "pdf_base64" not in payload:
+            raise RuntimeError("Cash receipt PDF attachment is missing.")
+
+        api_request = Request(
+            bridge_url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+
+        with urlopen(api_request, timeout=45) as response:
+            response_text = response.read().decode("utf-8")
+
+        try:
+            result = json.loads(response_text)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(
+                "Email bridge returned an unexpected response."
+            ) from exc
+
+        if result.get("success") is not True:
+            raise RuntimeError(
+                "Email bridge rejected the cash receipt: "
+                + str(result.get("error", "Unknown error"))
+            )
+
+        current_app.logger.info(
+            "COD cash receipt with PDF accepted by HTTPS bridge: order=%s",
+            order_number
+        )
+        return
 
     context = ssl.create_default_context()
     if use_ssl:
-        with smtplib.SMTP_SSL(host, port, context=context, timeout=25) as server:
+        with smtplib.SMTP_SSL(
+            host, port, context=context, timeout=25
+        ) as server:
             server.login(username, password)
             refused = server.send_message(message)
     else:
@@ -11688,11 +11770,13 @@ def _send_cod_cash_receipt_email(order_id):
             server.ehlo()
             server.login(username, password)
             refused = server.send_message(message)
+
     if refused:
         raise RuntimeError("SMTP refused the customer cash receipt email.")
+
     current_app.logger.info(
-        "COD cash receipt email with PDF accepted by SMTP: order=%s",
-        order["order_number"]
+        "COD cash receipt with PDF accepted by SMTP: order=%s",
+        order_number
     )
 
 
