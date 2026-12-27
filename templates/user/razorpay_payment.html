@@ -1,0 +1,102 @@
+
+{% extends "base.html" %}
+
+{% block title %}Complete Payment | Kiyara Dairy{% endblock %}
+
+{% block content %}
+<section class="container" style="max-width:650px; margin:40px auto; padding:24px;">
+    <div class="card" style="padding:28px; text-align:center;">
+        <h2>Complete Your Payment</h2>
+
+        <p>Order Number: <strong>{{ order.order_number }}</strong></p>
+
+        <h3 style="margin:20px 0;">
+            Amount: ₹{{ "%.2f"|format(order.total_amount) }}
+        </h3>
+
+        <p>Secure test payment powered by Razorpay.</p>
+
+        {% if csrf_token is defined %}
+        <input type="hidden" id="csrf-token" value="{{ csrf_token() }}">
+        {% endif %}
+
+        <button
+            type="button"
+            id="pay-button"
+            class="btn btn-primary"
+            style="padding:12px 25px;"
+        >
+            Pay Now
+        </button>
+
+        <p id="payment-message" style="margin-top:15px;"></p>
+
+        <a href="{{ url_for('my_order_detail', order_id=order.id) }}">
+            Back to Order
+        </a>
+    </div>
+</section>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+const payButton = document.getElementById("pay-button");
+const message = document.getElementById("payment-message");
+
+payButton.addEventListener("click", function () {
+    const options = {
+        key: {{ razorpay_key_id|tojson }},
+        amount: {{ (order.total_amount * 100)|int }},
+        currency: {{ order.currency|tojson }},
+        name: "Kiyara Dairy",
+        description: "Order {{ order.order_number }}",
+        order_id: {{ order.provider_order_id|tojson }},
+
+        handler: function (response) {
+            message.textContent = "Payment received. Verifying securely...";
+
+            const form = document.createElement("form");
+            form.method = "POST";
+            form.action = {{ url_for('razorpay_verify', order_id=order.id)|tojson }};
+
+            const fields = {
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_signature: response.razorpay_signature,
+                csrf_token: document.getElementById("csrf-token")?.value || ""
+            };
+
+            for (const [name, value] of Object.entries(fields)) {
+                const input = document.createElement("input");
+                input.type = "hidden";
+                input.name = name;
+                input.value = value;
+                form.appendChild(input);
+            }
+
+            document.body.appendChild(form);
+            form.submit();
+        },
+
+        modal: {
+            ondismiss: function () {
+                message.textContent = "Payment window closed. Your order is still awaiting payment.";
+            }
+        },
+
+        theme: {
+            color: "#287a45"
+        }
+    };
+
+    const razorpay = new Razorpay(options);
+
+    razorpay.on("payment.failed", function (response) {
+        message.textContent =
+            response.error.description || "Payment failed. Please try again.";
+    });
+
+    razorpay.open();
+});
+</script>
+{% endblock %}

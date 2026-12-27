@@ -1,0 +1,54 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local backups and database exports
+code_backups/
+database_backups/
+*.sql
+*.sql.gz
+
+# Logs
+*.log
+
+# Additional local backup protection
+*_backups/
+*BACKUP*/
+*.bak
+*.backup*
+*.before_*
+*_before_*
+*.zip
+
+# Local logs and generated files
+*.log
+
+# Exclude duplicate packages and local operational files
+.github/
+KIYARA_Birthday_Complete_Update/
+birthday_review/
+KIYARA_BACKUP_*/
+RECOVERY_BACKUPS_*/
+KIYARA_Birthday_*/
+MASTER_RECOVERY_REPORT*
+README_INSTALL.txt
+
+# Exclude local uploaded media and customer-related files
+static/uploads/
+
+# Exclude local maintenance and patch scripts
+backup_*.py
+*_db_check.py
+patch_*.py
+verify_*.py
+
+# Exclude root-level database migration exports
+/*.sql

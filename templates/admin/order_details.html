@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Order Details | KIYARA Dairy{% endblock %}
+{% block content %}
+<style>
+.od-wrap{max-width:1200px;margin:28px auto;padding:0 18px 48px;color:#243047}
+.od-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.od-card{background:#fff;border:1px solid #e5eaf0;border-radius:14px;padding:18px;margin:14px 0}
+.od-card h3{margin:0 0 14px;color:#173b32}
+.od-muted{color:#64748b;font-size:13px}
+.od-table{width:100%;border-collapse:collapse}
+.od-table th,.od-table td{padding:11px;border-bottom:1px solid #e8edf2;text-align:left}
+.od-table th{background:#f7faf9}
+.od-total{font-size:21px;font-weight:800;color:#126b4c}
+.od-btn{display:inline-block;padding:10px 15px;border-radius:8px;background:#176b50;color:white;text-decoration:none}
+.od-product{display:flex;align-items:center;gap:12px}
+.od-product img{width:58px;height:58px;object-fit:cover;border-radius:9px}
+@media(max-width:650px){.od-table{font-size:13px}.od-table th,.od-table td{padding:7px}}
+</style>
+
+<div class="od-wrap">
+    <p><a href="{{ url_for('admin_orders') }}">&#8377; Back to Orders</a></p>
+    <div class="od-card">
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div>
+                <h2 style="margin:0">Order #{{ order.id }}</h2>
+                <strong>{{ order.order_number }}</strong>
+                <p class="od-muted">Placed: {{ order.placed_at }}</p>
+            </div>
+            <div>
+                <span><strong>Status:</strong> {{ order.status|replace('_',' ')|title }}</span><br>
+                <a class="od-btn" style="margin-top:12px" href="{{ url_for('admin_order_invoice', order_id=order.id) }}">Download Invoice PDF</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="od-grid">
+        <section class="od-card">
+            <h3>Customer Details</h3>
+            <p><strong>{{ order.customer_name or '&#8377;' }}</strong></p>
+            <p>{{ order.customer_email or '&#8377;' }}</p>
+            <p>Recipient: {{ order.recipient_name or '&#8377;' }}</p>
+            <p>Phone: {{ order.recipient_phone or '&#8377;' }}</p>
+        </section>
+        <section class="od-card">
+            <h3>Delivery Address</h3>
+            {% if order.shipping_address_line1 and order.shipping_address_line1|string|lower != 'none' %}<p>{{ order.shipping_address_line1 }}</p>{% endif %}
+            {% if order.shipping_address_line2 and order.shipping_address_line2|string|lower != 'none' %}<p>{{ order.shipping_address_line2 }}</p>{% endif %}
+            {% if order.shipping_landmark and order.shipping_landmark|string|lower != 'none' %}<p>{{ order.shipping_landmark }}</p>{% endif %}
+            <p>{{ order.shipping_city or '' }}{% if order.shipping_state %}, {{ order.shipping_state }}{% endif %}</p>
+            <p>{{ order.shipping_postal_code or '' }}{% if order.shipping_country %}, {{ order.shipping_country }}{% endif %}</p>
+            {% if order.customer_note %}<p><strong>Customer instructions:</strong> {{ order.customer_note }}</p>{% endif %}
+        </section>
+        <section class="od-card">
+            <h3>Payment</h3>
+            <p>Method: {{ order.payment_method or '&#8377;' }}</p>
+            <p>Payment status: {{ order.payment_status or '&#8377;' }}</p>
+        </section>
+    </div>
+
+    <section class="od-card">
+        <h3>Ordered Products</h3>
+        <div style="overflow-x:auto">
+        <table class="od-table">
+            <thead><tr><th>Product</th><th>Quantity</th><th>Unit Price</th><th>Line Total</th></tr></thead>
+            <tbody>
+            {% for item in items %}
+                <tr>
+                    <td>
+                        <div class="od-product">
+                            {% set image_path = item.get('product_image_url') or item.get('image_url') or item.get('image') %}
+                            {% if image_path %}<img src="{{ image_path }}" alt="">{% endif %}
+                            <span>{{ item.get('product_name') or item.get('name') or 'Product' }}</span>
+                        </div>
+                    </td>
+                    <td>{{ item.get('quantity', 0) }}</td>
+                    <td>&#8377;{{ item.get('unit_price', 0) }}</td>
+                    <td>&#8377;{{ item.get('line_total') or item.get('total_price') or ((item.get('quantity',0)|float) * (item.get('unit_price',0)|float)) }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4">No order items found.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </section>
+
+    {% if combo_rows %}
+    <section class="od-card">
+        <h3>Combo Offer Breakdown</h3>
+        {% for combo in combo_rows %}
+            <p><strong>{{ combo.offer_title }}</strong> &#8377; {{ combo.discount_type }} {{ combo.discount_value }}</p>
+            <p class="od-muted">Eligible subtotal: &#8377;{{ combo.combo_subtotal }} | Savings: &#8377;{{ combo.discount_amount }}</p>
+            {% for ci in combo['items'] %}
+                <p>{{ ci.product_name }} ? Qty: {{ ci.quantity }} ? Unit price: &#8377;{{ ci.unit_price }}</p>
+            {% endfor %}
+        {% endfor %}
+        <p><strong>Total combo savings: &#8377;{{ combo_savings }}</strong></p>
+    </section>
+    {% endif %}
+
+    {% if special_discounts %}
+    <section class="od-card">
+        <h3>Special Offers Breakdown</h3>
+        {% for offer in special_discounts %}
+            <p><strong>{{ offer.offer_title }}</strong></p>
+            <p class="od-muted">Eligible subtotal: &#8377;{{ offer.eligible_subtotal }} | Savings: &#8377;{{ offer.discount_amount }}</p>
+            {% for si in offer['items'] %}
+                <p>{{ si.product_name }} &#8212; Qty: {{ si.quantity }} &times; Unit price: &#8377;{{ si.unit_price }} &#8212; Discount: &#8377;{{ si.discount_amount }}</p>
+            {% endfor %}
+        {% endfor %}
+        <p><strong>Total special-offer savings: &#8377;{{ special_savings }}</strong></p>
+    </section>
+    {% endif %}
+
+    <section class="od-card">
+        <h3>Order Price Summary</h3>
+        <table class="od-table">
+            <tr><td>Subtotal</td><td>&#8377;{{ order.subtotal }}</td></tr>
+            <tr><td>Total discount</td><td>&#8377;{{ order.discount_amount }}</td></tr>
+            {% if coupon %}
+            <tr><td>Coupon applied</td><td>{{ coupon.code }} ({{ coupon.discount_type }}: {{ coupon.discount_value }})</td></tr>
+            {% endif %}
+            <tr><td>Delivery charge</td><td>&#8377;{{ order.delivery_charge }}</td></tr>
+            <tr><td>Tax</td><td>&#8377;{{ order.tax_amount }}</td></tr>
+            <tr><td class="od-total">Final Total</td><td class="od-total">&#8377;{{ order.total_amount }}</td></tr>
+        </table>
+    </section>
+
+    {% if cancellation_request %}
+    <section class="od-card">
+        <h3>Cancellation Request</h3>
+        <p>Reason: {{ cancellation_request.reason }}</p>
+        <p>Status: {{ cancellation_request.status|title }}</p>
+        <p>Requested: {{ cancellation_request.requested_at }}</p>
+        {% if cancellation_request.reviewed_at %}<p>Reviewed: {{ cancellation_request.reviewed_at }}</p>{% endif %}
+        {% if cancellation_request.admin_response %}<p>Admin response: {{ cancellation_request.admin_response }}</p>{% endif %}
+    </section>
+    {% endif %}
+
+    <section class="od-card">
+        <h3>Current Order Progress</h3>
+        <p>{{ order.status|replace('_',' ')|title }}</p>
+        <p class="od-muted">Use the status controls on the Admin Orders page to update delivery progress.</p>
+    </section>
+</div>
+{% endblock %}

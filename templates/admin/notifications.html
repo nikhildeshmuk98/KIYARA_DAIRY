@@ -1,0 +1,340 @@
+
+{% extends "base.html" %}
+
+{% block title %}Notification Campaigns | KIYARA Dairy{% endblock %}
+
+{% block content %}
+<style>
+    .campaign-page {
+        max-width: 1050px;
+        margin: 30px auto;
+        padding: 20px;
+    }
+
+    .campaign-header {
+        margin-bottom: 25px;
+    }
+
+    .campaign-header h1 {
+        font-size: 28px;
+        margin-bottom: 8px;
+    }
+
+    .campaign-header p {
+        color: #64748b;
+    }
+
+    .campaign-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(260px, 0.7fr);
+        gap: 22px;
+        align-items: start;
+    }
+
+    .campaign-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 5px 20px rgba(0,0,0,.04);
+    }
+
+    .campaign-card h2 {
+        font-size: 19px;
+        margin: 0 0 20px;
+    }
+
+    .campaign-field {
+        margin-bottom: 18px;
+    }
+
+    .campaign-field label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+
+    .campaign-field input,
+    .campaign-field textarea,
+    .campaign-field select {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        font: inherit;
+    }
+
+    .campaign-field textarea {
+        min-height: 130px;
+        resize: vertical;
+    }
+
+    .recipient-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        margin-bottom: 15px;
+    }
+
+    .recipient-options label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 500;
+    }
+
+    .customer-list {
+        max-height: 260px;
+        overflow-y: auto;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 12px;
+    }
+
+    .customer-option {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 4px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .customer-option:last-child {
+        border-bottom: 0;
+    }
+
+    .customer-option span {
+        display: block;
+    }
+
+    .customer-option small {
+        color: #64748b;
+    }
+
+    .campaign-submit {
+        width: 100%;
+        padding: 14px;
+        background: #15803d;
+        color: white;
+        border: 0;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 15px;
+        cursor: pointer;
+    }
+
+    .campaign-submit:hover {
+        background: #166534;
+    }
+
+    .campaign-info {
+        background: #f8fafc;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 15px;
+    }
+
+    .campaign-info strong {
+        display: block;
+        margin-bottom: 6px;
+    }
+
+    .campaign-info p {
+        margin: 0;
+        color: #64748b;
+        line-height: 1.6;
+        font-size: 14px;
+    }
+
+    .campaign-warning {
+        background: #fff7ed;
+        border: 1px solid #fed7aa;
+        border-radius: 10px;
+        padding: 13px;
+        color: #9a3412;
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    @media (max-width: 750px) {
+        .campaign-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .campaign-page {
+            padding: 12px;
+        }
+
+        .campaign-card {
+            padding: 17px;
+        }
+    }
+</style>
+
+<main class="campaign-page">
+
+    <div class="campaign-header">
+        <h1>🔔 Notification Campaigns</h1>
+        <p>Send announcements, festival greetings, offers and important updates to KIYARA customers.</p>
+    </div>
+
+    <div class="campaign-grid">
+
+        <section class="campaign-card">
+
+            <h2>Create Notification</h2>
+
+            <form method="POST" action="{{ url_for('admin_notifications') }}">
+
+                {% if csrf_token is defined %}
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+                {% endif %}
+
+                <div class="campaign-field">
+                    <label>Recipients</label>
+
+                    <div class="recipient-options">
+                        <label>
+                            <input type="radio"
+                                   name="recipient_type"
+                                   value="all"
+                                   checked
+                                   onchange="toggleCustomerList()">
+                            All active customers
+                        </label>
+
+                        <label>
+                            <input type="radio"
+                                   name="recipient_type"
+                                   value="selected"
+                                   onchange="toggleCustomerList()">
+                            Selected customers
+                        </label>
+                    </div>
+                </div>
+
+                <div class="campaign-field"
+                     id="customerSelection"
+                     hidden>
+
+                    <label>Select Customers</label>
+
+                    <div class="customer-list">
+
+                        {% for customer in customers %}
+                        <label class="customer-option">
+
+                            <input type="checkbox"
+                                   name="customer_ids"
+                                   value="{{ customer.id }}">
+
+                            <span>
+                                <strong>{{ customer.full_name }}</strong>
+                                <small>{{ customer.email }}</small>
+                            </span>
+
+                        </label>
+                        {% else %}
+                        <p>No active customers available.</p>
+                        {% endfor %}
+
+                    </div>
+                </div>
+
+                <div class="campaign-field">
+                    <label for="title">Notification Title</label>
+
+                    <input type="text"
+                           id="title"
+                           name="title"
+                           maxlength="160"
+                           placeholder="Example: Special Festival Offer!"
+                           required>
+                </div>
+
+                <div class="campaign-field">
+                    <label for="message">Notification Message</label>
+
+                    <textarea id="message"
+                              name="message"
+                              maxlength="500"
+                              placeholder="Write your announcement here..."
+                              required></textarea>
+                </div>
+
+                <div class="campaign-field">
+                    <label for="link_url">Internal Website Link</label>
+
+                    <input type="text"
+                           id="link_url"
+                           name="link_url"
+                           maxlength="500"
+                           value="/notifications"
+                           placeholder="/offers">
+                    <small>Example: /offers or /notifications</small>
+                </div>
+
+                <button type="submit" class="campaign-submit">
+                    Send Notification
+                </button>
+
+            </form>
+
+        </section>
+
+        <aside class="campaign-card">
+
+            <h2>Campaign Information</h2>
+
+            <div class="campaign-info">
+                <strong>👥 Active Customers</strong>
+                <p>{{ customers|length }} active customer accounts are currently available.</p>
+            </div>
+
+            <div class="campaign-info">
+                <strong>⚡ Automatic Notifications</strong>
+                <p>Customers receive updates through the existing notification system while their website is open.</p>
+            </div>
+
+            <div class="campaign-info">
+                <strong>🔔 Notification History</strong>
+                <p>Sent notifications appear in each customer's notification history with read and unread status.</p>
+            </div>
+
+            <div class="campaign-warning">
+                <strong>Important:</strong>
+                Sending to all active customers creates a notification for every active customer. Verify the message and recipient selection before submitting.
+            </div>
+
+        </aside>
+
+    </div>
+
+</main>
+
+<script>
+function toggleCustomerList() {
+    const selected = document.querySelector(
+        'input[name="recipient_type"]:checked'
+    );
+
+    const customerSelection = document.getElementById(
+        "customerSelection"
+    );
+
+    const showCustomers = selected && selected.value === "selected";
+
+    customerSelection.hidden = !showCustomers;
+
+    customerSelection.querySelectorAll(
+        'input[name="customer_ids"]'
+    ).forEach(function (checkbox) {
+        checkbox.required = false;
+    });
+}
+</script>
+
+{% endblock %}

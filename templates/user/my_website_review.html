@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}My Website Review | KIYARA Dairy{% endblock %}
+
+{% block content %}
+<style>
+  .kwr {
+    --page:#f7f4ec; --card:#fff; --text:#14261d; --muted:#64746a;
+    --line:#ded8c8; --green:#14613f; --gold:#c59632;
+    max-width:920px; margin:32px auto 55px; padding:24px 18px;
+    color:var(--text); font-family:Manrope,system-ui,sans-serif;
+  }
+  .kwr * { box-sizing:border-box; }
+  .kwr-hero {
+    padding:34px; border-radius:25px; margin-bottom:23px;
+    color:#fffaf0;
+    background:linear-gradient(125deg,#0b3524,#176b47 72%,#a77b28);
+    border-bottom:4px solid #f2c75c;
+    box-shadow:0 18px 38px rgba(5,30,18,.2);
+  }
+  .kwr-hero .eyebrow {
+    color:#f4d98e; font-size:12px; font-weight:800;
+    letter-spacing:2px; text-transform:uppercase;
+  }
+  .kwr-hero h1 {
+    margin:10px 0; font:700 clamp(27px,5vw,39px) Georgia,serif;
+  }
+  .kwr-hero p { color:#e5f1e8; line-height:1.7; margin:0; }
+  .kwr-card {
+    background:var(--card); border:1px solid var(--line);
+    border-radius:22px; padding:27px; margin-bottom:20px;
+    box-shadow:0 12px 30px rgba(20,38,29,.07);
+  }
+  .kwr-card h2 { font:700 24px Georgia,serif; margin:0 0 10px; }
+  .kwr-muted { color:var(--muted); line-height:1.7; }
+  .kwr-stars {
+    display:flex;
+    align-items:center;
+    gap:9px;
+    margin:16px 0 20px;
+    flex-wrap:wrap;
+  }
+  .kwr-stars input {
+    position:absolute;
+    width:1px;
+    height:1px;
+    padding:0;
+    margin:-1px;
+    overflow:hidden;
+    clip:rect(0,0,0,0);
+    white-space:nowrap;
+    border:0;
+  }
+  .kwr-stars label {
+    display:inline-block;
+    font-size:40px;
+    line-height:1;
+    color:#c9c4b8;
+    cursor:pointer;
+    user-select:none;
+    transition:transform .15s,color .15s;
+  }
+  .kwr-stars label:hover { transform:scale(1.12); }
+  .kwr-stars:has(#kwr-star-1:checked) label[for="kwr-star-1"],
+  .kwr-stars:has(#kwr-star-2:checked) label[for="kwr-star-1"],
+  .kwr-stars:has(#kwr-star-2:checked) label[for="kwr-star-2"],
+  .kwr-stars:has(#kwr-star-3:checked) label[for="kwr-star-1"],
+  .kwr-stars:has(#kwr-star-3:checked) label[for="kwr-star-2"],
+  .kwr-stars:has(#kwr-star-3:checked) label[for="kwr-star-3"],
+  .kwr-stars:has(#kwr-star-4:checked) label[for="kwr-star-1"],
+  .kwr-stars:has(#kwr-star-4:checked) label[for="kwr-star-2"],
+  .kwr-stars:has(#kwr-star-4:checked) label[for="kwr-star-3"],
+  .kwr-stars:has(#kwr-star-4:checked) label[for="kwr-star-4"],
+  .kwr-stars:has(#kwr-star-5:checked) label[for="kwr-star-1"],
+  .kwr-stars:has(#kwr-star-5:checked) label[for="kwr-star-2"],
+  .kwr-stars:has(#kwr-star-5:checked) label[for="kwr-star-3"],
+  .kwr-stars:has(#kwr-star-5:checked) label[for="kwr-star-4"],
+  .kwr-stars:has(#kwr-star-5:checked) label[for="kwr-star-5"] {
+    color:#d5a32d;
+  }
+  .kwr-stars input:focus-visible + label {
+    outline:3px solid #176b47;
+    outline-offset:5px;
+    border-radius:4px;
+  }
+  .kwr label.kwr-field-label {
+    display:block; font-weight:800; margin:18px 0 8px;
+  }
+  .kwr textarea {
+    display:block; width:100%; min-height:155px; resize:vertical;
+    border:1.5px solid var(--line); border-radius:14px;
+    background:#fffdf8; color:#14261d; padding:15px;
+    font:500 15px/1.7 Manrope,system-ui,sans-serif;
+  }
+  .kwr textarea:focus { outline:3px solid rgba(20,97,63,.15); border-color:var(--green); }
+  .kwr-submit {
+    border:0; border-radius:13px; padding:14px 23px;
+    color:white; background:linear-gradient(110deg,#105536,#1d7950);
+    font-weight:800; cursor:pointer; margin-top:17px;
+  }
+  .kwr-delete {
+    border:1px solid #b94b43; color:#a3332c; background:#fff;
+    border-radius:12px; padding:12px 17px; font-weight:800; cursor:pointer;
+  }
+  .kwr-review-stars { color:#d5a32d; font-size:25px; letter-spacing:3px; }
+  .kwr-tag {
+    display:inline-block; padding:6px 11px; border-radius:20px;
+    background:#edf6ef; color:#17623e; font-size:12px; font-weight:800;
+  }
+  @media(max-width:600px) {
+    .kwr-hero,.kwr-card { padding:22px; }
+    .kwr-stars label { font-size:33px; }
+  }
+  :is(.dark,.dark-mode,.dark-theme,[data-theme="dark"],[data-bs-theme="dark"]) .kwr {
+    --page:#08130e; --card:#11221a; --text:#fbf7ea;
+    --muted:#c3d1c8; --line:#375244; --green:#f2c75c;
+  }
+  :is(.dark,.dark-mode,.dark-theme,[data-theme="dark"],[data-bs-theme="dark"]) .kwr-card {
+    background:var(--card); color:var(--text);
+  }
+  :is(.dark,.dark-mode,.dark-theme,[data-theme="dark"],[data-bs-theme="dark"]) .kwr textarea {
+    background:#0b1a13; color:#fbf7ea; border-color:#375244;
+  }
+</style>
+
+<main class="kwr">
+  <header class="kwr-hero">
+    <div class="eyebrow">KIYARA Dairy &mdash; Your Voice Matters</div>
+    <h1>Share Your Experience</h1>
+    <p>Your feedback helps us serve every family better.
+       Tell us about your experience with KIYARA Dairy.</p>
+  </header>
+
+  {% if review %}
+    <section class="kwr-card">
+      <span class="kwr-tag">YOUR ACTIVE REVIEW</span>
+      <h2 style="margin-top:15px;">Thank you for sharing your experience!</h2>
+      <div class="kwr-review-stars" aria-label="{{ review.rating }} out of 5 stars">
+        {% for i in range(1,6) %}{% if i <= review.rating %}&#9733;{% else %}&#9734;{% endif %}{% endfor %}
+      </div>
+      <p style="white-space:pre-wrap;line-height:1.8;">{{ review.review_text }}</p>
+      <p class="kwr-muted">Submitted: {{ review.created_at.strftime('%d %b %Y') if review.created_at else 'Recently' }}</p>
+
+      <form method="POST" action="{{ url_for('delete_my_website_review') }}"
+            onsubmit="return confirm('Delete your active website review? You can submit a new one afterwards.');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="kwr-delete" type="submit">Delete My Review</button>
+      </form>
+    </section>
+
+  {% else %}
+    <section class="kwr-card">
+      <h2>How was your KIYARA experience?</h2>
+      <p class="kwr-muted">Choose a star rating and share your honest feedback.</p>
+
+      <form method="POST" action="{{ url_for('my_website_review') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label class="kwr-field-label">Your rating</label>
+        <div class="kwr-stars" role="radiogroup" aria-label="Rating from one to five stars">
+          {% for i in range(1,6) %}
+            <input type="radio" id="kwr-star-{{ i }}" name="rating" value="{{ i }}" required>
+            <label for="kwr-star-{{ i }}" title="{{ i }} out of 5 stars">&#9733;</label>
+          {% endfor %}
+        </div>
+
+        <label class="kwr-field-label" for="kwr-review-text">Your experience</label>
+        <textarea id="kwr-review-text" name="review_text"
+          minlength="10" maxlength="2000" required
+          placeholder="Tell us what you loved or what we can improve..."></textarea>
+        <p class="kwr-muted">10 - 2000 characters. Your honest feedback is welcome.</p>
+
+        <button class="kwr-submit" type="submit">Submit My Review</button>
+      </form>
+    </section>
+
+  {% endif %}
+</main>
+{% endblock %}

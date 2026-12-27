@@ -1,0 +1,179 @@
+
+{% extends "base.html" %}
+
+{% block title %}Settings | KIYARA Dairy{% endblock %}
+
+{% block content %}
+
+<style>
+    .settings-page {
+        max-width: 900px;
+        margin: 35px auto;
+        padding: 20px;
+    }
+
+    .settings-header {
+        margin-bottom: 25px;
+    }
+
+    .settings-header h1 {
+        font-size: 28px;
+        color: #166534;
+        margin-bottom: 8px;
+    }
+
+    .settings-header p {
+        color: #64748b;
+    }
+
+    .settings-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 25px;
+        margin-bottom: 20px;
+        box-shadow: 0 5px 20px rgba(0,0,0,.04);
+    }
+
+    .settings-card h2 {
+        font-size: 19px;
+        margin: 0 0 18px;
+        color: #172033;
+    }
+
+    .settings-option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+
+    .settings-option-info {
+        flex: 1;
+        min-width: 220px;
+    }
+
+    .settings-option-info strong {
+        display: block;
+        margin-bottom: 7px;
+        color: #172033;
+    }
+
+    .settings-option-info p {
+        margin: 0;
+        color: #64748b;
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .sound-toggle-button {
+        border: 0;
+        border-radius: 10px;
+        padding: 13px 20px;
+        background: #166534;
+        color: white;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+        min-width: 190px;
+    }
+
+    .sound-toggle-button:hover {
+        background: #14532d;
+    }
+
+    .sound-status {
+        margin-top: 16px;
+        padding: 12px;
+        border-radius: 9px;
+        background: #f0fdf4;
+        color: #166534;
+        font-size: 14px;
+    }
+
+    .settings-note {
+        margin-top: 14px;
+        color: #64748b;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    @media(max-width:600px) {
+        .settings-page {
+            padding: 12px;
+        }
+
+        .settings-card {
+            padding: 18px;
+        }
+
+        .sound-toggle-button {
+            width: 100%;
+        }
+    }
+</style>
+
+<main class="settings-page">
+
+    <header class="settings-header">
+        <h1>⚙️ Account Settings</h1>
+        <p>Manage your KIYARA Dairy website preferences.</p>
+    </header>
+
+    <section class="settings-card">
+
+        <h2>🔔 Notification Preferences</h2>
+
+        <div class="settings-option">
+
+            <div class="settings-option-info">
+                <strong>🥛 KIYARA Signature Notification Sound</strong>
+
+                <p>
+                    Enable our special KIYARA notification tone.
+                    You will hear a pleasant musical chime when
+                    a new notification arrives.
+                </p>
+            </div>
+
+            <button
+                type="button"
+                id="kiyaraSoundToggle"
+                class="sound-toggle-button"
+                aria-pressed="false">
+                🔕 Enable KIYARA Sound
+            </button>
+
+        </div>
+
+        <div
+            id="kiyaraSoundStatus"
+            class="sound-status"
+            role="status"
+            aria-live="polite">
+            Checking sound preference...
+        </div>
+
+        <p class="settings-note">
+            Your sound preference is saved in this browser.
+            Browser sound permissions and autoplay restrictions
+            may affect automatic playback.
+        </p>
+
+    </section>
+
+    <section class="settings-card">
+
+        <h2>🥛 About KIYARA Dairy</h2>
+
+        <p style="color:#64748b;line-height:1.7;">
+            Freshness you can trust — KIYARA Dairy,
+            delivered with care.
+        </p>
+
+    </section>
+
+</main>
+
+{% endblock %}

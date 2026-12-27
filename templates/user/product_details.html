@@ -1,0 +1,522 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} | KIYARA Dairy{% endblock %}
+{% block meta_description %}{{ product.short_description or product.description or 'Discover fresh quality dairy products from KIYARA Dairy.' }}{% endblock %}
+
+{% block head %}
+<style>
+.kd-detail-page{--card:#fff;--soft:#f8f4e9;--text:#102a5a;--muted:#647089;--line:#e8dbb8;--gold:#9c741f;--stage:radial-gradient(circle at 50% 30%,#fff,#eee5cf);--shadow:0 24px 55px -22px rgba(16,42,90,.32);width:min(1180px,94%);margin:32px auto 75px;color:var(--text)}
+html[data-theme="dark"] .kd-detail-page{--card:#111d36;--soft:#182744;--text:#f6ecd2;--muted:#adb9d3;--line:#574a2e;--gold:#e8c675;--stage:radial-gradient(circle at 50% 30%,#fffdf6,#d9cfb4);--shadow:0 28px 60px -20px rgba(0,0,0,.75)}
+.kd-detail-page *{box-sizing:border-box}
+.kd-detail-page a{text-decoration:none}
+.kd-detail-page :is(h1,h2,h3,.kd-review-name,.kd-review-title){font-family:var(--serif);color:var(--text);margin-top:0}
+.kd-detail-page p{color:var(--muted);line-height:1.8}
+.kd-breadcrumb{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:22px;font-size:13px;color:var(--muted)}
+.kd-breadcrumb a,.kd-back-link,.kd-login-review a{color:var(--gold);font-weight:800}
+.kd-detail-card,.kd-content-section,.kd-related-card{background:var(--card);border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow)}
+.kd-detail-card{display:grid;grid-template-columns:1.05fr 1fr;gap:42px;padding:26px}
+.kd-content-section{margin-top:30px;padding:28px}
+.kd-image-panel{position:relative;min-height:470px;border-radius:22px;background:var(--stage);border:1px solid var(--line);perspective:1100px}
+.kd-main-image,.kd-image-placeholder{position:absolute;inset:0;width:100%;height:100%}
+.kd-main-image{object-fit:contain;padding:32px;filter:drop-shadow(0 26px 20px rgba(0,0,0,.25));transition:transform .2s ease-out}
+.kd-image-placeholder{display:grid;place-items:center;font-size:100px}
+.kd-featured-label{position:absolute;top:16px;left:16px;z-index:3;padding:8px 14px;border-radius:30px;background:#0d1b3a;color:#f3d98f;font-size:12px;font-weight:800}
+.kd-detail-wishlist-form{margin:0}
+.kd-detail-wishlist{position:absolute;top:14px;right:14px;z-index:4;width:50px;height:50px;padding:0;display:grid;place-items:center;border-radius:50%;cursor:pointer;border:1.5px solid #e8c675;background:radial-gradient(circle at 30% 25%,#263a68,#070d1c);box-shadow:0 10px 20px rgba(0,0,0,.35);transition:.25s}
+.kd-detail-wishlist svg{width:25px;height:25px;fill:transparent;stroke:#f3d98f;stroke-width:1.8}
+.kd-detail-wishlist:hover{transform:scale(1.12)}
+.kd-detail-wishlist:hover svg,.kd-detail-wishlist.active svg{fill:#ff4f73;stroke:#ff4f73;filter:drop-shadow(0 0 7px #ff4f73)}
+.kd-product-info{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.kd-category{color:var(--gold);font-weight:800;margin-bottom:10px}
+.kd-product-title{font-size:clamp(28px,4vw,44px);line-height:1.18;margin-bottom:12px}
+.kd-rating{display:flex;gap:10px;align-items:center;color:#d9a02b}
+.kd-rating-count,.kd-unit,.kd-old-price,.kd-review-date{color:var(--muted);font-size:13px}
+.kd-price-area{padding:16px 0;margin-bottom:16px;border-block:1px solid var(--line)}
+.kd-price{font:800 42px var(--serif);color:var(--gold)}
+.kd-old-price{text-decoration:line-through;margin-left:10px}
+.kd-stock{color:#1d9d63;font-weight:800;font-size:13px;margin-bottom:18px}
+.kd-stock.out{color:#e05260}
+.kd-buy-form{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-bottom:16px}
+.kd-quantity{display:grid;gap:6px;font-size:12px;font-weight:800}
+.kd-detail-page :is(.kd-quantity input,.kd-form-group input,.kd-form-group textarea){background:var(--soft);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:13px 15px;font:inherit}
+.kd-quantity input{width:95px;height:52px}
+.kd-add-button,.kd-submit-review,.kd-related-link,.kd-drawer .gold{display:inline-flex;justify-content:center;align-items:center;min-height:52px;padding:0 24px;border:1px solid #e8c675;border-radius:999px;background:linear-gradient(135deg,#f8e4a8,#c9962f);color:#1c1503;font-weight:800;cursor:pointer;box-shadow:0 14px 26px -12px rgba(201,150,47,.9);transition:.25s}
+.kd-add-button{flex:1;min-width:180px}
+.kd-add-button:hover,.kd-submit-review:hover,.kd-related-link:hover{transform:translateY(-3px);filter:brightness(1.08)}
+.kd-add-button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.kd-info-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px}
+.kd-info-item,.kd-review-form,.kd-login-review{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:15px}
+.kd-info-item{text-align:center;font-size:12px;font-weight:800}
+.kd-info-item span{display:block;font-size:24px}
+.kd-description,.kd-benefits,.kd-review-comment{white-space:pre-line;overflow-wrap:anywhere}
+.kd-review-card{padding:18px 0;border-bottom:1px solid var(--line)}
+.kd-review-top,.kd-review-author,.kd-review-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.kd-review-top{justify-content:space-between}
+.kd-review-date{display:block}
+.kd-review-stars{color:#d9a02b}
+.kd-avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--line)}
+.kd-avatar-fallback{display:grid;place-items:center;font-weight:800}
+.kd-verified{color:#1d9d63;font-size:12px;font-weight:800}
+.kd-review-actions form{margin:10px 0 0}
+.kd-like-button,.kd-delete-review-button{padding:8px 14px;border-radius:30px;border:1px solid var(--line);background:var(--soft);color:var(--text);font-weight:800;cursor:pointer}
+.kd-like-button.liked{border-color:#ff4f73;color:#ff4f73}
+.kd-delete-review-button{color:#e05260}
+.kd-review-form{margin-top:20px;padding:22px}
+.kd-form-group{margin-bottom:16px}
+.kd-form-group>label{display:block;margin-bottom:8px;font-weight:800;font-size:13px}
+.kd-form-group>input,.kd-form-group textarea{width:100%}
+.kd-form-group textarea{min-height:120px;resize:vertical}
+.kd-star-picker{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:5px}
+.kd-star-picker input{position:absolute;opacity:0}
+.kd-star-picker label{font-size:36px;line-height:1;color:#9ba3b4;cursor:pointer}
+.kd-star-picker label:hover,.kd-star-picker label:hover~label,.kd-star-picker input:checked~label{color:#eab53c}
+.kd-star-picker input:focus-visible+label{outline:2px solid var(--gold)}
+.kd-related-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px}
+.kd-related-card{overflow:hidden;display:flex;flex-direction:column;transition:.3s}
+.kd-related-card:hover{transform:translateY(-8px);border-color:var(--gold)}
+.kd-related-image{position:relative;height:230px;background:var(--stage);display:grid;place-items:center}
+.kd-related-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:14px}
+.kd-related-placeholder{font-size:56px}
+.kd-related-info{flex:1;display:flex;flex-direction:column;gap:8px;padding:16px}
+.kd-related-info h3{font-size:16px;margin:0}
+.kd-related-price{color:var(--gold);font-size:22px;font-weight:800}
+.kd-related-link{margin-top:auto;min-height:44px}
+.kd-veil{position:fixed;inset:0;z-index:100000;display:flex;justify-content:flex-end;background:rgba(3,8,20,.65);opacity:0;visibility:hidden;transition:.3s}
+.kd-veil.open{opacity:1;visibility:visible}
+.kd-drawer{width:min(400px,92vw);padding:26px;display:flex;flex-direction:column;gap:14px;overflow:auto;text-align:center;background:var(--card);border-left:1px solid var(--gold);transform:translateX(100%);transition:.4s}
+.kd-veil.open .kd-drawer{transform:none}
+.kd-drawer img{height:230px;flex-shrink:0;object-fit:contain;padding:14px;border-radius:20px;background:var(--stage)}
+.kd-veil.open img{animation:kdIn .8s}
+.kd-drawer button{min-height:48px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--text);font-weight:800;cursor:pointer}
+@keyframes kdIn{from{opacity:0;transform:perspective(800px) rotateY(-70deg) scale(.6)}}
+@media(max-width:760px){.kd-detail-card{grid-template-columns:1fr;gap:22px;padding:14px}.kd-image-panel{min-height:340px}.kd-content-section{padding:18px}.kd-info-strip{grid-template-columns:1fr}.kd-price{font-size:34px}}
+@media(prefers-reduced-motion:reduce){.kd-detail-page *{transition:none!important;animation:none!important}}
+
+.kd-special-offer-badge{
+  position:absolute!important;
+  top:8px!important;
+  left:8px!important;
+  bottom:auto!important;
+  right:auto!important;
+  z-index:20!important;
+  width:66px!important;
+  height:58px!important;
+  min-width:66px!important;
+  min-height:58px!important;
+  box-sizing:border-box!important;
+  padding:12px 5px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+  overflow:hidden!important;
+  clip-path:polygon(50% 0%,61% 10%,76% 4%,82% 19%,98% 25%,91% 42%,100% 54%,88% 67%,91% 84%,72% 85%,61% 100%,48% 90%,34% 100%,25% 85%,8% 87%,11% 68%,0% 55%,10% 42%,3% 25%,21% 19%,27% 4%,41% 10%);
+  background:linear-gradient(145deg,#f5d98e 0%,#b88735 45%,#f8e5ad 100%)!important;
+  color:#fff!important;
+  font:1000 10px/1.05 system-ui,sans-serif!important;
+  letter-spacing:0!important;
+  white-space:normal!important;
+  filter:drop-shadow(0 2px 4px rgba(45,0,10,.4));
+  pointer-events:none!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.5)!important;
+  animation:kiyaraBadgeBlast 3.8s ease-in-out infinite;
+}
+
+
+
+
+@media(prefers-reduced-motion:reduce){
+  .kd-special-offer-badge,
+
+.kd-special-offer-badge::before,
+
+.kd-special-offer-badge::before,
+
+
+
+
+.kd-lux-crown{
+  display:block;
+  color:#ffe49a;
+  font-family:Georgia,serif;
+  font-size:22px;
+  line-height:1;
+  text-shadow:0 1px 2px #5b3300,0 0 7px rgba(255,220,120,.65);
+}
+.kd-lux-kicker{
+  display:block;
+  color:#f7d98e;
+  font:900 8px/1 system-ui,sans-serif;
+  letter-spacing:1.15px;
+  white-space:nowrap;
+}
+.kd-lux-value{
+  display:block;
+  max-width:100%;
+  color:#fff;
+  font:900 21px/.98 Georgia,'Times New Roman',serif;
+  letter-spacing:-.5px;
+  white-space:nowrap;
+  text-shadow:0 2px 3px rgba(0,0,0,.5),0 0 8px rgba(255,220,140,.25);
+}
+.kd-lux-off{
+  display:block;
+  color:#ffe6a6;
+  font:900 10px/1 system-ui,sans-serif;
+  letter-spacing:2px;
+}
+
+
+
+.kd-special-offer-badge{
+  position:absolute;left:10px;bottom:10px;z-index:5;
+  display:inline-flex;align-items:center;justify-content:center;
+  max-width:calc(100% - 20px);padding:8px 12px;
+  border:1px solid #ffe1a0;border-radius:999px;
+  background:linear-gradient(135deg,#a51d32,#e33d43 58%,#9c1428);
+  color:#fff!important;font:900 12px/1.1 system-ui,sans-serif;
+  letter-spacing:.35px;box-shadow:0 5px 15px rgba(70,0,12,.32);
+  pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.2)
+}
+
+
+/* Keep offer stickers attached to product image areas */
+.kd-home .photo,
+.kd-stage,
+.kdx-media,
+.kd-image-panel,
+.kd-related-image,
+.kd-wishlist-image{
+  position:relative!important;
+}
+
+.kd-special-offer-badge{
+  position:absolute!important;
+  top:8px!important;
+  left:8px!important;
+  bottom:auto!important;
+  right:auto!important;
+  z-index:20!important;
+  width:66px!important;
+  height:58px!important;
+  min-width:66px!important;
+  min-height:58px!important;
+  box-sizing:border-box!important;
+  padding:12px 5px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+  overflow:hidden!important;
+  clip-path:polygon(50% 0%,61% 10%,76% 4%,82% 19%,98% 25%,91% 42%,100% 54%,88% 67%,91% 84%,72% 85%,61% 100%,48% 90%,34% 100%,25% 85%,8% 87%,11% 68%,0% 55%,10% 42%,3% 25%,21% 19%,27% 4%,41% 10%);
+  background:linear-gradient(145deg,#f5d98e 0%,#b88735 45%,#f8e5ad 100%)!important;
+  color:#fff!important;
+  font:1000 10px/1.05 system-ui,sans-serif!important;
+  letter-spacing:0!important;
+  white-space:normal!important;
+  filter:drop-shadow(0 2px 4px rgba(45,0,10,.4));
+  pointer-events:none!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.5)!important;
+  animation:kiyaraBadgeBlast 3.8s ease-in-out infinite;
+}
+.kd-special-offer-badge::before{
+  content:""!important;
+  position:absolute;
+  inset:3px;
+  clip-path:inherit;
+  background:linear-gradient(145deg,#e0444b,#b51630 55%,#790d25);
+  z-index:-1;
+}
+.kd-special-offer-badge::after{
+  content:""!important;
+  position:absolute;
+  inset:5px;
+  pointer-events:none;
+  background:
+    radial-gradient(circle at 18% 25%,#fff4bd 0 1.5px,transparent 2px),
+    radial-gradient(circle at 82% 30%,#fff4bd 0 1.5px,transparent 2px),
+    radial-gradient(circle at 25% 78%,#ffe5a0 0 1.5px,transparent 2px),
+    radial-gradient(circle at 78% 75%,#ffe5a0 0 1.5px,transparent 2px);
+  opacity:0;
+  animation:kiyaraConfettiBurst 3.8s ease-out infinite;
+}
+@keyframes kiyaraBadgeBlast{
+  0%,72%,100%{transform:scale(1);filter:drop-shadow(0 2px 4px rgba(45,0,10,.4))}
+  78%{transform:scale(1.13);filter:drop-shadow(0 0 8px rgba(255,205,91,.95))}
+  86%{transform:scale(.98);filter:drop-shadow(0 2px 7px rgba(255,205,91,.7))}
+}
+@keyframes kiyaraConfettiBurst{
+  0%,70%,100%{opacity:0;transform:scale(.45)}
+  79%{opacity:1;transform:scale(1.15)}
+  90%{opacity:.35;transform:scale(1)}
+}
+@media(prefers-reduced-motion:reduce){
+  .kd-special-offer-badge,.kd-special-offer-badge::after{animation:none!important}
+}
+</style>
+{% endblock %}
+
+{% block content %}
+{% set heart %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-9-5.5-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.5-9 12-9 12z"/></svg>{% endset %}
+<div class="kd-detail-page">
+  <nav class="kd-breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('products') }}">Our Products</a><span>›</span><span>{{ product.category_name }}</span><span>›</span><span>{{ product.name }}</span>
+  </nav>
+
+  <section class="kd-detail-card">
+    <div class="kd-image-panel">
+      {% if product.special_offer_badge %}<span class="kd-special-offer-badge" title="{{ product.special_offer_badge.title }}">{{ product.special_offer_badge.label }}</span>{% endif %}
+      {% if product.special_offer_badge %}<span class="kd-special-offer-badge" title="{{ product.special_offer_badge.title }}"><span class="kd-lux-crown">&#9813;</span><span class="kd-lux-kicker">SPECIAL OFFER</span><span class="kd-lux-value">{{ product.special_offer_badge.label.split()[0] }}</span><span class="kd-lux-off">{{ product.special_offer_badge.label.split()[1] if product.special_offer_badge.label.split()|length > 1 else "OFF" }}</span></span>{% endif %}
+      {% if current_user and current_user.get('role') == 'customer' %}
+      <form class="kd-detail-wishlist-form" method="POST" action="{{ url_for('toggle_wishlist', product_id=product.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="kd-detail-wishlist {{ 'active' if is_in_wishlist else '' }}" type="submit" aria-label="{{ 'Remove from wishlist' if is_in_wishlist else 'Add to wishlist' }}">{{ heart|safe }}</button>
+      </form>
+      {% elif not current_user %}
+      <a class="kd-detail-wishlist" href="{{ url_for('login') }}" aria-label="Log in to save to wishlist">{{ heart|safe }}</a>
+      {% endif %}
+      {% if product.is_featured %}<span class="kd-featured-label">★ Featured Product</span>{% endif %}
+      {% if product.image_url %}
+      <img class="kd-main-image" src="{{ product.image_url }}" alt="{{ product.name }}" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
+      <div class="kd-image-placeholder" style="display:none">🥛</div>
+      {% else %}
+      <div class="kd-image-placeholder">🥛</div>
+      {% endif %}
+    </div>
+
+    <div class="kd-product-info">
+      <div class="kd-category">{{ product.category_name or 'KIYARA Dairy Collection' }}</div>
+      <h1 class="kd-product-title">{{ product.name }}</h1>
+      <div class="kd-rating">
+        <span id="product-rating-stars">{% for i in range(1,6) %}{{ '★' if i <= (review_summary.average_rating|float)|round(0,'common')|int else '☆' }}{% endfor %}</span>
+        <span class="kd-rating-count" id="product-rating-count">{{ '%.1f'|format(review_summary.average_rating|float) }} / 5 ({{ review_summary.review_count }} reviews)</span>
+      </div>
+      <p>{{ product.short_description or product.description or 'Enjoy fresh and quality dairy products from KIYARA Dairy.' }}</p>
+      <div class="kd-price-area">
+        <span class="kd-price">₹{{ '%.2f'|format(product.price|float) }}</span>
+        {% if product.compare_at_price and product.compare_at_price|float > product.price|float %}<span class="kd-old-price">₹{{ '%.2f'|format(product.compare_at_price|float) }}</span>{% endif %}
+        {% if product.unit_label %}<span class="kd-unit">/ {{ product.unit_label }}</span>{% endif %}
+      </div>
+      {% if product.stock_quantity|int > 0 %}
+      <div class="kd-stock">● In Stock — {{ product.stock_quantity }} available</div>
+      {% else %}
+      <div class="kd-stock out">● Currently Out of Stock</div>
+      {% endif %}
+      <form class="kd-buy-form" method="POST" action="{{ url_for('add_to_cart', product_id=product.id) }}">
+        {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+        <div class="kd-quantity">
+          <label for="kd-quantity">Quantity</label>
+          <input id="kd-quantity" type="number" name="quantity" value="1" min="1" max="{{ product.stock_quantity }}" required {% if product.stock_quantity|int < 1 %}disabled{% endif %}>
+        </div>
+        <button class="kd-add-button" type="submit" {% if product.stock_quantity|int < 1 %}disabled{% endif %}>{{ '🛒 Add to Cart' if product.stock_quantity|int > 0 else 'Out of Stock' }}</button>
+      </form>
+      <a class="kd-back-link" href="{{ url_for('products') }}">← Continue Shopping</a>
+      <div class="kd-info-strip">
+        <div class="kd-info-item"><span>🥛</span>Quality Dairy</div>
+        <div class="kd-info-item"><span>🚚</span>Doorstep Delivery</div>
+        <div class="kd-info-item"><span>💚</span>KIYARA Care</div>
+      </div>
+    </div>
+  </section>
+
+  {% if product.description %}
+  <section class="kd-content-section"><h2>Product Description</h2><div class="kd-description">{{ product.description }}</div></section>
+  {% endif %}
+  {% if product.benefits %}
+  <section class="kd-content-section"><h2>Product Benefits</h2><div class="kd-benefits">{{ product.benefits }}</div></section>
+  {% endif %}
+
+  <section class="kd-content-section" id="customer-reviews">
+    <h2 id="customer-reviews-heading">Customer Reviews ({{ review_summary.review_count }})</h2>
+    {% for review in reviews %}
+    <article class="kd-review-card">
+      <div class="kd-review-top">
+        <div class="kd-review-author">
+          {% if review.profile_image_url %}
+          <img class="kd-avatar" src="{{ review.profile_image_url }}" alt="{{ review.full_name }}" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
+          <div class="kd-avatar kd-avatar-fallback" style="display:none">{{ (review.full_name or 'K')[0]|upper }}</div>
+          {% else %}
+          <div class="kd-avatar kd-avatar-fallback">{{ (review.full_name or 'K')[0]|upper }}</div>
+          {% endif %}
+          <div>
+            <div class="kd-review-name">{{ review.full_name or 'KIYARA Customer' }}</div>
+            <span class="kd-review-date">{{ review.created_at.strftime('%d %b %Y') if review.created_at else '' }}</span>
+          </div>
+        </div>
+        <span class="kd-review-stars" aria-label="{{ review.rating }} out of 5 stars">{% for i in range(1,6) %}{{ '★' if i <= review.rating|int else '☆' }}{% endfor %}</span>
+      </div>
+      {% if review.title %}<h3 class="kd-review-title">{{ review.title }}</h3>{% endif %}
+      {% if review.comment %}<p class="kd-review-comment">{{ review.comment }}</p>{% endif %}
+      {% if review.is_verified_purchase %}<span class="kd-verified">✓ Verified Purchase</span>{% endif %}
+      <div class="kd-review-actions">
+        <form class="kd-like-form" method="POST" action="{{ url_for('toggle_review_like', review_id=review.id) }}">
+          {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+          <button class="kd-like-button {{ 'liked' if review.liked_by_current_user else '' }}" type="submit" aria-label="{{ 'Unlike' if review.liked_by_current_user else 'Like' }} this review">
+            <span class="kd-like-label">{{ '♥ Unlike' if review.liked_by_current_user else '♡ Like' }}</span>
+            <span class="kd-like-count">{{ review.like_count }}</span>
+          </button>
+        </form>
+        {% if g.user and g.user.role == 'customer' and review.user_id == current_user_id %}
+        <form class="kd-delete-form" method="POST" action="{{ url_for('delete_product_review', review_id=review.id) }}">
+          {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+          <button class="kd-delete-review-button" type="submit">Delete Review</button>
+        </form>
+        {% endif %}
+      </div>
+    </article>
+    {% else %}
+    <p class="kd-no-reviews">No reviews yet. Be the first customer to share your experience!</p>
+    {% endfor %}
+
+    <div class="kd-review-form">
+      <h3>Write a Product Review</h3>
+      <p>Share your honest experience with other KIYARA customers. Your review will be published immediately after submission.</p>
+      {% if g.user and g.user.role == 'customer' %}
+      <form method="POST" action="{{ url_for('submit_product_review', slug=product.slug) }}">
+        {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+        <div class="kd-form-group">
+          <label>Choose Your Rating *</label>
+          <div class="kd-star-picker">
+            {% for star in range(5,0,-1) %}
+            <input type="radio" id="kd-star-{{ star }}" name="rating" value="{{ star }}" required><label for="kd-star-{{ star }}" title="{{ star }} stars">★</label>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="kd-form-group"><label for="kd-review-title">Review Title</label><input type="text" id="kd-review-title" name="title" maxlength="180" placeholder="Example: Excellent quality"></div>
+        <div class="kd-form-group"><label for="kd-review-comment">Your Review *</label><textarea id="kd-review-comment" name="comment" maxlength="5000" minlength="3" placeholder="Tell us about your experience with this product..." required></textarea></div>
+        <button type="submit" class="kd-submit-review">Submit Review</button>
+      </form>
+      {% elif not g.user %}
+      <div class="kd-login-review">Please <a href="{{ url_for('login', next=request.path) }}">log in</a> as a customer to write a review or like a review.</div>
+      {% else %}
+      <div class="kd-login-review">Product reviews and likes are available to customer accounts.</div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if related_products %}
+  <section class="kd-content-section">
+    <h2>More Like This</h2>
+    <p>Explore more products from {{ product.category_name }}.</p>
+    <div class="kd-related-grid">
+      {% for item in related_products %}
+      <article class="kd-related-card">
+        <div class="kd-related-image">
+          {% if item.special_offer_badge %}<span class="kd-special-offer-badge" title="{{ item.special_offer_badge.title }}">{{ item.special_offer_badge.label }}</span>{% endif %}
+          {% if item.special_offer_badge %}<span class="kd-special-offer-badge" title="{{ item.special_offer_badge.title }}"><span class="kd-lux-crown">&#9813;</span><span class="kd-lux-kicker">SPECIAL OFFER</span><span class="kd-lux-value">{{ item.special_offer_badge.label.split()[0] }}</span><span class="kd-lux-off">{{ item.special_offer_badge.label.split()[1] if item.special_offer_badge.label.split()|length > 1 else "OFF" }}</span></span>{% endif %}
+          {% if current_user and current_user.get('role') == 'customer' %}
+          <form class="kd-detail-wishlist-form" method="POST" action="{{ url_for('toggle_wishlist', product_id=item.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="kd-detail-wishlist {{ 'active' if item.id|int in wishlist_product_ids else '' }}" type="submit" aria-label="{{ 'Remove from wishlist' if item.id|int in wishlist_product_ids else 'Add to wishlist' }}">{{ heart|safe }}</button>
+          </form>
+          {% endif %}
+          {% if item.image_url %}
+          <img src="{{ item.image_url }}" alt="{{ item.name }}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+          <span class="kd-related-placeholder" style="display:none">🥛</span>
+          {% else %}
+          <span class="kd-related-placeholder">🥛</span>
+          {% endif %}
+        </div>
+        <div class="kd-related-info">
+          <h3>{{ item.name }}</h3>
+          <div class="kd-related-price">₹{{ '%.2f'|format(item.price|float) }}</div>
+          {% if item.average_rating %}<div class="kd-rating" style="font-size:12px">★ {{ item.average_rating }} / 5 ({{ item.review_count or 0 }} reviews)</div>{% endif %}
+          <a class="kd-related-link" href="{{ url_for('product_detail', slug=item.slug) }}">View Product</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="kd-veil">
+    <aside class="kd-drawer" role="dialog" aria-label="Added to cart">
+      <h2>Added to cart ✓</h2>
+      {% if product.image_url %}<img src="{{ product.image_url }}" alt="">{% endif %}
+      <h3>{{ product.name }}</h3>
+      <p id="kd-added-qty"></p>
+      <a class="gold" href="/cart">View Cart</a>
+      <button type="button">Continue Shopping</button>
+    </aside>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const $ = s => document.querySelector(s);
+
+  async function sendAjax(form) {
+    const token = form.querySelector('[name="csrf_token"]')?.value;
+    const headers = {"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"};
+    if (token) headers["X-CSRFToken"] = token;
+    const res = await fetch(form.action, {method: "POST", headers, credentials: "same-origin"});
+    const data = await res.json().catch(() => { throw new Error("Unexpected server response. Please refresh and try again."); });
+    if (!res.ok || !data.success) throw new Error(data.message || "The request could not be completed.");
+    return data;
+  }
+
+  document.querySelectorAll(".kd-like-form, .kd-delete-form").forEach(form => form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const remove = form.classList.contains("kd-delete-form");
+    if (remove && !confirm("Are you sure you want to delete your review?")) return;
+    const button = form.querySelector("button");
+    button.disabled = true;
+    try {
+      const data = await sendAjax(form);
+      if (remove) {
+        form.closest(".kd-review-card").remove();
+        const average = Number(data.average_rating) || 0, stars = Math.round(average);
+        $("#product-rating-stars").textContent = "★".repeat(stars) + "☆".repeat(5 - stars);
+        $("#product-rating-count").textContent = average.toFixed(1) + " / 5 (" + data.review_count + " reviews)";
+        $("#customer-reviews-heading").textContent = "Customer Reviews (" + data.review_count + ")";
+      } else {
+        form.querySelector(".kd-like-label").textContent = data.liked ? "♥ Unlike" : "♡ Like";
+        form.querySelector(".kd-like-count").textContent = data.like_count;
+        button.classList.toggle("liked", data.liked);
+        button.setAttribute("aria-label", data.liked ? "Unlike this review" : "Like this review");
+      }
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      button.disabled = false;
+    }
+  }));
+
+  const veil = $(".kd-veil"), form = $(".kd-buy-form");
+  const close = () => veil.classList.remove("open");
+  veil.addEventListener("click", e => { if (e.target === veil || e.target.closest("button")) close(); });
+  document.addEventListener("keydown", e => e.key === "Escape" && close());
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const button = form.querySelector(".kd-add-button"), label = button.textContent;
+    const body = new FormData(form);
+    button.disabled = true;
+    button.textContent = "Adding...";
+    try {
+      const res = await fetch(form.action, {method: "POST", body, credentials: "same-origin"});
+      if (res.url.includes("/login")) { location.href = res.url; return; }
+      const page = new DOMParser().parseFromString(await res.text(), "text/html");
+      const error = page.querySelector(".flash.error, .flash.danger, .flash.warning");
+      if (error || !res.ok) { alert(error ? error.textContent.trim() : "Could not add this item. Please try again."); return; }
+      $("#kd-added-qty").textContent = "Quantity: " + body.get("quantity");
+      veil.classList.add("open");
+    } catch {
+      alert("Network problem. Please try again.");
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
+    }
+  });
+
+  const panel = $(".kd-image-panel"), image = $(".kd-main-image");
+  if (image && matchMedia("(hover:hover) and (prefers-reduced-motion:no-preference)").matches) {
+    panel.addEventListener("mousemove", e => {
+      const r = panel.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      image.style.transform = `rotateY(${x * 18}deg) rotateX(${-y * 14}deg) scale(1.04)`;
+    });
+    panel.addEventListener("mouseleave", () => image.style.transform = "");
+  }
+});
+</script>
+{% endblock %}

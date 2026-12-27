@@ -1,0 +1,243 @@
+﻿{% extends "base.html" %}
+{% block title %}Monthly Subscriptions | KIYARA Dairy{% endblock %}
+{% block content %}
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+.kys{--bg:#f3f7fd;--card:#fff;--soft:#eef4ff;--ink:#0c1c3d;--mut:#5b6b8c;--line:#d8e3f6;--blue:#1d4ed8;--blue2:#3b82f6;--gold:#b98a2e;--shadow:0 18px 45px -22px rgba(20,55,130,.35);
+  background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif;padding:28px 16px 60px;transition:background .3s,color .3s}
+html[data-theme="dark"] .kys{--bg:#061026;--card:#0d1b38;--soft:#12244a;--ink:#eef4ff;--mut:#9db0d6;--line:#22386a;--blue:#3b82f6;--blue2:#60a5fa;--gold:#e5bd6a;--shadow:0 22px 55px -22px rgba(0,0,0,.8);color-scheme:dark}
+.kys *{box-sizing:border-box}
+.kys .wrap{max-width:1160px;margin:auto}
+.kys h1,.kys h2,.kys h3{font-family:Fraunces,Georgia,serif;margin:0;color:var(--ink)}
+.kys p{margin:6px 0}
+.kys .mut,.kys small{color:var(--mut)}
+.kys .hero{position:relative;overflow:hidden;border-radius:28px;padding:44px 34px 58px;color:#fff;background:linear-gradient(125deg,#0a1f55,#1d4ed8 65%,#4f8ff7);box-shadow:var(--shadow)}
+.kys .hero h1{color:#fff;font-size:clamp(2rem,5vw,3.4rem);line-height:1.1;max-width:640px}
+.kys .hero p{max-width:540px;color:#dbe8ff;margin-top:12px}
+.kys .hero svg{position:absolute;left:0;bottom:-1px;width:100%;height:34px;fill:var(--bg)}
+.kys .mode{float:right;margin:-22px -10px 8px 12px}
+.kys .grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;margin-top:22px;align-items:start}
+.kys .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow);margin-bottom:18px}
+.kys .card h3{font-size:1.25rem;margin-bottom:14px}
+.kys .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.kys label{display:flex;flex-direction:column;gap:7px;font-weight:700;font-size:.85rem;min-width:0;margin:0}
+.kys input:not([type=radio]),.kys select,.kys textarea{width:100%;min-height:48px;padding:12px 14px;border-radius:13px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);font:500 .95rem Manrope,sans-serif;outline:0;transition:.2s}
+.kys input:focus,.kys select:focus,.kys textarea:focus{border-color:var(--blue2);box-shadow:0 0 0 4px rgba(59,130,246,.22);background:var(--card)}
+.kys .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 18px}
+.kys .choice{position:relative;cursor:pointer}
+.kys .choice input{position:absolute;opacity:0}
+.kys .choice span{display:block;height:100%;padding:15px;border:1.5px solid var(--line);border-radius:16px;background:var(--soft);transition:.2s}
+.kys .choice small{display:block;font-weight:500;margin-top:3px}
+.kys .choice input:checked+span{border-color:var(--blue2);box-shadow:inset 0 0 0 1px var(--blue2),0 10px 24px -14px var(--blue);background:var(--card)}
+.kys .choice input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.kys .subscription-line{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;padding:14px;border:1px solid var(--line);border-radius:18px;margin-bottom:12px}
+.kys .btn-x,.kys .btn-y,.kys .btn-z,.kys .mode,.kys .pay{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:11px 22px;border-radius:999px;font:800 .9rem Manrope,sans-serif;cursor:pointer;text-decoration:none;transition:transform .2s,box-shadow .2s,filter .2s}
+.kys .btn-x,.kys .pay{border:0;color:#fff;background:linear-gradient(135deg,#1746c9,#3b82f6);box-shadow:0 12px 24px -10px #2563eb}
+.kys .btn-y{color:var(--blue2);background:transparent;border:1.5px dashed var(--blue2)}
+.kys .btn-z{color:#e0465a;background:rgba(224,70,90,.09);border:1.5px solid rgba(224,70,90,.4)}
+.kys .mode{color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);min-height:40px;padding:8px 16px}
+.kys button:hover:not(:disabled),.kys .pay:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.kys button:active:not(:disabled){transform:scale(.97)}
+.kys button:focus-visible,.kys a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.kys button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.kys .summary{position:sticky;top:90px;border-top:4px solid var(--gold)}
+.kys .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:.9rem}
+.kys #estimateRows{color:var(--mut);font-size:.88rem;margin-bottom:8px}
+.kys .total{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0}
+.kys .total strong{font:600 2rem Fraunces,serif;color:var(--gold)}
+.kys .summary .btn-x{width:100%}
+.kys .days{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.kys .day{width:44px;padding:6px 0;text-align:center;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:.68rem;color:var(--mut)}
+.kys .day b{display:block;font-size:1rem;color:var(--ink)}
+.kys .warn{color:var(--gold);font-weight:700;margin-top:10px}
+.kys .subs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin-top:16px}
+.kys .subs .card{margin:0}
+.kys .head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.kys .badge{padding:5px 13px;border-radius:999px;font-size:.74rem;font-weight:800;background:var(--soft);color:var(--blue2)}
+.kys .badge.active,.kys .badge.approved,.kys .badge.completed{color:#12a46a;background:rgba(18,164,106,.13)}
+.kys .badge.cancelled,.kys .badge.rejected{color:#e0465a;background:rgba(224,70,90,.12)}
+.kys .badge.pending_payment,.kys .badge.pending_approval,.kys .badge.pending{color:var(--gold);background:rgba(185,138,46,.14)}
+.kys ul{padding-left:18px;color:var(--mut);font-size:.88rem;line-height:1.7}
+.kys .acts{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:920px){.kys .grid{grid-template-columns:1fr}.kys .summary{position:static}}
+@media(max-width:600px){.kys{padding:14px 10px 40px}.kys .hero{padding:34px 20px 52px}.kys .card{padding:16px}.kys .choices{grid-template-columns:1fr}.kys .subscription-line{grid-template-columns:1fr 1fr}.kys .subscription-line label:first-child{grid-column:1/-1}.kys .subscription-line button{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.kys *{transition:none!important}}
+</style>
+
+<div class="kys"><div class="wrap">
+  <header class="hero">
+    <button type="button" class="mode" id="themeBtn">Dark mode</button>
+    <h1>Fresh dairy at your door, all month</h1>
+    <p>Choose your products, delivery frequency and dates. Prices are calculated from current package prices.</p>
+    <svg viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22C200 48 380 0 620 18S1010 44 1200 12V40H0Z"/></svg>
+  </header>
+
+  <form method="post" id="subscriptionForm" class="grid">
+    {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+    <div>
+      <section class="card">
+        <h3>Your schedule</h3>
+        <div class="two">
+          <label>Start date<input type="date" name="start_date" id="startDate" min="{{ (now_date if now_date is defined else '') }}" required></label>
+          <label>End date<input type="date" name="end_date" id="endDate" required></label>
+        </div>
+        <p class="mut" style="margin-top:16px">Frequency</p>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="frequency" value="daily" checked><span>🥛 Daily<small>Delivery every day</small></span></label>
+          <label class="choice"><input type="radio" name="frequency" value="alternate_days"><span>🗓️ Alternate Days<small>Delivery every second day</small></span></label>
+        </div>
+        <p class="mut">Payment method</p>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="payment_method" value="cod" checked><span>💵 Cash on Delivery<small>Pay per delivery</small></span></label>
+          <label class="choice"><input type="radio" name="payment_method" value="razorpay"><span>💳 Razorpay<small>Full amount in advance</small></span></label>
+        </div>
+        <label>Delivery address
+          <select name="address_id" required><option value="">Select saved address</option>{% for a in addresses %}<option value="{{ a.id }}" {% if a.is_default %}selected{% endif %}>{{ a.recipient_name }} — {{ a.address_line1 }}, {{ a.city }} {{ a.postal_code }}{% if a.is_default %} (Default){% endif %}</option>{% endfor %}</select>
+        </label>
+        {% if not addresses %}<p class="warn">No saved address yet. Place one order through checkout and that address will appear here.</p>{% endif %}
+      </section>
+
+      <section class="card">
+        <h3>Products</h3>
+        <div id="subscriptionItems"></div>
+        <button type="button" id="addSubscriptionItem" class="btn-y">+ Add another product</button>
+      </section>
+
+      <section class="card">
+        <label>Note (optional)<textarea name="customer_note" maxlength="500" rows="3" placeholder="Example: leave the packet near the door"></textarea></label>
+      </section>
+    </div>
+
+    <aside class="card summary" aria-live="polite">
+      <h3>Live price estimate</h3>
+      <div id="estimateRows">Add products and dates to calculate.</div>
+      <div class="days" id="dayStrip"></div>
+      <div class="row"><span>Scheduled deliveries</span><strong id="deliveryCount">—</strong></div>
+      <div class="row"><span>Product subtotal</span><strong id="subtotal">₹0.00</strong></div>
+      <div class="row"><span>Subscription charge (one time)</span><strong>₹{{ '%.2f'|format(fixed_subscription_charge) }}</strong></div>
+      <div class="row"><span>Tax</span><strong id="taxAmount">₹0.00</strong></div>
+      <div class="row"><span>Delivery charge</span><strong>₹0.00</strong></div>
+      <div class="total"><span>Estimated total</span><strong id="grandTotal">₹{{ '%.2f'|format(fixed_subscription_charge) }}</strong></div>
+      <button type="submit" class="btn-x" {% if not addresses or not products %}disabled{% endif %}>Submit for admin approval</button>
+    </aside>
+  </form>
+
+  <h2 style="margin-top:34px">Your subscriptions</h2>
+  <div class="subs">
+  {% for s in subscriptions %}
+    <article class="card">
+      <div class="head"><strong>{{ s.subscription_number }}</strong><span class="badge {{ s.status }}">{{ s.status|replace('_',' ')|title }}</span></div>
+      <p class="mut">{{ s.start_date }} to {{ s.end_date }}</p>
+      <p class="mut">{{ s.frequency|replace('_',' ')|title }}, {{ s.payment_method|upper }}</p>
+      <ul>{% for item in s['items'] %}<li>{{ item.product_name }}: {{ item.requested_quantity }} {{ item.requested_unit }} per delivery, {{ item.planned_delivery_count }} deliveries, ₹{{ '%.2f'|format(item.planned_total_amount) }}</li>{% endfor %}</ul>
+      <div class="total"><span>Total</span><strong>₹{{ '%.2f'|format(s.total_amount) }}</strong></div>
+      {% if s.refund_due and s.refund_due > 0 %}<p class="warn">Refund pending review: ₹{{ '%.2f'|format(s.refund_due) }}. Refund is not automatic.</p>{% endif %}
+      {% if s.amount_due and s.amount_due > 0 %}<p class="warn">Balance due: ₹{{ '%.2f'|format(s.amount_due) }}</p>{% endif %}
+      <div class="acts">
+        {% if s.status == 'pending_payment' %}<a class="pay" href="{{ url_for('subscription_payment',subscription_id=s.id) }}">Pay advance now</a>{% endif %}
+        {% if s.status not in ['cancelled','rejected','completed'] %}
+        <form method="post" action="{{ url_for('cancel_subscription',subscription_id=s.id) }}" onsubmit="return confirm('Cancel this subscription? Settlement will use actual delivered records.');">
+          {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+          <button type="submit" class="btn-z">Cancel subscription</button>
+        </form>
+        {% endif %}
+      </div>
+    </article>
+  {% else %}<div class="card">No subscriptions yet. Pick your products above to start one.</div>{% endfor %}
+  </div>
+</div></div>
+
+<script>
+(() => {
+  const root = document.documentElement, themeBtn = document.getElementById('themeBtn');
+  const label = () => themeBtn.textContent = root.dataset.theme === 'dark' ? '☀️ Light mode' : '🌙 Dark mode';
+  let saved; try { saved = localStorage.getItem('kiyara-theme'); } catch (e) {}
+  if (saved) root.dataset.theme = saved;
+  label();
+  themeBtn.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('kiyara-theme', root.dataset.theme); } catch (e) {}
+    label();
+  });
+
+  const products = {{ product_catalog|tojson }};
+  const fixedCharge = Number("{{ fixed_subscription_charge }}");
+  const taxRate = Number("{{ tax_rate }}");
+  const $ = id => document.getElementById(id);
+  const holder = $('subscriptionItems');
+  const money = n => '₹' + (Number.isFinite(n) ? n : 0).toFixed(2);
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  const unitsFor = p => p.package_measure === 'ml' ? ['ml','litre'] : p.package_measure === 'g' ? ['g','kg'] : [p.unit_label || 'piece'];
+
+  function addRow() {
+    const row = document.createElement('div');
+    row.className = 'subscription-line';
+    row.innerHTML = '<label>Product<select name="product_id[]" required><option value="">Choose product</option></select></label><label>Quantity<input name="requested_quantity[]" type="number" min="0.001" step="0.001" value="1" required></label><label>Unit<select name="requested_unit[]" required></select></label><button type="button" class="btn-z" aria-label="Remove product">Remove</button>';
+    const ps = row.querySelector('[name="product_id[]"]'), us = row.querySelector('[name="requested_unit[]"]');
+    products.forEach(p => ps.add(new Option(`${p.category_name} - ${p.name} (₹${p.price}/${p.package_quantity || 1}${p.package_measure || p.unit_label})`, p.id)));
+    ps.addEventListener('change', () => {
+      us.innerHTML = '';
+      const p = products.find(x => String(x.id) === ps.value);
+      if (p) unitsFor(p).forEach(u => us.add(new Option(u, u)));
+      calculate();
+    });
+    row.querySelector('input').addEventListener('input', calculate);
+    us.addEventListener('change', calculate);
+    row.querySelector('button').addEventListener('click', () => { row.remove(); calculate(); });
+    holder.appendChild(row);
+  }
+
+  function priceFor(p, q, u) {
+    let base, pack;
+    if (p.package_measure === 'ml') { base = q * (u === 'ml' ? 1 : 1000); pack = Number(p.package_quantity); }
+    else if (p.package_measure === 'g') { base = q * (u === 'g' ? 1 : 1000); pack = Number(p.package_quantity); }
+    else { if (u !== (p.unit_label || 'piece') || !Number.isInteger(q)) return NaN; base = q; pack = 1; }
+    if (!pack || pack <= 0) return NaN;
+    return Math.round((base / pack * Number(p.price) + Number.EPSILON) * 100) / 100;
+  }
+
+  function calculate() {
+    const start = $('startDate').value, end = $('endDate').value;
+    const step = document.querySelector('[name="frequency"]:checked').value === 'daily' ? 1 : 2;
+    $('endDate').min = start;
+    let count = 0, subtotal = 0;
+    const strip = $('dayStrip'), lines = [];
+    strip.innerHTML = '';
+    if (start && end && end >= start) {
+      const first = new Date(start + 'T00:00:00');
+      const days = Math.round((new Date(end + 'T00:00:00') - first) / 86400000);
+      count = Math.floor(days / step) + 1;
+      for (let i = 0; i < Math.min(count, 12); i++) {
+        const d = new Date(first);
+        d.setDate(d.getDate() + i * step);
+        strip.insertAdjacentHTML('beforeend', `<span class="day"><b>${d.getDate()}</b>${d.toLocaleString('en-IN', {month:'short'})}</span>`);
+      }
+      if (count > 12) strip.insertAdjacentHTML('beforeend', `<span class="day"><b>+${count - 12}</b>more</span>`);
+    }
+    holder.querySelectorAll('.subscription-line').forEach(row => {
+      const p = products.find(x => String(x.id) === row.querySelector('[name="product_id[]"]').value);
+      const q = Number(row.querySelector('[name="requested_quantity[]"]').value);
+      const u = row.querySelector('[name="requested_unit[]"]').value;
+      if (!p || !q) return;
+      const per = priceFor(p, q, u);
+      if (!Number.isFinite(per)) { lines.push(`<p>${esc(p.name)}: invalid quantity/unit combination</p>`); return; }
+      subtotal += per * count;
+      lines.push(`<p>${esc(p.name)}: ${q} ${esc(u)} × ${count} = <strong>${money(per * count)}</strong> (${money(per)} per delivery)</p>`);
+    });
+    const tax = subtotal * taxRate;
+    $('deliveryCount').textContent = count || '—';
+    $('estimateRows').innerHTML = lines.join('') || 'Add products and dates to calculate.';
+    $('subtotal').textContent = money(subtotal);
+    $('taxAmount').textContent = money(tax);
+    $('grandTotal').textContent = money(subtotal + fixedCharge + tax);
+  }
+
+  $('addSubscriptionItem').addEventListener('click', addRow);
+  ['startDate','endDate'].forEach(id => $(id).addEventListener('change', calculate));
+  document.querySelectorAll('[name="frequency"]').forEach(r => r.addEventListener('change', calculate));
+  addRow();
+  calculate();
+})();
+</script>
+{% endblock %}

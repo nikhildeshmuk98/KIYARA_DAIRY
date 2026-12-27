@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Manage Subscriptions | KIYARA Dairy{% endblock %}
+{% block content %}
+<div class="container" style="max-width:1200px;margin:30px auto;padding:0 16px">
+  <h1>Customer Subscriptions</h1>
+  <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+    <thead><tr><th>Subscription</th><th>Customer</th><th>Period</th><th>Frequency</th><th>Payment</th><th>Total</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for s in subscriptions %}<tr>
+      <td>{{ s.subscription_number }}</td><td>{{ s.customer_name }}<br><small>{{ s.customer_email }}</small></td>
+      <td>{{ s.start_date }} – {{ s.end_date }}</td><td>{{ s.frequency|replace('_',' ')|title }}</td>
+      <td>{{ s.payment_method|upper }} / {{ s.payment_status }}</td><td>₹{{ '%.2f'|format(s.total_amount) }}</td><td>{{ s.status|replace('_',' ')|title }}</td>
+      <td><a href="{{ url_for('admin_subscription_detail',subscription_id=s.id) }}">Open</a></td>
+    </tr>{% else %}<tr><td colspan="8">No subscriptions found.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

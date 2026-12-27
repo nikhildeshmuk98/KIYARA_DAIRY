@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}Create Account | KIYARA Dairy{% endblock %}
+{% block content %}
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+.kr{--bg1:#cfeaff;--bg2:#f6fbf0;--card:#fffdf7;--box:#fff;--ink:#12264a;--muted:#4d5f7e;--line:#c9d8ee;--blue:#1d56c9;--note:#eaf3ff;--ok:#e8f8ee;--okt:#11663a;
+  font-family:'Nunito',system-ui,sans-serif;padding:40px 16px;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--ink)}
+:is(html[data-theme="dark"],html.dark,body.dark,body.dark-mode) .kr{--bg1:#050b1f;--bg2:#0d1c2e;--card:#111d38;--box:#0c1731;--ink:#f4f7ff;--muted:#b6c4e2;--line:#33477a;--blue:#8db8ff;--note:#14254a;--ok:#0e2e22;--okt:#86efb5}
+.kr *{box-sizing:border-box}
+.kr .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.kr .shell{max-width:1100px;margin:auto;display:grid;grid-template-columns:.85fr 1.15fr;border-radius:36px;overflow:hidden;background:var(--card);border:1px solid var(--line);box-shadow:0 2px 0 #e8b445,0 14px 0 -4px rgba(29,86,201,.22),0 40px 80px rgba(5,20,60,.35)}
+.kr .farm{display:flex;flex-direction:column;background:linear-gradient(180deg,#1b63d6,#72bdf5 62%,#d8f1ff);color:#fff}
+:is(html[data-theme="dark"],html.dark,body.dark,body.dark-mode) .kr .farm{background:linear-gradient(180deg,#04102e,#17356b 70%,#2c5590)}
+.kr .copy{padding:40px 34px 20px}
+.kr .brand{display:flex;align-items:center;gap:12px;font:700 24px 'Fraunces',serif}
+.kr .badge{width:56px;height:56px;border-radius:19px;display:grid;place-items:center;color:#1d56c9;background:linear-gradient(145deg,#fff,#d5e6ff);box-shadow:0 6px 0 #0f347f}
+.kr .farm h1{font:700 clamp(28px,3vw,38px)/1.15 'Fraunces',serif;color:#fff;margin:28px 0 10px;text-shadow:0 3px 14px rgba(5,30,90,.5)}
+.kr .farm p{margin:0;font-weight:700;color:#fff;text-shadow:0 2px 8px rgba(5,30,90,.6)}
+.kr .scene{width:100%;display:block;margin-top:auto}
+.kr .sun{fill:#ffd95a}.kr .moon{display:none;fill:#f4f7ff}
+:is(html[data-theme="dark"],html.dark,body.dark,body.dark-mode) .kr .sun{display:none}
+:is(html[data-theme="dark"],html.dark,body.dark,body.dark-mode) .kr .moon{display:block}
+.kr .perks{list-style:none;margin:0;padding:16px;display:grid;gap:12px;background:#2f7d32}
+.kr .perks li{display:flex;align-items:center;gap:12px;font-weight:800;font-size:14px;padding:12px 14px;border-radius:16px;color:#12264a;background:linear-gradient(160deg,#fff,#eef6e6);box-shadow:0 5px 0 #1b541f}
+.kr .perks .ico{color:#1d56c9}
+.kr .card{padding:38px 40px;min-width:0}
+.kr h2{font:700 31px 'Fraunces',serif;color:var(--ink);margin:0 0 6px}
+.kr .sub,.kr .hint,.kr small{color:var(--muted)}
+.kr .step{margin-top:18px;padding:18px;border-radius:24px;background:var(--box);border:1px solid var(--line);box-shadow:0 6px 0 var(--line),0 16px 28px rgba(10,35,90,.12)}
+.kr .head{display:flex;gap:12px;align-items:center}
+.kr .num{width:40px;height:40px;flex:none;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:800;background:linear-gradient(180deg,#3b82f6,#1d4ed8);box-shadow:0 4px 0 #0f347f}
+.kr .head strong{display:block;color:var(--ink);font-size:16px}
+.kr label{display:block;color:var(--ink);font-weight:800;font-size:14px;margin:16px 0 7px}
+.kr .row{display:flex;gap:10px}
+.kr .wrap{position:relative;flex:1;min-width:0}
+.kr .wrap>.ico{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--blue);pointer-events:none}
+.kr .wrap input{width:100%;margin:0;padding:14px 50px 14px 46px;font-size:16px;font-family:inherit;border-radius:15px;border:1.5px solid var(--line);background:var(--box);color:var(--ink);box-shadow:inset 0 3px 8px rgba(10,35,90,.12);outline:none}
+.kr .wrap input::placeholder{color:var(--muted);opacity:.75}
+.kr .wrap input:focus{border-color:var(--blue);box-shadow:0 0 0 4px rgba(60,130,240,.25)}
+.kr .wrap .otp{letter-spacing:8px;font-size:20px;font-weight:800;text-align:center}
+.kr .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;color:var(--blue);cursor:pointer;display:grid;place-items:center}
+.kr .hint{font-size:12.5px;margin-top:6px}
+.kr .go,.kr .google{display:flex;align-items:center;justify-content:center;gap:9px;border-radius:16px;padding:14px 20px;font:800 15px 'Nunito',sans-serif;cursor:pointer;white-space:nowrap;transition:transform .15s}
+.kr .go{border:0;color:#fff;background:linear-gradient(180deg,#3b82f6,#1d4ed8);box-shadow:0 5px 0 #0f347f}
+.kr .block{width:100%;margin:18px 0 6px}
+.kr .google{border:1.5px solid var(--line);background:var(--box);color:var(--ink);box-shadow:0 5px 0 var(--line);text-decoration:none}
+.kr .go:hover,.kr .google:hover{transform:translateY(-2px)}
+.kr .go:active,.kr .google:active{transform:translateY(4px);box-shadow:none}
+.kr .google svg{width:21px;height:21px}
+.kr .note{display:flex;gap:10px;margin-top:14px;padding:12px 14px;border-radius:14px;font-size:13px;font-weight:700;background:var(--note);color:var(--ink);overflow-wrap:anywhere}
+.kr .note.ok{background:var(--ok);color:var(--okt)}
+.kr .or{display:flex;align-items:center;gap:12px;margin:28px 0 18px;color:var(--muted);font-weight:800;font-size:13px}
+.kr .or:before,.kr .or:after{content:"";flex:1;height:1px;background:var(--line)}
+.kr .foot{text-align:center;color:var(--muted);margin:22px 0 0}
+.kr .foot a{color:var(--blue);font-weight:800}
+.kr :focus-visible{outline:3px solid #e8b445;outline-offset:3px}
+@media(max-width:860px){.kr{padding:16px 10px}.kr .shell{grid-template-columns:1fr;max-width:560px;border-radius:28px}.kr .copy{padding:24px 20px 10px}.kr .perks{display:none}.kr .card{padding:26px 18px 30px}}
+@media(max-width:480px){.kr .row{flex-direction:column}.kr h2{font-size:26px}.kr .step{padding:15px 13px}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="r-bottle" viewBox="0 0 24 24"><path d="M9 2h6v3l2 4v11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9l2-4zM7 12h10M7 17h10"/></symbol>
+  <symbol id="r-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="r-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="r-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+  <symbol id="r-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.500c0 4.500 3 8 7.500 9.500 4.500-1.500 7.500-5 7.500-9.500V6zM9 12l2 2 4-4"/></symbol>
+  <symbol id="r-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="r-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10 5.200A10 10 0 0 1 22 12a17 17 0 0 1-3 4M6 6.500A17 17 0 0 0 2 12s3.600 7 10 7a10 10 0 0 0 4-.9"/></symbol>
+  <symbol id="r-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="r-send" viewBox="0 0 24 24"><path d="m21 3-7 18-4-7-7-4zM21 3 10 14"/></symbol>
+  <symbol id="r-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="r-truck" viewBox="0 0 24 24"><path d="M2 6h12v10H2zM14 10h4l4 3v3h-8"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+  <symbol id="r-heart" viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11Z"/></symbol>
+</svg>
+
+<div class="kr">
+<div class="shell">
+  <aside class="farm">
+    <div class="copy">
+      <div class="brand"><span class="badge"><svg class="ico"><use href="#r-bottle"/></svg></span>KIYARA Dairy</div>
+      <h1>Join the KIYARA farm family.</h1>
+      <p>Create an account to order fresh dairy and track deliveries.</p>
+    </div>
+      <svg class="scene" viewBox="0 0 500 250" aria-hidden="true">
+        <circle class="sun" cx="430" cy="45" r="28"/>
+        <path class="moon" d="M440 20a30 30 0 1 0 20 48 25 25 0 0 1-20-48Z"/>
+        <path fill="#7cc35a" d="M0 150Q120 70 260 140T500 110V250H0Z"/>
+        <!-- barn and silo -->
+        <path fill="#c9d6e8" d="M140 92q20-24 40 0v80h-40z"/>
+        <path fill="#d9453b" d="M40 115l50-40 50 40v70H40z"/>
+        <path fill="none" stroke="#fff" stroke-width="7" d="M36 118l54-43 54 43"/>
+        <path fill="#fff" d="M70 140h40v45H70z"/>
+        <path stroke="#d9453b" stroke-width="4" d="M70 140l40 45M110 140l-40 45"/>
+        <path fill="#4fa63c" d="M0 190q150-45 290 0t210-15v75H0Z"/>
+        <!-- cow -->
+        <ellipse cx="316" cy="224" rx="85" ry="9" fill="#000" opacity=".18"/>
+        <path stroke="#f4f4f4" stroke-width="13" stroke-linecap="round" d="M265 185v35M292 190v32M335 190v32M360 185v35"/>
+        <rect x="250" y="140" width="125" height="60" rx="30" fill="#fff"/>
+        <path fill="#26304a" d="M270 143q35-8 35 18t-30 14q-20-14-5-32M335 170q28-12 34 8t-22 18q-22-4-12-26"/>
+        <ellipse cx="325" cy="200" rx="18" ry="10" fill="#f6a5b5"/>
+        <path stroke="#e8b445" stroke-width="7" d="M363 133l-6-14M397 133l6-14"/>
+        <ellipse cx="380" cy="150" rx="28" ry="31" fill="#fff"/>
+        <ellipse cx="380" cy="168" rx="23" ry="15" fill="#f6a5b5"/>
+        <g fill="#26304a"><circle cx="370" cy="143" r="4"/><circle cx="390" cy="143" r="4"/><circle cx="372" cy="168" r="3"/><circle cx="388" cy="168" r="3"/></g>
+        <!-- milk cans -->
+        <g fill="#dce6f3" stroke="#7f93b5" stroke-width="3">
+          <path d="M428 170h20v12l9 12v34h-38v-34l9-12z"/>
+          <path d="M462 188h15v9l7 9v26h-29v-26l7-9z"/>
+        </g>
+      </svg>
+    <ul class="perks">
+      <li><svg class="ico"><use href="#r-bottle"/></svg>Order fresh dairy in a few taps</li>
+      <li><svg class="ico"><use href="#r-truck"/></svg>Track every delivery</li>
+      <li><svg class="ico"><use href="#r-heart"/></svg>Save your favourite products</li>
+    </ul>
+  </aside>
+
+  <section class="card">
+    <h2>Create your account</h2>
+    <p class="sub">Verify your email first, then set a secure password.</p>
+
+    <div class="step">
+      <div class="head"><span class="num">1</span><div><strong>Your details</strong><small>Enter your name and email address.</small></div></div>
+      <form method="POST" action="{{ url_for('register') }}">
+        {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+        <input type="hidden" name="action" value="{{ 'resend_otp' if otp_sent else 'send_otp' }}">
+        <label for="username">Your name</label>
+        <div class="wrap"><svg class="ico"><use href="#r-user"/></svg>
+          <input id="username" name="username" type="text" autocomplete="name" minlength="2" maxlength="80" placeholder="Enter your name" value="{{ pending_name|default('', true) }}" required></div>
+        <label for="email">Email address</label>
+        <div class="row">
+          <div class="wrap"><svg class="ico"><use href="#r-mail"/></svg>
+            <input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" value="{{ pending_email|default('', true) }}" required></div>
+          <button class="go" type="submit"><svg class="ico"><use href="#r-send"/></svg>{{ 'Resend OTP' if otp_sent else 'Send OTP' }}</button>
+        </div>
+      </form>
+    </div>
+
+    {% if otp_sent and not otp_verified %}
+    <div class="step">
+      <div class="head"><span class="num">2</span><div><strong>Verify your email</strong><small>Enter the 6-digit code sent to your inbox.</small></div></div>
+      <div class="note"><svg class="ico"><use href="#r-info"/></svg><span>An OTP has been sent to {{ pending_email }}. Please check your inbox and spam folder.</span></div>
+      <form method="POST" action="{{ url_for('register') }}" id="verifyOtpForm">
+        {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+        <input type="hidden" name="action" value="verify_otp">
+        <input type="hidden" name="email" value="{{ pending_email }}">
+        <label for="otp">6-digit OTP</label>
+        <div class="wrap"><svg class="ico"><use href="#r-shield"/></svg>
+          <input class="otp" id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" placeholder="000000" required></div>
+        <button class="go block" type="submit"><svg class="ico"><use href="#r-check"/></svg>Verify OTP</button>
+      </form>
+    </div>
+    {% endif %}
+
+    {% if otp_verified %}
+    <div class="step">
+      <div class="head"><span class="num">3</span><div><strong>Create your password</strong><small>Your email verification is complete.</small></div></div>
+      <div class="note ok"><svg class="ico"><use href="#r-shield"/></svg><div>Email verified successfully!<br>{{ pending_email }}</div></div>
+      <form method="POST" action="{{ url_for('register') }}" id="createAccountForm">
+        {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+        <input type="hidden" name="action" value="create_account">
+        <input type="hidden" name="email" value="{{ pending_email }}">
+        <label for="password">Password</label>
+        <div class="wrap"><svg class="ico"><use href="#r-lock"/></svg>
+          <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="At least 8 characters" required>
+          <button class="eye" type="button" aria-label="Show password" aria-controls="password" onclick="togglePassword('password',this)"><svg class="ico"><use href="#r-eye"/></svg></button></div>
+        <div class="hint">Password must contain at least 8 characters.</div>
+        <label for="confirm_password">Confirm password</label>
+        <div class="wrap"><svg class="ico"><use href="#r-lock"/></svg>
+          <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Enter password again" required>
+          <button class="eye" type="button" aria-label="Show password" aria-controls="confirm_password" onclick="togglePassword('confirm_password',this)"><svg class="ico"><use href="#r-eye"/></svg></button></div>
+        <button class="go block" type="submit"><svg class="ico"><use href="#r-check"/></svg>Create Account</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="or">OR CONTINUE WITH</div>
+    <a class="google" href="{{ google_login_url|default('#', true) }}">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.6c0-1.600-.1-3.100-.4-4.600H24v9h12.900c-.6 3-2.3 5.500-4.800 7.200l7.700 6c4.500-4.200 7.200-10.400 7.200-17.600z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.200.8-4.6l-8-6.2C.9 16.500 0 20.100 0 24s.9 7.500 2.600 10.800z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.400-4.900 2.300-8.200 2.300-6.3 0-11.6-4.2-13.500-9.9l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>
+      Continue with Google
+    </a>
+    <p class="foot">Already have an account? <a href="{{ url_for('login') }}">Login</a></p>
+  </section>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function togglePassword(id, button){
+  const input = document.getElementById(id);
+  if (!input) return;
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  button.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  button.querySelector("use").setAttribute("href", show ? "#r-eye-off" : "#r-eye");
+}
+document.addEventListener("DOMContentLoaded", function(){
+  const otp = document.getElementById("otp");
+  if (otp) otp.addEventListener("input", function(){
+    this.value = this.value.replace(/\D/g, "").slice(0, 6);
+    this.setCustomValidity("");
+  });
+  const verifyForm = document.getElementById("verifyOtpForm");
+  if (verifyForm) verifyForm.addEventListener("submit", function(e){
+    if (!/^\d{6}$/.test(otp.value)){
+      e.preventDefault();
+      otp.setCustomValidity("Please enter a valid 6-digit OTP.");
+      otp.reportValidity();
+    }
+  });
+  const createForm = document.getElementById("createAccountForm");
+  if (createForm){
+    const password = document.getElementById("password");
+    const confirmInput = document.getElementById("confirm_password");
+    createForm.addEventListener("submit", function(e){
+      if (password.value !== confirmInput.value){
+        e.preventDefault();
+        confirmInput.setCustomValidity("Passwords do not match.");
+        confirmInput.reportValidity();
+      }
+    });
+    confirmInput.addEventListener("input", function(){ this.setCustomValidity(""); });
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,273 @@
+
+{% extends "base.html" %}
+
+{% block title %}Birthday Gift Settings | KIYARA Dairy{% endblock %}
+
+{% block content %}
+<style>
+.birthday-admin{max-width:1200px;margin:30px auto;padding:0 16px}
+.birthday-panel{background:var(--white,#fff);border:1px solid var(--line,#ddd);border-radius:16px;padding:22px;margin-bottom:22px;box-shadow:var(--shadow,0 5px 20px #0001)}
+.birthday-panel h1,.birthday-panel h2{margin-top:0;color:var(--ink,#172554)}
+.birthday-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.birthday-form label,.claim-form label{display:block;font-weight:700;margin-bottom:6px}
+.birthday-form input,.birthday-form select,.birthday-form textarea,.claim-form input,.claim-form select{width:100%;padding:11px;border:1px solid var(--line,#cbd5e1);border-radius:9px;background:var(--white,#fff);color:var(--ink,#172554)}
+.birthday-form .full{grid-column:1/-1}
+.birthday-check{display:flex;align-items:center;gap:10px}
+.birthday-check input{width:auto}
+.birthday-save,.claim-button{border:0;border-radius:9px;padding:10px 16px;background:#166534;color:white;font-weight:800;cursor:pointer}
+.claim-button{background:#1d4ed8}
+.birthday-table-wrap{overflow-x:auto}
+.birthday-table{width:100%;border-collapse:collapse;min-width:950px}
+.birthday-table th,.birthday-table td{text-align:left;padding:12px;border-bottom:1px solid var(--line,#ddd);vertical-align:top}
+.birthday-table th{font-size:13px;color:var(--muted,#64748b)}
+.birthday-muted{color:var(--muted,#64748b)}
+.claim-form{min-width:190px;display:grid;gap:8px}
+.claim-form input{min-width:180px}
+.claim-status{font-weight:800;text-transform:capitalize}
+.claim-details{font-size:13px;line-height:1.6;max-width:260px;white-space:normal}
+@media(max-width:650px){.birthday-form{grid-template-columns:1fr}.birthday-form .full{grid-column:auto}.birthday-panel{padding:16px}}
+</style>
+
+<div class="birthday-admin">
+  <section class="birthday-panel">
+    <h1>Birthday Gift Settings</h1>
+    <p class="birthday-muted">Choose the gift product and configure the birthday greeting.</p>
+
+    <form method="POST" class="birthday-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="full birthday-check">
+        <input type="checkbox" id="is_enabled" name="is_enabled" value="1"
+               {% if settings and settings.is_enabled %}checked{% endif %}>
+        <label for="is_enabled">Enable birthday gift programme</label>
+      </div>
+
+      <div>
+        <label for="gift_product_id">Gift product</label>
+        <select id="gift_product_id" name="gift_product_id">
+          <option value="">Select a product</option>
+          {% for product in products %}
+            <option value="{{ product.id }}"
+              {% if selected_product_id and selected_product_id|int == product.id|int %}selected{% endif %}>
+              {{ product.name }} - Stock: {{ product.stock_quantity }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="gift_quantity">Gift quantity per customer</label>
+        <input type="number" id="gift_quantity" name="gift_quantity"
+               min="1" max="20"
+               value="{{ settings.gift_quantity if settings else 1 }}" required>
+      </div>
+
+      <div class="full">
+        <label for="email_subject">Birthday email subject</label>
+        <input type="text" id="email_subject" name="email_subject" maxlength="200"
+               value="{{ settings.email_subject if settings and settings.email_subject else 'Happy Birthday from KIYARA Dairy!' }}">
+      </div>
+
+      <div class="full">
+        <label for="greeting_message">Personalized greeting message</label>
+        <textarea id="greeting_message" name="greeting_message" rows="5"
+                  maxlength="5000">{{ settings.greeting_message if settings and settings.greeting_message else 'Wishing you a wonderful birthday! Thank you for being part of the KIYARA Dairy family.' }}</textarea>
+      </div>
+
+      <div class="full">
+        <button type="submit" class="birthday-save">Save Birthday Settings</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="birthday-panel">
+    <h2>Recent Birthday Gift Claims</h2>
+    <p class="birthday-muted">Update verified claims as gifts are prepared and delivered.</p>
+
+    {% if claims %}
+      <div class="birthday-table-wrap">
+        <table class="birthday-table">
+          <thead>
+            <tr>
+              <th>Claim</th>
+              <th>Customer</th>
+              <th>Gift</th>
+              <th>Delivery details</th>
+              <th>Status</th>
+              <th>Admin action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for claim in claims %}
+              <tr>
+                <td>
+                  <strong>#{{ claim.id }}</strong><br>
+                  <small>{{ claim.birthday_year }}</small>
+                </td>
+                <td>
+                  {{ claim.full_name }}<br>
+                  <small>{{ claim.email }}</small>
+                </td>
+                <td>
+                  {{ claim.product_name_snapshot }}<br>
+                  <small>Quantity: {{ claim.gift_quantity }}</small>
+                </td>
+                <td class="claim-details">
+                  {% if claim.recipient_name %}
+                    <strong>{{ claim.recipient_name }}</strong><br>
+                    {{ claim.recipient_phone or '' }}<br>
+                    {{ claim.delivery_address or '' }}
+                  {% else %}
+                    <span class="birthday-muted">No delivery details</span>
+                  {% endif %}
+                  {% if claim.tracking_reference %}
+                    <br><strong>KIYARA Delivery Reference:</strong>
+                    {{ claim.tracking_reference }}
+                  {% endif %}
+                  {% if claim.delivery_person_name %}
+                    <br><strong>Delivery Person:</strong>
+                    {{ claim.delivery_person_name }}
+                  {% endif %}
+                  {% if claim.assigned_at %}
+                    <br><strong>Assigned:</strong> {{ claim.assigned_at }}
+                  {% endif %}
+                  {% if claim.picked_up_at %}
+                    <br><strong>Picked up:</strong> {{ claim.picked_up_at }}
+                  {% endif %}
+                  {% if claim.out_for_delivery_at %}
+                    <br><strong>Out for delivery:</strong> {{ claim.out_for_delivery_at }}
+                  {% endif %}
+                  {% if claim.arrived_at %}
+                    <br><strong>Arrived:</strong> {{ claim.arrived_at }}
+                  {% endif %}
+                  {% if claim.delivery_handover_verified_at %}
+                    <br><strong>Handover verified:</strong> {{ claim.delivery_handover_verified_at }}
+                  {% endif %}
+                  {% if claim.dispatched_at %}
+                    <br><strong>Dispatched:</strong> {{ claim.dispatched_at }}
+                  {% endif %}
+                  {% if claim.delivered_at %}
+                    <br><strong>Delivered:</strong> {{ claim.delivered_at }}
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="claim-status">{{ claim.status|replace('_',' ') }}</span>
+                </td>
+                <td>
+                  {% if claim.status == 'verified' %}
+                    <form method="POST"
+                          action="{{ url_for('admin_update_birthday_claim') }}"
+                          class="claim-form">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="claim_id" value="{{ claim.id }}">
+                      <input type="hidden" name="status" value="ready">
+                      <button type="submit" class="claim-button">
+                        Mark Ready
+                      </button>
+                    </form>
+
+                  {% elif claim.status == 'ready' %}
+                    {% if active_delivery_partners %}
+                      <form method="POST"
+                            action="{{ url_for('admin_assign_birthday_claim') }}"
+                            class="claim-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="claim_id" value="{{ claim.id }}">
+                        <label for="partner-{{ claim.id }}">Assign delivery partner</label>
+                        <select id="partner-{{ claim.id }}" name="partner_id" required>
+                          <option value="">Choose active partner</option>
+                          {% for partner in active_delivery_partners %}
+                            <option value="{{ partner.id }}">
+                              {{ partner.full_name|e }}{% if partner.phone %} ? {{ partner.phone|e }}{% endif %}
+                            </option>
+                          {% endfor %}
+                        </select>
+                        <button type="submit" class="claim-button">
+                          Assign Partner
+                        </button>
+                      </form>
+                    {% else %}
+                      <span class="birthday-muted">
+                        No active delivery partners. Create a partner account first.
+                      </span>
+                    {% endif %}
+
+                  {% elif claim.status in ['assigned','picked_up','out_for_delivery','arrived','delivered'] %}
+                    <div class="claim-details">
+                      <strong>Partner:</strong>
+                      {{ claim.assigned_partner_name or claim.delivery_person_name or '?' }}
+                      <br>
+                      <span class="birthday-muted">
+                        Delivery progress is managed by the assigned partner.
+                      </span>
+                    </div>
+                  {% else %}
+                    <span class="birthday-muted">No action available</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="birthday-muted">No birthday claims have been created yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="birthday-panel">
+    <h2>Birthday Gift Event History</h2>
+    <p class="birthday-muted">
+      Chronological audit history of birthday gift claims and delivery.
+    </p>
+
+    {% if birthday_event_history %}
+      <div class="birthday-table-wrap">
+        <table class="birthday-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Claim</th>
+              <th>Customer</th>
+              <th>Event</th>
+              <th>Description</th>
+              <th>Delivery details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for event in birthday_event_history %}
+              <tr>
+                <td>{{ event.created_at }}</td>
+                <td>
+                  <strong>#{{ event.claim_id }}</strong><br>
+                  <small>{{ event.birthday_year }}</small>
+                </td>
+                <td>
+                  {{ event.full_name|e }}<br>
+                  <small>{{ event.email|e }}</small>
+                </td>
+                <td>
+                  {{ event.event_type|replace('_', ' ')|title|e }}
+                </td>
+                <td>{{ event.description|default('', true)|e }}</td>
+                <td class="claim-details">
+                  {% if event.tracking_reference %}
+                    <strong>Reference:</strong>
+                    {{ event.tracking_reference|e }}<br>
+                  {% endif %}
+                  {% if event.delivery_person_name %}
+                    <strong>Delivery Person:</strong>
+                    {{ event.delivery_person_name|e }}
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="birthday-muted">No birthday events recorded yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

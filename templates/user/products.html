@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}Shop Fresh Products | KIYARA Dairy{% endblock %}
+{% block meta_description %}Shop fresh milk and dairy products from KIYARA Dairy and order online.{% endblock %}
+
+{% block head %}
+<style>
+.kd-shop{--card:#fff;--soft:#eef4ff;--text:#0b1f4d;--muted:#5b6b8c;--line:#d7e3fa;--blue:#1d4ed8;--grad:linear-gradient(135deg,#2563eb,#163a94 60%,#0a1a44);--shadow:0 12px 30px rgba(20,55,130,.10);width:min(1400px,94%);margin:24px auto 70px;color:var(--text)}
+html[data-theme="dark"] .kd-shop{--card:#101d38;--soft:#182a4d;--text:#eef4ff;--muted:#a9b9da;--line:#2b4069;--blue:#8db7ff;--shadow:0 14px 34px rgba(0,0,0,.45)}
+.kd-shop *{box-sizing:border-box}
+.kd-shop a{text-decoration:none}
+.kd-shop .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+.kd-hero{padding:clamp(28px,5vw,60px);border-radius:28px;background:radial-gradient(circle at 90% 15%,rgba(147,197,253,.55),transparent 42%),var(--grad);box-shadow:var(--shadow)}
+.kd-shop .kd-hero h1{margin:0 0 10px;font:800 clamp(30px,5vw,54px)/1.15 "Playfair Display",serif;color:#fff}
+.kd-shop .kd-hero p{margin:0;max-width:520px;color:#dbe8ff}
+
+.kd-shop .kd-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:34px 0 16px;font:700 clamp(22px,3vw,30px) "Playfair Display",serif;color:var(--text)}
+.kd-title small{font:800 13px Manrope,sans-serif;color:var(--muted)}
+.kd-arrows{display:flex;gap:8px}
+.kd-round{width:44px;height:44px;flex:none;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--blue);cursor:pointer}
+
+.kd-cats{display:flex;gap:14px;overflow-x:auto;padding:6px 4px 10px;scrollbar-width:none}
+.kd-cats::-webkit-scrollbar{display:none}
+.kd-cat{flex:0 0 104px;text-align:center;color:var(--text);font-weight:800;font-size:13px;line-height:1.3}
+.kd-cat i{display:grid;place-items:center;width:92px;height:92px;margin:0 auto 8px;padding:8px;border-radius:50%;background:#fff;border:2px solid var(--line);color:#1d4ed8;font-style:normal;font-size:32px}
+.kd-cat img{width:100%;height:100%;object-fit:contain;border-radius:50%}
+.kd-cat:hover i,.kd-cat.active i{border-color:#2563eb;box-shadow:0 0 0 4px rgba(37,99,235,.2)}
+
+.kd-filter{display:grid;grid-template-columns:2fr 1fr auto auto;gap:10px;margin-top:20px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+.kd-search{position:relative;color:var(--muted)}
+.kd-search .ic{position:absolute;left:14px;top:14px}
+.kd-filter input,.kd-filter select{width:100%;min-width:0;height:48px;padding:0 14px;border-radius:13px;border:1px solid var(--line);background:var(--soft);color:var(--text);font-size:16px}
+.kd-filter input{padding-left:44px}
+
+.kd-shop .kd-btn{min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 16px;border-radius:13px;border:1.5px solid var(--line);background:var(--card);color:var(--blue);font-weight:800;font-size:13.5px;line-height:1.2;cursor:pointer}
+.kd-shop .kd-btn:hover{border-color:#2563eb}
+.kd-shop .kd-main{background:var(--grad);border-color:#2563eb;color:#fff}
+.kd-shop .kd-btn:disabled{background:#8490a8;border-color:#8490a8;color:#fff;cursor:not-allowed}
+
+.kd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:22px}
+.kd-card{display:flex;flex-direction:column;min-width:0;padding:11px;border-radius:22px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);transition:border-color .2s,box-shadow .2s}
+.kd-card:hover{border-color:#2563eb;box-shadow:0 20px 44px rgba(29,78,216,.2)}
+.kd-stage{position:relative;aspect-ratio:1;overflow:hidden;border-radius:16px;background:radial-gradient(circle at 50% 35%,#fff 45%,#e3edff)}
+.kd-img{position:absolute;inset:0;width:100%;height:100%;padding:14px;object-fit:contain}
+.kd-noimg{position:absolute;inset:0;display:grid;place-items:center;font-size:64px}
+.kd-tag,.kd-feat,.kd-size{position:absolute;z-index:2;padding:6px 10px;border-radius:30px;font-weight:800;font-size:11px;line-height:1.2;max-width:calc(100% - 66px)}
+.kd-tag{top:8px;left:8px;background:#dc2647;color:#fff}
+.kd-feat{bottom:8px;left:8px;background:#0a1a44;color:#fff}
+.kd-size{bottom:8px;right:8px;background:#fff;color:#1d4ed8;border:1.5px solid #2563eb;font-size:12px}
+.kd-heart-form{margin:0}
+.kd-shop .kd-heart{position:absolute;right:8px;top:8px;z-index:3;width:42px;height:42px;display:grid;place-items:center;padding:0;border-radius:50%;border:1.5px solid #bcd0f7;background:#fff;color:#1d4ed8;cursor:pointer}
+.kd-heart:hover .ic,.kd-heart.active .ic{fill:#e83e66;stroke:#e83e66}
+
+.kd-info{flex:1;display:flex;flex-direction:column;padding:12px 4px 2px}
+.kd-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}
+.kd-stock{color:#15935a}
+.kd-stock.out{color:#e0525b}
+.kd-shop .kd-info h3{margin:7px 0 6px;font:700 17px/1.4 "Playfair Display",serif;color:var(--text);overflow-wrap:anywhere}
+.kd-rating{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;font-size:12px;font-weight:700;color:var(--muted)}
+.kd-stars{position:relative;display:inline-block;font-size:17px;line-height:1;letter-spacing:1px;color:#c3cde0;white-space:nowrap}
+.kd-stars b{position:absolute;left:0;top:0;overflow:hidden;color:#f5a623;font-weight:400}
+.kd-price{margin-top:auto;font-size:23px;font-weight:800;color:var(--blue)}
+.kd-price span{font-size:12px;color:var(--muted)}
+.kd-actions{display:grid;grid-template-columns:1fr 1.35fr;gap:8px;margin-top:12px}
+.kd-actions form{margin:0}
+.kd-shop .kd-actions .kd-btn{width:100%;height:100%;padding:0 8px}
+.kd-empty{grid-column:1/-1;text-align:center;padding:50px 20px;border:1px dashed var(--line);border-radius:20px}
+
+.kd-veil{position:fixed;inset:0;z-index:99998;background:rgba(5,14,35,.6);opacity:0;visibility:hidden;transition:.3s}
+.kd-drawer{position:fixed;top:0;right:0;bottom:0;z-index:99999;width:min(400px,92vw);display:flex;flex-direction:column;gap:10px;padding:20px 18px calc(18px + env(safe-area-inset-bottom));background:var(--card);border-left:2px solid #2563eb;transform:translateX(105%);visibility:hidden;transition:.35s}
+.kd-open .kd-veil{opacity:1;visibility:visible}
+.kd-open .kd-drawer{transform:none;visibility:visible}
+.kd-drawer header{display:flex;justify-content:space-between;align-items:center;font:700 21px "Playfair Display",serif}
+.kd-list{flex:1;overflow:auto}
+.kd-item{display:flex;gap:12px;align-items:center;padding:10px;margin-bottom:9px;border:1px solid var(--line);border-radius:15px;font-weight:700}
+.kd-item img{width:68px;height:68px;flex:none;object-fit:contain;border-radius:11px;background:#fff}
+.kd-item small{display:block;margin-top:4px;color:var(--blue)}
+
+@media(max-width:800px){
+  .kd-filter{grid-template-columns:1fr 1fr}
+  .kd-search,.kd-filter select{grid-column:1/-1}
+}
+@media(max-width:700px){
+  .kd-shop{width:calc(100% - 20px);margin-top:12px}
+  .kd-hero{border-radius:20px}
+  .kd-arrows{display:none}
+  .kd-cat{flex-basis:80px;font-size:11.5px}
+  .kd-cat i{width:72px;height:72px}
+  .kd-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .kd-card{padding:7px;border-radius:17px}
+  .kd-img{padding:8px}
+  .kd-shop .kd-info h3{font-size:13.5px}
+  .kd-stars{font-size:14px}
+  .kd-price{font-size:17px}
+  .kd-actions{grid-template-columns:1fr}
+  .kd-actions form{order:-1}
+  .kd-shop .kd-actions .kd-btn{min-height:42px;font-size:12px}
+  .kd-shop .kd-heart{width:36px;height:36px}
+  .kd-tag,.kd-feat{font-size:9px;padding:5px 7px}
+  .kd-size{font-size:10px;padding:4px 7px}
+  .kd-feat{bottom:auto;top:36px}
+}
+@media(max-width:339px){.kd-grid{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="kd-shop">
+  <svg hidden xmlns="http://www.w3.org/2000/svg">
+    <symbol id="p-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.5 12h11L21 7H6"/></symbol>
+    <symbol id="p-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="p-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="p-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="p-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="p-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="p-grid" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></symbol>
+    <symbol id="p-heart" viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></symbol>
+  </svg>
+
+  <section class="kd-hero">
+    <h1>Freshness you can trust.</h1>
+    <p>Choose your favourite fresh dairy and get it delivered to your doorstep.</p>
+  </section>
+
+  <div class="kd-title">
+    <span>Shop by category</span>
+    <div class="kd-arrows">
+      <button class="kd-round" type="button" data-move="-1" aria-label="Previous categories"><svg class="ic"><use href="#p-left"/></svg></button>
+      <button class="kd-round" type="button" data-move="1" aria-label="Next categories"><svg class="ic"><use href="#p-right"/></svg></button>
+    </div>
+  </div>
+  <nav class="kd-cats">
+    <a class="kd-cat {% if not selected_category %}active{% endif %}" href="{{ url_for('products') }}"><i><svg class="ic"><use href="#p-grid"/></svg></i>All Products</a>
+    {% for category in categories %}
+    <a class="kd-cat {% if selected_category == category.slug %}active{% endif %}" href="{{ url_for('products', category=category.slug) }}">
+      <i><img src="{{ category.image_url or url_for('static', filename='images/' ~ category.slug ~ '.png') }}" alt="" loading="lazy" onerror="this.replaceWith('🥛')"></i>{{ category.name }}
+    </a>
+    {% endfor %}
+  </nav>
+
+  <form class="kd-filter" method="GET" action="{{ url_for('products') }}">
+    <label class="kd-search">
+      <svg class="ic"><use href="#p-search"/></svg>
+      <input type="search" name="q" value="{{ search or '' }}" placeholder="Search milk, curd, ghee..." aria-label="Search products">
+    </label>
+    <select name="category" aria-label="Choose category">
+      <option value="">All Categories</option>
+      {% for category in categories %}
+      <option value="{{ category.slug }}" {% if selected_category == category.slug %}selected{% endif %}>{{ category.name }}</option>
+      {% endfor %}
+    </select>
+    <button class="kd-btn kd-main" type="submit"><svg class="ic"><use href="#p-search"/></svg>Search</button>
+    <a class="kd-btn" href="{{ url_for('products') }}"><svg class="ic"><use href="#p-x"/></svg>Clear</a>
+  </form>
+
+  <h2 class="kd-title">
+    {% if selected_category %}{{ categories|selectattr('slug','equalto',selected_category)|map(attribute='name')|first or 'Our Products' }}{% elif search %}Search Results{% else %}Our Products{% endif %}
+    <small>{{ products|length }} Products</small>
+  </h2>
+
+  <div class="kd-grid">
+    {% for product in products %}
+    {% if product.package_quantity and product.package_measure %}
+      {% set size = '%g'|format(product.package_quantity|float) ~ ' ' ~ product.package_measure %}
+    {% else %}
+      {% set size = product.unit_label or '' %}
+    {% endif %}
+    {% set rating = (product.avg_rating or product.rating or 0)|float %}
+    <article class="kd-card" data-name="{{ product.name }}{% if size %} ({{ size }}){% endif %}" data-price="₹{{ '%.2f'|format(product.price|float) }}" data-img="{{ product.image_url or '' }}">
+      <div class="kd-stage">
+        {% if product.image_url %}<img class="kd-img" src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy">{% else %}<span class="kd-noimg">🥛</span>{% endif %}
+        {% if product.special_offer_badge %}<span class="kd-tag" title="{{ product.special_offer_badge.title }}">{{ product.special_offer_badge.label }}</span>{% endif %}
+        {% if product.is_featured %}<span class="kd-feat">✦ Featured</span>{% endif %}
+        {% if size %}<span class="kd-size">{{ size }}</span>{% endif %}
+        {% if current_user and current_user.get('role') == 'customer' %}
+        <form class="kd-heart-form" method="POST" action="{{ url_for('toggle_wishlist', product_id=product.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="kd-heart {{ 'active' if product.id|int in wishlist_product_ids else '' }}" type="submit" aria-label="Toggle wishlist"><svg class="ic"><use href="#p-heart"/></svg></button>
+        </form>
+        {% elif not current_user %}
+        <a class="kd-heart" href="{{ url_for('login') }}" aria-label="Login to save wishlist"><svg class="ic"><use href="#p-heart"/></svg></a>
+        {% endif %}
+      </div>
+      <div class="kd-info">
+        <div class="kd-meta">
+          <span>{{ product.category_name or 'KIYARA Dairy' }}</span>
+          {% if product.stock_quantity|int > 0 %}<span class="kd-stock">● In stock</span>{% else %}<span class="kd-stock out">● Out of stock</span>{% endif %}
+        </div>
+        <h3>{{ product.name }}</h3>
+        <div class="kd-rating" role="img" aria-label="{% if rating %}Rated {{ '%.1f'|format(rating) }} out of 5{% else %}No ratings yet{% endif %}">
+          <span class="kd-stars">★★★★★<b style="width:{{ rating * 20 }}%">★★★★★</b></span>
+          <span>{% if rating %}{{ '%.1f'|format(rating) }}{% if product.review_count %} ({{ product.review_count }}){% endif %}{% else %}No ratings yet{% endif %}</span>
+        </div>
+        <div class="kd-price">₹{{ '%.2f'|format(product.price|float) }}{% if size %} <span>/ {{ size }}</span>{% endif %}</div>
+        <div class="kd-actions">
+          <a class="kd-btn" href="{{ url_for('product_detail', slug=product.slug) }}"><svg class="ic"><use href="#p-eye"/></svg>View Item</a>
+          <form class="kd-add" method="POST" action="{{ url_for('add_to_cart', product_id=product.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="kd-btn kd-main" type="submit" {% if product.stock_quantity|int < 1 %}disabled{% endif %}>{% if product.stock_quantity|int > 0 %}<svg class="ic"><use href="#p-cart"/></svg>Add to Cart{% else %}Out of Stock{% endif %}</button>
+          </form>
+        </div>
+      </div>
+    </article>
+    {% else %}
+    <div class="kd-empty"><h3>No products found</h3><a class="kd-btn" href="{{ url_for('products') }}">Explore All Products</a></div>
+    {% endfor %}
+  </div>
+
+  <div class="kd-veil"></div>
+  <aside class="kd-drawer" role="dialog" aria-label="Your cart">
+    <header>Added to cart <button class="kd-round kd-close" type="button" aria-label="Close"><svg class="ic"><use href="#p-x"/></svg></button></header>
+    <div class="kd-list"></div>
+    <a class="kd-btn kd-main" href="{{ url_for('cart') }}"><svg class="ic"><use href="#p-cart"/></svg>View Full Cart</a>
+    <button class="kd-btn kd-close" type="button">Continue Shopping</button>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const shop = document.querySelector('.kd-shop');
+  const list = shop.querySelector('.kd-list');
+  const cats = shop.querySelector('.kd-cats');
+  const added = {};
+  const close = () => shop.classList.remove('kd-open');
+  shop.querySelectorAll('.kd-close, .kd-veil').forEach(el => el.addEventListener('click', close));
+  document.addEventListener('keydown', e => e.key === 'Escape' && close());
+
+  shop.querySelectorAll('[data-move]').forEach(b => b.addEventListener('click', () =>
+    cats.scrollBy({left: b.dataset.move * cats.clientWidth * .7, behavior: 'smooth'})));
+
+  function show(card) {
+    const {name, price, img} = card.dataset;
+    const item = added[name] || (added[name] = {qty: 0, row: document.createElement('div')});
+    item.qty++;
+    item.row.className = 'kd-item';
+    item.row.innerHTML = '<img alt=""><div><b></b><small></small></div>';
+    const pic = item.row.querySelector('img');
+    if (img) pic.src = img; else pic.remove();
+    item.row.querySelector('b').textContent = name;
+    item.row.querySelector('small').textContent = price + ' × ' + item.qty;
+    list.prepend(item.row);
+    shop.classList.add('kd-open');
+  }
+
+  shop.querySelectorAll('.kd-add').forEach(form => form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = form.querySelector('button'), label = btn.innerHTML;
+    btn.disabled = true;
+    btn.textContent = 'Adding...';
+    try {
+      const res = await fetch(form.action, {method: 'POST', body: new FormData(form)});
+      if (res.url.includes('login')) { location.href = res.url; return; }
+      if (!res.ok) throw new Error();
+      show(form.closest('.kd-card'));
+    } catch {
+      alert('Could not add this item. Please refresh and try again.');
+    }
+    btn.disabled = false;
+    btn.innerHTML = label;
+  }));
+})();
+</script>
+{% endblock %}

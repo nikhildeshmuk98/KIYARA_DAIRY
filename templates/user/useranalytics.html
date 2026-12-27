@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+{% block title %}My Analytics | KIYARA Dairy{% endblock %}
+
+{% block head %}
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.analytics-page{--gold:#c99a2e;--line:rgba(201,154,46,.32);max-width:1500px;margin:0 auto;padding:22px 18px 50px;color:var(--text,#263238);font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.analytics-page h1,.analytics-page h2,.analytics-card-value{font-family:'Playfair Display',Georgia,serif;font-variant-numeric:lining-nums}
+.analytics-heading{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;margin-bottom:22px;padding:32px 34px;border-radius:26px;color:#fff;background:radial-gradient(600px 260px at 100% 0,rgba(240,183,47,.35),transparent),linear-gradient(120deg,#071a48,#0b2f7d);box-shadow:0 24px 48px -24px rgba(11,37,98,.65)}
+.analytics-heading::after{content:"";position:absolute;inset:9px;border:1px solid rgba(255,221,130,.45);border-radius:19px;pointer-events:none}
+.analytics-heading>div{position:relative;z-index:1}
+.analytics-heading h1{margin:0;color:#fff;font-size:clamp(28px,5vw,44px)}
+.analytics-heading .analytics-subtitle{color:#dbe4ff;opacity:1}
+.analytics-subtitle{margin:8px 0 0;opacity:.72;font-size:14px}
+.analytics-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.analytics-live{display:flex;align-items:center;gap:8px;font-size:12px;padding:10px 14px;border:1px solid rgba(255,221,130,.45);border-radius:30px;background:rgba(255,255,255,.1)}
+.analytics-dot{width:9px;height:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 4px rgba(74,222,128,.2)}
+.analytics-refresh{min-height:42px;border:0;border-radius:25px;padding:10px 18px;background:linear-gradient(135deg,#ffe08a,#d9a52c);color:#241a02;font-weight:700;cursor:pointer;transition:transform .2s,box-shadow .2s}
+.analytics-refresh:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 22px -8px rgba(240,183,47,.8)}
+.analytics-refresh:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.analytics-refresh:disabled{opacity:.55;cursor:wait}
+.analytics-message{padding:14px;border-radius:14px;background:var(--card-bg,#fff);border:1px solid var(--line);font-size:13px;margin-bottom:16px}
+.analytics-message.error{color:#b91c1c}
+
+.analytics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}
+.analytics-card,.analytics-panel{background:var(--card-bg,#fff);border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 36px -26px rgba(11,37,98,.45);min-width:0}
+.analytics-card{padding:20px;border-top:3px solid var(--gold);transition:transform .25s,box-shadow .25s}
+.analytics-card:hover{transform:translateY(-4px);box-shadow:0 24px 40px -22px rgba(11,37,98,.55)}
+.analytics-card-label{font-size:13px;font-weight:600;opacity:.75;margin-bottom:10px}
+.analytics-card-value{font-size:clamp(23px,3vw,34px);font-weight:700;overflow-wrap:anywhere}
+.analytics-card-note{font-size:11px;opacity:.62;margin-top:7px}
+
+.analytics-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:18px}
+.analytics-panel{padding:22px}
+.analytics-panel h2{font-size:20px;margin:0;padding-bottom:8px;background:linear-gradient(90deg,var(--gold),transparent) left bottom/90px 2px no-repeat}
+.analytics-panel p{font-size:12px;opacity:.65;margin:8px 0 16px}
+.analytics-panel.wide{grid-column:1/-1}
+.analytics-page>.analytics-panel{margin-bottom:18px}
+.analytics-chart-wrap{position:relative;height:300px;width:100%}
+#kpiDeliveryTime{margin-top:72px;text-align:center;font-size:clamp(36px,6vw,54px)}
+#kpiDeliveryTime+.analytics-card-note{text-align:center}
+
+.product-gallery,.recent-order-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.analytics-product-card,.analytics-order-card,.analytics-order-item{border:1px solid var(--line);border-radius:16px;padding:12px;min-width:0;background:var(--card-bg,#fff)}
+.analytics-product-card,.analytics-order-item{transition:transform .25s,box-shadow .25s}
+.analytics-product-card:hover,.analytics-order-item:hover{transform:translateY(-4px);box-shadow:0 18px 30px -18px rgba(11,37,98,.5)}
+.analytics-product-card img,.analytics-order-item img{width:100%;height:145px;object-fit:contain;border-radius:11px;background:radial-gradient(circle,#fff,#f6efdd)}
+.analytics-order-item img{height:115px}
+.analytics-product-name,.analytics-order-name{font-weight:700;font-size:13px;margin-top:9px;overflow-wrap:anywhere}
+.analytics-product-quantity,.analytics-order-meta{font-size:12px;opacity:.72;margin-top:5px}
+.analytics-order-card{grid-column:1/-1;border-left:4px solid var(--gold)}
+.analytics-order-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+.analytics-gallery-empty{padding:14px;opacity:.7;font-size:13px}
+
+@media(max-width:900px){.analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.analytics-panels{grid-template-columns:minmax(0,1fr)}.analytics-panel.wide{grid-column:auto}}
+@media(max-width:600px){.analytics-page{padding:15px 11px 35px}.analytics-heading{padding:24px 20px}.analytics-card,.analytics-panel{padding:15px}}
+@media(prefers-reduced-motion:reduce){.analytics-page *{transition:none!important}}
+
+/* ===== Light / Dark theme ===== */
+.analytics-page{--a-bg:#f6f4ee;--a-card:#ffffff;--a-text:#14213d;--a-muted:#4d5973;--a-error:#b91c1c;color:var(--a-text);background:var(--a-bg);border-radius:28px;color-scheme:light}
+.analytics-page[data-kd-theme="dark"]{--a-bg:#0a1122;--a-card:#131d36;--a-text:#f4f6fc;--a-muted:#b7c1da;--a-error:#fca5a5;--line:rgba(240,196,90,.34);color-scheme:dark}
+.analytics-page .analytics-card,.analytics-page .analytics-panel,.analytics-page .analytics-message,.analytics-page .analytics-product-card,.analytics-page .analytics-order-card,.analytics-page .analytics-order-item{background-color:var(--a-card);color:var(--a-text)}
+.analytics-page h2,.analytics-page .analytics-card-value,.analytics-page .analytics-product-name,.analytics-page .analytics-order-name{color:var(--a-text)}
+.analytics-page .analytics-card-label,.analytics-page .analytics-card-note,.analytics-page .analytics-panel p,.analytics-page .analytics-product-quantity,.analytics-page .analytics-order-meta,.analytics-page .analytics-gallery-empty,.analytics-page #analyticsUpdatedAt{color:var(--a-muted);opacity:1}
+.analytics-page .analytics-heading h1,.analytics-page .analytics-live{color:#fff}
+.analytics-page .analytics-heading .analytics-subtitle{color:#dbe4ff}
+.analytics-page .analytics-message.error{color:var(--a-error)}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="analytics-page">
+    <div class="analytics-heading">
+        <div>
+            <h1>My Analytics</h1>
+            <p class="analytics-subtitle">Your personal KIYARA Dairy activity and shopping insights.</p>
+        </div>
+        <div class="analytics-actions">
+            <div class="analytics-live"><span class="analytics-dot"></span><span id="analyticsLiveText">Connecting...</span></div>
+            <button class="analytics-refresh" id="analyticsRefresh" type="button">Refresh now</button>
+        </div>
+    </div>
+
+    <div id="analyticsMessage" class="analytics-message" role="status">Loading your analytics...</div>
+
+    <div class="analytics-grid">
+        {% for id, label, note in [
+            ('kpiOrders','Total Orders','All your orders'),
+            ('kpiSpending','Total Paid Spending','Paid orders only'),
+            ('kpiDelivered','Delivered Orders','Successfully delivered'),
+            ('kpiAverage','Average Paid Order','Average order value'),
+            ('kpiActive','Active Orders','Currently in progress'),
+            ('kpiCancelled','Cancelled Orders','Cancelled orders'),
+            ('kpiWishlist','Wishlist Items','Products saved'),
+            ('kpiCart','Cart Quantity','Items currently in cart')] %}
+        <article class="analytics-card">
+            <div class="analytics-card-label">{{ label }}</div>
+            <div class="analytics-card-value" id="{{ id }}">Loading...</div>
+            <div class="analytics-card-note">{{ note }}</div>
+        </article>
+        {% endfor %}
+    </div>
+
+    <article class="analytics-panel">
+        <h2>Products You Purchased</h2>
+        <p>Your most purchased products with their images.</p>
+        <div id="topProductsGallery" class="product-gallery"><div class="analytics-gallery-empty">Loading products...</div></div>
+    </article>
+
+    <div class="analytics-panels">
+        <article class="analytics-panel wide">
+            <h2>Monthly Spending</h2>
+            <p>Your paid order spending over the last 12 months.</p>
+            <div class="analytics-chart-wrap"><canvas id="spendingChart"></canvas></div>
+        </article>
+        {% for id, title, note in [
+            ('monthlyOrdersChart','Monthly Orders','How your order activity changes month by month.'),
+            ('orderStatusChart','Order Status','Breakdown of your order statuses.'),
+            ('paymentChart','Payment Methods','Payment methods used for paid orders.'),
+            ('productsChart','Most Purchased Products','Products ranked by purchased quantity.'),
+            ('categoryChart','Category Purchases','Your purchases grouped by product category.'),
+            ('subscriptionChart','My Subscriptions','Your recurring subscription status breakdown.'),
+            ('planChart','Subscription Plan Status','Your subscription plans, shown separately.'),
+            ('deliveryChart','Subscription Deliveries','Delivery progress for your recurring subscriptions.')] %}
+        <article class="analytics-panel">
+            <h2>{{ title }}</h2>
+            <p>{{ note }}</p>
+            <div class="analytics-chart-wrap"><canvas id="{{ id }}" role="img" aria-label="{{ title }} chart"></canvas></div>
+        </article>
+        {% endfor %}
+        <article class="analytics-panel">
+            <h2>Delivery Time</h2>
+            <p>Average time from order placement to delivery.</p>
+            <div class="analytics-card-value" id="kpiDeliveryTime">Loading...</div>
+            <div class="analytics-card-note">Average for delivered orders</div>
+        </article>
+        <article class="analytics-panel wide">
+            <h2>Recent Orders</h2>
+            <p>Your five most recent orders.</p>
+            <div id="recentOrdersGallery" class="recent-order-gallery"><div class="analytics-gallery-empty">Loading recent orders...</div></div>
+        </article>
+    </div>
+    <p class="analytics-subtitle" id="analyticsUpdatedAt">Waiting for first update...</p>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    "use strict";
+
+    const apiUrl = {{ url_for('customer_analytics_api')|tojson }};
+    const charts = {};
+    const lightPalette = ["#1d4ed8","#b7851b","#0f8a6c","#b4466b","#7c5cc4","#1b7f9c","#c2602a","#5b6b82"];
+    const darkPalette = ["#6ea8ff","#f4c95d","#4fd1a9","#f48fb1","#b9a0ff","#63cdea","#ffa06b","#b4c0d4"];
+    const page = document.querySelector(".analytics-page");
+    const isDark = () => page.dataset.kdTheme === "dark";
+    let lastData = null;
+
+    // base.html theme ni detect chesthundi: class/attribute, background, text color
+    function detectTheme() {
+        const nodes = [document.body, document.documentElement];
+        const marks = nodes.map(n => [n.getAttribute("data-theme"), n.getAttribute("data-bs-theme"), n.className].join(" ")).join(" ").toLowerCase();
+        if (/(^|\s)(dark|dark-mode|dark-theme|theme-dark)(\s|$)/.test(marks)) return "dark";
+        if (/(^|\s)(light|light-mode|light-theme|theme-light)(\s|$)/.test(marks)) return "light";
+        const brightness = color => {
+            const c = (color.match(/[\d.]+/g) || []).map(Number);
+            if (c.length < 3 || c[3] === 0) return null;
+            return (c[0] * 299 + c[1] * 587 + c[2] * 114) / 255000;
+        };
+        for (const n of nodes) {
+            const b = brightness(getComputedStyle(n).backgroundColor);
+            if (b !== null) return b < 0.5 ? "dark" : "light";
+        }
+        const text = brightness(getComputedStyle(document.body).color);
+        return text !== null && text > 0.6 ? "dark" : "light";
+    }
+
+    function applyTheme() {
+        const theme = detectTheme();
+        if (page.dataset.kdTheme === theme) return;
+        page.dataset.kdTheme = theme;
+        if (lastData) drawAnalytics(lastData);
+    }
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const money = v => new Intl.NumberFormat("en-IN", {style: "currency", currency: "INR", maximumFractionDigits: 2}).format(Number(v || 0));
+    const number = v => new Intl.NumberFormat("en-IN").format(Number(v || 0));
+    const textColor = () => getComputedStyle(page).color;
+    const byId = id => document.getElementById(id);
+    const setText = (id, value) => { const el = byId(id); if (el) el.textContent = value; };
+
+    function el(tag, className, text) {
+        const node = document.createElement(tag);
+        node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    }
+
+    function addImage(parent, url, alt) {
+        if (!url) return;
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = alt;
+        img.loading = "lazy";
+        img.onerror = () => img.remove();
+        parent.appendChild(img);
+    }
+
+    function showMessage(message, isError) {
+        const box = byId("analyticsMessage");
+        box.textContent = message;
+        box.classList.toggle("error", Boolean(isError));
+        box.style.display = message ? "block" : "none";
+    }
+
+    function gradient(from, to, horizontal) {
+        return context => {
+            const area = context.chart.chartArea;
+            if (!area) return from;
+            const g = horizontal
+                ? context.chart.ctx.createLinearGradient(area.left, 0, area.right, 0)
+                : context.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+            g.addColorStop(0, from);
+            g.addColorStop(1, to);
+            return g;
+        };
+    }
+
+    // Doughnut center total + "No data yet"
+    const extras = {
+        id: "kiyaraExtras",
+        afterDraw(chart) {
+            const area = chart.chartArea;
+            const total = chart.data.datasets[0].data.reduce((t, v) => t + Number(v || 0), 0);
+            const isDoughnut = chart.config.type === "doughnut";
+            if (total && !isDoughnut) return;
+            const ctx = chart.ctx;
+            const x = (area.left + area.right) / 2;
+            const y = (area.top + area.bottom) / 2;
+            ctx.save();
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = textColor();
+            if (total) {
+                ctx.font = "700 28px 'Playfair Display', Georgia, serif";
+                ctx.fillText(number(total), x, y - 8);
+                ctx.font = "500 12px 'Plus Jakarta Sans', sans-serif";
+                ctx.fillText("Total", x, y + 17);
+            } else {
+                ctx.font = "600 13px 'Plus Jakarta Sans', sans-serif";
+                ctx.fillText("No data yet", x, y);
+            }
+            ctx.restore();
+        }
+    };
+
+    function drawChart(id, type, data, options, label) {
+        const canvas = byId(id);
+        if (!canvas || typeof Chart === "undefined") return;
+
+        // data maarakapothe redraw cheyyam, so 10 sec flicker undadu
+        const signature = JSON.stringify([data.labels, data.datasets.map(d => d.data), textColor()]);
+        if (charts[id]) {
+            if (charts[id].signature === signature) return;
+            charts[id].chart.destroy();
+        }
+
+        Chart.defaults.font.family = "'Plus Jakarta Sans', system-ui, sans-serif";
+        Chart.defaults.color = textColor();
+
+        const tooltip = {backgroundColor: "#0b2562", titleColor: "#ffe08a", bodyColor: "#fff",
+            borderColor: "#d9a52c", borderWidth: 1, padding: 12, cornerRadius: 10};
+        if (label) tooltip.callbacks = {label: label};
+
+        const config = Object.assign({
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: reduceMotion ? false : {duration: 900, easing: "easeOutQuart"},
+            plugins: {
+                tooltip: tooltip,
+                legend: {display: type === "doughnut", position: "bottom",
+                    labels: {usePointStyle: true, pointStyle: "circle", padding: 16}}
+            }
+        }, options);
+
+        charts[id] = {signature: signature, chart: new Chart(canvas, {type: type, data: data, options: config, plugins: [extras]})};
+    }
+
+    function axes(horizontal, isMoney) {
+        const value = {
+            beginAtZero: true,
+            border: {display: false},
+            grid: {color: isDark() ? "rgba(255,224,138,.16)" : "rgba(20,33,61,.1)"},
+            ticks: isMoney
+                ? {callback: v => "\u20b9" + new Intl.NumberFormat("en-IN", {notation: "compact"}).format(v)}
+                : {precision: 0}
+        };
+        const category = {grid: {display: false}, border: {display: false}};
+        return horizontal ? {x: value, y: category} : {x: category, y: value};
+    }
+
+    function doughnut(id, source) {
+        source = source || {labels: [], values: []};
+        drawChart(id, "doughnut", {
+            labels: source.labels || [],
+            datasets: [{data: source.values || [], backgroundColor: isDark() ? darkPalette : lightPalette, borderWidth: 0, spacing: 3, borderRadius: 6, hoverOffset: 10}]
+        }, {cutout: "70%", layout: {padding: 8}});
+    }
+
+    function drawAnalytics(data) {
+        lastData = data;
+        const s = data.summary || {};
+        setText("kpiOrders", number(s.total_orders));
+        setText("kpiSpending", money(s.paid_spending));
+        setText("kpiDelivered", number(s.delivered_orders));
+        setText("kpiAverage", money(s.average_paid_order));
+        setText("kpiActive", number(s.active_orders));
+        setText("kpiCancelled", number(s.cancelled_orders));
+        setText("kpiWishlist", number(s.wishlist_items));
+        setText("kpiCart", number(s.cart_quantity));
+
+        const minutes = Number(s.average_delivery_minutes || 0);
+        setText("kpiDeliveryTime", minutes > 0 ? (minutes / 60).toFixed(1) + " hours" : "Not available");
+
+        const monthly = data.monthly || {labels: [], orders: [], spending: []};
+
+        drawChart("spendingChart", "line", {
+            labels: monthly.labels,
+            datasets: [{
+                label: "Paid spending", data: monthly.spending,
+                borderColor: "#d9a52c", borderWidth: 3, fill: true,
+                backgroundColor: gradient("rgba(217,165,44,.45)", "rgba(217,165,44,0)"),
+                cubicInterpolationMode: "monotone",
+                pointBackgroundColor: isDark() ? "#131d36" : "#fff", pointBorderWidth: 2, pointRadius: 4, pointHoverRadius: 7
+            }]
+        }, {scales: axes(false, true), interaction: {mode: "index", intersect: false}},
+        c => "Spent: " + money(c.parsed.y));
+
+        drawChart("monthlyOrdersChart", "bar", {
+            labels: monthly.labels,
+            datasets: [{label: "Orders", data: monthly.orders, backgroundColor: isDark() ? gradient("#9cc3ff", "#3b7bea") : gradient("#2f6fe4", "#0b2562"), borderRadius: 9, maxBarThickness: 30}]
+        }, {scales: axes(false)});
+
+        doughnut("orderStatusChart", data.order_status);
+        doughnut("paymentChart", data.payment_methods);
+        doughnut("categoryChart", data.categories);
+        doughnut("subscriptionChart", data.subscriptions);
+        doughnut("planChart", data.subscription_plans);
+        doughnut("deliveryChart", data.subscription_deliveries);
+
+        const products = data.top_products || {};
+        const names = products.labels || [];
+        const values = products.values || [];
+
+        drawChart("productsChart", "bar", {
+            labels: names,
+            datasets: [{label: "Quantity purchased", data: values, backgroundColor: isDark() ? gradient("#d9a52c", "#ffe08a", true) : gradient("#8f6410", "#d9a52c", true), borderRadius: 8, maxBarThickness: 26}]
+        }, {indexAxis: "y", scales: axes(true)});
+
+        const productGallery = byId("topProductsGallery");
+        productGallery.replaceChildren();
+        if (!names.length) productGallery.textContent = "No purchased products to display yet.";
+        names.forEach((name, i) => {
+            const card = el("div", "analytics-product-card");
+            addImage(card, (products.images || [])[i], name || "Purchased product");
+            card.appendChild(el("div", "analytics-product-name", name || "Product"));
+            card.appendChild(el("div", "analytics-product-quantity", "Quantity purchased: " + (values[i] || 0)));
+            productGallery.appendChild(card);
+        });
+
+        const orderGallery = byId("recentOrdersGallery");
+        orderGallery.replaceChildren();
+        const orders = data.recent_orders || [];
+        if (!orders.length) orderGallery.textContent = "No orders yet. Your order insights will appear here.";
+        orders.forEach(order => {
+            const card = el("article", "analytics-order-card");
+            card.appendChild(el("div", "analytics-product-name", "Order " + (order.order_number || "Details")));
+            const date = order.placed_at ? new Date(order.placed_at).toLocaleDateString("en-IN") : "Date unavailable";
+            card.appendChild(el("div", "analytics-order-meta", [
+                date,
+                order.status || "Status unavailable",
+                order.payment_status || "Payment unavailable",
+                "Total: " + money(order.total_amount)
+            ].join(" \u00b7 ")));
+
+            const items = el("div", "analytics-order-items");
+            (order.items || []).forEach(item => {
+                const box = el("div", "analytics-order-item");
+                addImage(box, item.image_url, item.product_name || "Ordered product");
+                box.appendChild(el("div", "analytics-order-name", item.product_name || "Product"));
+                box.appendChild(el("div", "analytics-order-meta",
+                    "Qty: " + (item.quantity || 0) + " \u00b7 Unit: " + money(item.unit_price) + " \u00b7 Total: " + money(item.line_total)));
+                items.appendChild(box);
+            });
+            if (!items.children.length) items.textContent = "Product images are not available for this order.";
+            card.appendChild(items);
+            orderGallery.appendChild(card);
+        });
+
+        const updated = data.updated_at ? new Date(data.updated_at) : new Date();
+        setText("analyticsUpdatedAt", "Last updated: " + updated.toLocaleString("en-IN"));
+        setText("analyticsLiveText", "Live, updated " + updated.toLocaleTimeString("en-IN"));
+    }
+
+    let loading = false;
+
+    async function refreshAnalytics() {
+        if (loading || document.hidden) return;
+        loading = true;
+        const button = byId("analyticsRefresh");
+        button.disabled = true;
+        try {
+            const response = await fetch(apiUrl, {
+                method: "GET",
+                credentials: "same-origin",
+                headers: {"Accept": "application/json"},
+                cache: "no-store"
+            });
+            if (response.status === 403) throw new Error("Customer access is required to view these analytics.");
+            if (!response.ok) throw new Error("Unable to load analytics. Please try again.");
+            const result = await response.json();
+            if (!result.success || !result.data) throw new Error(result.message || "Analytics are temporarily unavailable.");
+            drawAnalytics(result.data);
+            showMessage("", false);
+        } catch (error) {
+            showMessage(error.message || "Unable to load analytics.", true);
+            setText("analyticsLiveText", "Connection issue");
+        } finally {
+            loading = false;
+            button.disabled = false;
+        }
+    }
+
+    applyTheme();
+    const themeWatcher = new MutationObserver(applyTheme);
+    [document.documentElement, document.body].forEach(n =>
+        themeWatcher.observe(n, {attributes: true, attributeFilter: ["class", "data-theme", "data-bs-theme", "style"]}));
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+    window.addEventListener("load", applyTheme);
+
+    byId("analyticsRefresh").addEventListener("click", refreshAnalytics);
+    refreshAnalytics();
+    window.setInterval(refreshAnalytics, 10000);
+    document.addEventListener("visibilitychange", refreshAnalytics);
+})();
+</script>
+{% endblock %}

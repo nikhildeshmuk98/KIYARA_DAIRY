@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}My Orders | KIYARA Dairy{% endblock %}
+{% block content %}
+<style>
+.kd-orders{--card:#fff;--soft:#f8f4e9;--text:#102a5a;--muted:#647089;--line:#e8dbb8;--gold:#9c741f;--shadow:0 22px 45px -22px rgba(16,42,90,.32);max-width:1100px;margin:30px auto 70px;padding:0 18px;color:var(--text)}
+html[data-theme="dark"] .kd-orders{--card:#111d36;--soft:#182744;--text:#f6ecd2;--muted:#adb9d3;--line:#574a2e;--gold:#e8c675;--shadow:0 26px 50px -20px rgba(0,0,0,.75)}
+.kd-orders *{box-sizing:border-box}
+.kd-orders .kd-hero{padding:clamp(28px,5vw,56px);margin-bottom:26px;border-radius:28px;border:1px solid #c9a45c;background:radial-gradient(circle at 88% 15%,rgba(232,198,117,.45),transparent 40%),linear-gradient(125deg,#070f24,#183271);box-shadow:var(--shadow)}
+.kd-orders .kd-hero h1{margin:0 0 6px;color:#fbeec4;font-size:clamp(32px,5vw,52px)}
+.kd-hero p{margin:0;color:#dbe4fa}
+.kd-order{display:grid;grid-template-columns:auto 1.6fr 1fr auto auto;align-items:center;gap:18px;padding:20px;margin-bottom:16px;border-radius:22px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);transition:transform .25s,border-color .25s}
+.kd-order:hover{transform:translateY(-4px);border-color:var(--gold)}
+.kd-icon{width:58px;height:58px;display:grid;place-items:center;border-radius:18px;font-size:28px;background:linear-gradient(135deg,#f8e4a8,#c9962f);box-shadow:0 10px 20px -10px #c9962f}
+.kd-order small{display:block;color:var(--muted);font-size:12px}
+.kd-order b{overflow-wrap:anywhere}
+.kd-total{font:800 26px var(--serif);color:var(--gold)}
+.kd-status{justify-self:start;padding:8px 14px;border-radius:30px;font-size:12px;font-weight:800;background:#dbe7ff;color:#173b85}
+.kd-status.delivered,.kd-status.completed{background:#d6f5e5;color:#0d6b45}
+.kd-status.pending,.kd-status.placed,.kd-status.processing{background:#fdf0c8;color:#7a5608}
+.kd-status.cancelled,.kd-status.failed{background:#fde0e3;color:#a01f31}
+.kd-btn{display:inline-flex;justify-content:center;align-items:center;min-height:46px;padding:0 22px;border-radius:999px;border:1px solid #e8c675;background:linear-gradient(135deg,#f8e4a8,#c9962f);color:#1c1503;font-weight:800;text-decoration:none;white-space:nowrap;transition:.25s}
+.kd-btn:hover{filter:brightness(1.08);transform:translateY(-2px);color:#1c1503}
+.kd-empty{text-align:center;padding:56px 20px;border-radius:24px;border:2px dashed var(--line);background:var(--card)}
+.kd-empty span{display:block;font-size:56px}
+.kd-more{margin-top:26px;text-align:center}
+@media(max-width:800px){.kd-order{grid-template-columns:auto 1fr;gap:14px}.kd-status{justify-self:start}.kd-order .kd-btn{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.kd-orders *{transition:none!important}}
+</style>
+
+<div class="kd-orders">
+  <header class="kd-hero">
+    <h1>My Orders</h1>
+    <p>Track orders placed from your KIYARA account.</p>
+  </header>
+
+  {% for order in orders %}
+  <article class="kd-order">
+    <div class="kd-icon" aria-hidden="true">📦</div>
+    <div><b>{{ order.order_number }}</b><small>{{ order.placed_at }}</small></div>
+    <div><small>Total</small><span class="kd-total">₹{{ '%.2f'|format(order.total_amount) }}</span></div>
+    <span class="kd-status {{ order.status|lower }}">{{ order.status|replace('_',' ')|title }}</span>
+    <a class="kd-btn" href="{{ url_for('my_order_detail', order_id=order.id) }}">Track order</a>
+  </article>
+  {% else %}
+  <div class="kd-empty">
+    <span aria-hidden="true">🧺</span>
+    <p>You have not placed any orders yet.</p>
+  </div>
+  {% endfor %}
+
+  <div class="kd-more"><a class="kd-btn" href="{{ url_for('products') }}">Continue shopping</a></div>
+</div>
+{% endblock %}

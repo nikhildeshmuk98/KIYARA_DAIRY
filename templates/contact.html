@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Help & Support | KIYARA Dairy{% endblock %}
+
+{% block content %}
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Poppins:wght@400;500;600;700&display=swap');
+
+.support-page {
+    --bg: #fbf8f0; --card: #fffdf8; --field: #fff; --text: #0c2355; --muted: #556080;
+    --line: #dccb99; --gold: #c99a2e; --focus: #2459c4;
+    max-width: 1060px;
+    margin: 30px auto;
+    padding: 20px;
+    border-radius: 34px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Poppins, system-ui, sans-serif;
+}
+html[data-kds-theme="dark"] .support-page {
+    --bg: #071027; --card: #0f1c3d; --field: #0a1531; --text: #f7f1e1; --muted: #bcc6e2;
+    --line: #3d4d85; --gold: #e8bd55; --focus: #7ea8ff;
+}
+.support-page * { box-sizing: border-box; }
+
+.support-page .support-hero {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(28px, 5vw, 56px);
+    border: 1px solid var(--gold);
+    border-radius: 28px;
+    background:
+        radial-gradient(circle at 90% 20%, rgba(244,201,93,.35), transparent 38%),
+        linear-gradient(125deg, #071b4d, #1849a9);
+    color: #fff;
+}
+.support-hero::after {
+    content: "🥛";
+    position: absolute;
+    right: 5%;
+    bottom: 12%;
+    font-size: clamp(60px, 10vw, 120px);
+    filter: drop-shadow(0 18px 18px rgba(0,0,0,.35));
+    animation: kds-float 4s ease-in-out infinite;
+}
+.support-page .support-hero h1 {
+    margin: 0 0 14px;
+    color: #fff;
+    font: 800 clamp(30px, 5vw, 50px)/1.15 'Playfair Display', Georgia, serif;
+}
+.support-page .support-hero p {
+    max-width: 610px;
+    margin: 0;
+    color: #e4ecff;
+    line-height: 1.8;
+}
+
+.support-page .support-card {
+    margin-top: 24px;
+    padding: clamp(20px, 4vw, 40px);
+    border: 1px solid var(--line);
+    border-top: 5px solid var(--gold);
+    border-radius: 26px;
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 24px 50px -24px rgba(5,15,45,.4);
+}
+.support-page .support-card h2 {
+    margin: 0 0 6px;
+    color: var(--text);
+    font: 700 clamp(23px, 3vw, 31px) 'Playfair Display', Georgia, serif;
+}
+.support-page .support-intro { margin: 0 0 26px; color: var(--muted); }
+
+.support-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+.support-field.full { grid-column: 1 / -1; }
+.support-page .support-field label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+}
+.support-page .support-field :is(input, select, textarea) {
+    width: 100%;
+    padding: 14px 15px;
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    background: var(--field);
+    color: var(--text);
+    font: 500 15px Poppins, sans-serif;
+    transition: border-color .2s, box-shadow .2s, transform .2s;
+}
+.support-page .support-field :is(input, select, textarea):focus {
+    outline: none;
+    border-color: var(--focus);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 25%, transparent);
+    transform: translateY(-2px);
+}
+.support-page .support-field ::placeholder { color: var(--muted); opacity: .85; }
+.support-page .support-field option { background: var(--field); color: var(--text); }
+.support-page .support-field textarea { min-height: 165px; resize: vertical; }
+
+.support-page .support-submit {
+    margin-top: 24px;
+    padding: 16px 38px;
+    border: 0;
+    border-radius: 99px;
+    background: linear-gradient(180deg, #ffe59a, #e8ad2c);
+    color: #0b2254;
+    font: 700 15px Poppins, sans-serif;
+    box-shadow: 0 12px 26px -10px rgba(201,154,46,.9);
+    cursor: pointer;
+    transition: transform .2s, filter .2s;
+}
+.support-page .support-submit:hover { transform: translateY(-3px); filter: brightness(1.07); }
+.support-page .support-submit:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+.support-note {
+    margin-top: 24px;
+    padding: 18px 20px;
+    border: 1px dashed var(--gold);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--gold) 10%, transparent);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+@keyframes kds-float { 50% { translate: 0 -12px; rotate: 6deg; } }
+
+@media (max-width: 760px) {
+    .support-page { margin: 12px auto; padding: 10px; }
+    .support-grid { grid-template-columns: 1fr; gap: 16px; }
+    .support-hero::after { display: none; }
+    .support-page .support-submit { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .support-page *, .support-hero::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<section class="support-page">
+    <div class="support-hero">
+        <h1>How can we help you?</h1>
+        <p>
+            Welcome to KIYARA Dairy Customer Support.
+            Send us your question. Our local KIYARA AI assistant
+            will help with general queries, and our support team
+            will review questions that need personal assistance.
+        </p>
+    </div>
+
+    <div class="support-card">
+        <h2>Contact Customer Support</h2>
+        <p class="support-intro">Fill in the details below. We will send your request to our support team.</p>
+
+        <form method="POST" action="{{ url_for('contact') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="support-grid">
+                <div class="support-field">
+                    <label for="support-name">Your name *</label>
+                    <input id="support-name" name="name" type="text"
+                           maxlength="120" required
+                           autocomplete="name"
+                           value="{{ g.user.get('full_name', '') if g.user else '' }}">
+                </div>
+
+                <div class="support-field">
+                    <label for="support-email">Email address *</label>
+                    <input id="support-email" name="email" type="email"
+                           maxlength="190" required
+                           autocomplete="email"
+                           value="{{ g.user.get('email', '') if g.user else '' }}">
+                </div>
+
+                <div class="support-field">
+                    <label for="support-phone">Phone number (optional)</label>
+                    <input id="support-phone" name="phone" type="tel"
+                           maxlength="20" autocomplete="tel"
+                           value="{{ g.user.get('phone', '') if g.user else '' }}"
+                           placeholder="Enter your phone number">
+                </div>
+
+                <div class="support-field full">
+                    <label for="support-subject">What do you need help with?</label>
+                    <select id="support-subject" name="subject">
+                        <option value="">Select a topic</option>
+                        <option value="Product enquiry">Product enquiry</option>
+                        <option value="Order and delivery">Order and delivery</option>
+                        <option value="Payment">Payment</option>
+                        <option value="Subscription">Subscription</option>
+                        <option value="Account">Account</option>
+                        <option value="Other">Other question</option>
+                    </select>
+                </div>
+
+                <div class="support-field full">
+                    <label for="support-message">Your question *</label>
+                    <textarea id="support-message" name="message"
+                              maxlength="1200" required
+                              placeholder="Please explain how we can help you..."></textarea>
+                </div>
+            </div>
+
+            <button class="support-submit" type="submit">
+                Send Support Request
+            </button>
+        </form>
+
+        <div class="support-note">
+            <strong>KIYARA AI Support:</strong>
+            We aim to provide helpful answers in English, Telugu and Hindi.
+            Never enter your password, OTP, card number or UPI PIN here.
+            Account-specific and payment-related questions may require
+            verification by our human support team.
+        </div>
+    </div>
+</section>
+
+<script>
+/* Follow the light/dark switch in base.html */
+(() => {
+    const html = document.documentElement;
+    const attrs = ['data-theme', 'data-bs-theme', 'data-color-scheme', 'data-mode'];
+    const flag = el => {
+        for (const a of attrs) {
+            const v = el.getAttribute(a);
+            if (v === 'dark' || v === 'light') return v;
+        }
+        const c = el.getAttribute('class') || '';
+        if (/(^|\s)(dark|dark-mode|dark-theme|theme-dark)(\s|$)/i.test(c)) return 'dark';
+        if (/(^|\s)(light|light-mode|light-theme|theme-light)(\s|$)/i.test(c)) return 'light';
+        return null;
+    };
+    const detect = () => {
+        let theme = flag(html) || flag(document.body);
+        if (!theme) {
+            const m = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g);
+            theme = m && m[3] !== '0' && (+m[0] + +m[1] + +m[2]) < 300 ? 'dark' : 'light';
+        }
+        html.setAttribute('data-kds-theme', theme);
+    };
+    const observer = new MutationObserver(detect);
+    [html, document.body].forEach(el => observer.observe(el, {
+        attributes: true,
+        attributeFilter: ['class', 'style', ...attrs]
+    }));
+    detect();
+})();
+</script>
+
+{% endblock %}

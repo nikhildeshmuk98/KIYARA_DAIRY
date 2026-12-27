@@ -1,0 +1,501 @@
+
+
+{% extends "base.html" %}
+{% block title %}Manage Offers | KIYARA Dairy{% endblock %}
+
+{% block content %}
+
+\<style>
+.kd-offers-admin {
+&#x20;   max-width: 1120px;
+&#x20;   margin: 34px auto;
+&#x20;   padding: 0 18px;
+&#x20;   color: #172554;
+}
+.kd-offers-admin h1 { font-size: 30px; margin: 0 0 8px; }
+.kd-offers-admin .muted { color: #64748b; }
+
+.kd-offer-form, .kd-offer-existing {
+&#x20;   background: #fff;
+&#x20;   border: 1px solid #dbeafe;
+&#x20;   border-radius: 18px;
+&#x20;   padding: 22px;
+&#x20;   margin: 20px 0;
+&#x20;   box-shadow: 0 8px 28px rgba(15,23,42,.05);
+}
+.kd-form-grid {
+&#x20;   display: grid;
+&#x20;   grid-template-columns: repeat(2,minmax(0,1fr));
+&#x20;   gap: 14px;
+}
+.kd-offer-form label {
+&#x20;   display: grid;
+&#x20;   gap: 6px;
+&#x20;   font-weight: 650;
+&#x20;   font-size: 14px;
+}
+.kd-offer-form input,
+.kd-offer-form textarea,
+.kd-offer-form select {
+&#x20;   width: 100%;
+&#x20;   padding: 11px 12px;
+&#x20;   border: 1px solid #cbd5e1;
+&#x20;   border-radius: 10px;
+&#x20;   font: inherit;
+&#x20;   background: #fff;
+}
+.kd-products-picker {
+&#x20;   display: grid;
+&#x20;   grid-template-columns: repeat(auto-fit,minmax(230px,1fr));
+&#x20;   gap: 10px;
+&#x20;   margin-top: 10px;
+}
+.kd-product-choice {
+&#x20;   display: flex;
+&#x20;   align-items: center;
+&#x20;   gap: 10px;
+&#x20;   border: 1px solid #e2e8f0;
+&#x20;   border-radius: 12px;
+&#x20;   padding: 10px;
+}
+.kd-product-choice img {
+&#x20;   width: 54px;
+&#x20;   height: 54px;
+&#x20;   object-fit: cover;
+&#x20;   border-radius: 9px;
+&#x20;   background: #f1f5f9;
+}
+.kd-product-choice .pinfo {
+&#x20;   flex: 1;
+&#x20;   min-width: 0;
+}
+.kd-product-choice input[type=number] {
+&#x20;   width: 72px;
+&#x20;   padding: 7px;
+}
+.kd-product-choice input[type=checkbox] { width: auto; }
+
+.kd-primary {
+&#x20;   border: 0;
+&#x20;   border-radius: 11px;
+&#x20;   padding: 12px 20px;
+&#x20;   background: #1d4ed8;
+&#x20;   color: #fff;
+&#x20;   font-weight: 750;
+&#x20;   cursor: pointer;
+&#x20;   margin-top: 18px;
+}
+.kd-existing-row {
+&#x20;   display: flex;
+&#x20;   justify-content: space-between;
+&#x20;   gap: 20px;
+&#x20;   align-items: flex-start;
+&#x20;   padding: 18px 0;
+&#x20;   border-bottom: 1px solid #e2e8f0;
+}
+.kd-existing-row\:last-child { border: 0; }
+.kd-existing-row form { margin: 0; }
+
+.kd-offer-actions {
+&#x20;   display: flex;
+&#x20;   flex-wrap: wrap;
+&#x20;   gap: 8px;
+&#x20;   align-items: center;
+}
+.kd-offer-actions button,
+.kd-edit-link {
+&#x20;   display: inline-block;
+&#x20;   border: 1px solid #cbd5e1;
+&#x20;   background: #fff;
+&#x20;   color: #172554;
+&#x20;   border-radius: 9px;
+&#x20;   padding: 8px 13px;
+&#x20;   cursor: pointer;
+&#x20;   text-decoration: none;
+&#x20;   font: inherit;
+&#x20;   font-size: 13px;
+&#x20;   font-weight: 650;
+}
+.kd-edit-link {
+&#x20;   background: #eff6ff;
+&#x20;   border-color: #bfdbfe;
+&#x20;   color: #1d4ed8;
+}
+.kd-offer-actions .archive-btn {
+&#x20;   color: #b91c1c;
+&#x20;   border-color: #fecaca;
+}
+.kd-offer-actions .restore-btn {
+&#x20;   color: #047857;
+&#x20;   border-color: #a7f3d0;
+}
+.kd-status {
+&#x20;   display: inline-block;
+&#x20;   margin: 7px 0;
+&#x20;   padding: 4px 9px;
+&#x20;   border-radius: 7px;
+&#x20;   background: #f1f5f9;
+&#x20;   color: #334155;
+&#x20;   font-size: 12px;
+&#x20;   font-weight: 700;
+}
+.kd-status.archived {
+&#x20;   background: #fee2e2;
+&#x20;   color: #991b1b;
+}
+.kd-status.active {
+&#x20;   background: #dcfce7;
+&#x20;   color: #166534;
+}
+.kd-status.hidden {
+&#x20;   background: #f1f5f9;
+&#x20;   color: #475569;
+}
+.kd-offer-meta {
+&#x20;   color: #64748b;
+&#x20;   font-size: 13px;
+&#x20;   margin-top: 8px;
+}
+@media(max-width:650px) {
+&#x20;   .kd-form-grid { grid-template-columns: 1fr; }
+&#x20;   .kd-existing-row { flex-direction: column; }
+&#x20;   .kd-offer-actions { width: 100%; }
+}
+\</style>
+
+\<div class="kd-offers-admin">
+<h1>Combo &amp; Special Offers</h1>
+<p class="muted">
+    Create and manage promotional offers using active products.
+</p>
+
+<!-- CREATE OFFER -->
+<form enctype="multipart/form-data" class="kd-offer-form" method="post"
+      action="{{ url_for('admin_offers') }}">
+
+    {% if csrf_token is defined %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% endif %}
+
+    <h2>Create an offer</h2>
+
+    <div class="kd-form-grid">
+
+        <label>
+            Offer title
+            <input name="title" maxlength="180" required
+                   placeholder="Example: Breakfast Combo">
+        </label>
+
+        <label>
+            Offer type
+            <select name="offer_type" id="offerType">
+                <option value="combo">Combo offer</option>
+                <option value="special">Special offer</option>
+            </select>
+        </label>
+
+        <label>
+            Discount type
+            <select name="discount_type">
+                <option value="percentage">Percentage (%)</option>
+                <option value="fixed">Fixed amount (₹)</option>
+            </select>
+        </label>
+
+        <label>
+            Discount value
+            <input type="number" name="discount_value"
+                   min="0.01" step="0.01" required>
+        </label>
+
+        <label>
+            Choose offer image
+            <input type="file" id="offerImageFile" name="image_file"
+                   accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+            <small class="muted">JPG, JPEG, PNG or WEBP. Maximum 5 MB.</small>
+            <img id="offerImagePreview" alt="Selected offer image preview"
+                 style="display:none;max-width:220px;max-height:160px;object-fit:cover;border-radius:12px;margin-top:8px;">
+        </label>
+
+        <label>
+            Starts at (optional)
+            <input type="datetime-local" name="starts_at">
+        </label>
+
+        <label>
+            Ends at (optional)
+            <input type="datetime-local" name="ends_at">
+        </label>
+
+    </div>
+
+    <label style="margin-top:14px">
+        Description
+        <textarea name="description" rows="3"
+                  placeholder="Describe this offer"></textarea>
+    </label>
+
+    <div id="comboProducts" style="margin-top:20px">
+
+        <h3 id="productPickerTitle">Select combo products and quantities</h3>
+        <p class="muted" id="productPickerHelp">
+            Select at least two different active products.
+            Prices are taken live from the products table.
+        </p>
+
+        <div class="kd-products-picker">
+
+            {% for product in products %}
+            <label class="kd-product-choice">
+
+                <input type="checkbox" name="product_ids"
+                       value="{{ product.id }}">
+
+                {% if product.image_url %}
+                <img src="{{ product.image_url }}"
+                     alt="{{ product.name }}">
+                {% else %}
+                <span style="width:54px;height:54px;display:grid;
+                             place-items:center;background:#f1f5f9;
+                             border-radius:9px">🥛</span>
+                {% endif %}
+
+                <span class="pinfo">
+                    <strong>{{ product.name }}</strong><br>
+                    <small>
+                        ₹{{ '%.2f'|format(product.price) }}
+                        / {{ product.unit_label }}
+                        · Stock {{ product.stock_quantity }}
+                    </small>
+                </span>
+
+                <span class="combo-quantity">
+                    <small>Qty</small>
+                    <input type="number"
+                           name="quantity_{{ product.id }}"
+                           min="1" max="99" value="1">
+                </span>
+
+            </label>
+            {% else %}
+            <p>No active products available.</p>
+            {% endfor %}
+
+        </div>
+    </div>
+
+    <button class="kd-primary" type="submit">
+        Publish offer
+    </button>
+
+</form>
+
+<!-- EXISTING OFFERS -->
+<section class="kd-offer-existing">
+
+    <h2>Existing offers</h2>
+
+    {% for offer in offers %}
+
+    <article class="kd-existing-row">
+
+        <div style="flex:1;min-width:0">
+
+            <strong>{{ offer.title }}</strong>
+            · {{ offer.offer_type|title }}
+
+            <div>
+                {% if offer.archived_at %}
+                <span class="kd-status archived">Archived</span>
+                {% elif offer.is_active %}
+                <span class="kd-status active">Published</span>
+                {% else %}
+                <span class="kd-status hidden">Hidden</span>
+                {% endif %}
+            </div>
+
+            {% if offer.description %}
+            <p class="muted">{{ offer.description }}</p>
+            {% endif %}
+
+            {% if offer.offer_type == 'combo' %}
+            <ul>
+                {% for item in offer['items'] %}
+                <li>
+                    {{ item.name }} × {{ item.quantity }}
+                    — ₹{{ '%.2f'|format(item.price) }}
+                    / {{ item.unit_label }}
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+
+            <small>
+                Discount:
+                {{ offer.discount_value }}
+                {% if offer.discount_type == 'percentage' %}
+                %
+                {% else %}
+                rupees
+                {% endif %}
+            </small>
+
+            <div class="kd-offer-meta">
+                {% if offer.starts_at %}
+                Starts: {{ offer.starts_at.strftime('%d-%m-%Y %H:%M') }}
+                {% else %}
+                Starts: Immediately
+                {% endif %}
+                ·
+                {% if offer.ends_at %}
+                Ends: {{ offer.ends_at.strftime('%d-%m-%Y %H:%M') }}
+                {% else %}
+                No expiry date
+                {% endif %}
+            </div>
+
+        </div>
+
+        <div class="kd-offer-actions">
+
+            {% if not offer.archived_at %}
+
+            <a class="kd-edit-link"
+               href="{{ url_for('admin_edit_offer', offer_id=offer.id) }}">
+                Edit
+            </a>
+
+            <form method="post"
+                  action="{{ url_for('admin_toggle_offer', offer_id=offer.id) }}">
+
+                {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+                {% endif %}
+
+                <button type="submit">
+                    {{ 'Hide' if offer.is_active else 'Publish' }}
+                </button>
+
+            </form>
+
+            <form method="post"
+                  action="{{ url_for('admin_archive_offer', offer_id=offer.id) }}"
+                  onsubmit="return confirm('Archive this offer? It will no longer be available to customers.');">
+
+                {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+                {% endif %}
+
+                <button type="submit" class="archive-btn">
+                    Archive
+                </button>
+
+            </form>
+
+            {% else %}
+
+            <form method="post"
+                  action="{{ url_for('admin_restore_offer', offer_id=offer.id) }}"
+                  onsubmit="return confirm('Restore and publish this offer?');">
+
+                {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+                {% endif %}
+
+                <button type="submit" class="restore-btn">
+                    Restore
+                </button>
+
+            </form>
+
+            {% endif %}
+
+        </div>
+
+    </article>
+
+    {% else %}
+
+    <p class="muted">No offers created yet.</p>
+
+    {% endfor %}
+
+</section>
+
+
+</div>
+
+<script>
+(function () {
+    const type = document.getElementById("offerType");
+    const products = document.getElementById("comboProducts");
+    const title = document.getElementById("productPickerTitle");
+    const help = document.getElementById("productPickerHelp");
+
+    if (!type || !products) return;
+
+    function sync() {
+        const isCombo = type.value === "combo";
+        const isSpecial = type.value === "special";
+
+        products.hidden = !isCombo && !isSpecial;
+
+        if (title) {
+            title.textContent = isCombo
+                ? "Select combo products and quantities"
+                : "Select special-offer products";
+        }
+
+        if (help) {
+            help.textContent = isCombo
+                ? "Select at least two different active products. Set each combo quantity between 1 and 99."
+                : "Select at least one active product. The special discount is automatically applied to eligible cart quantities.";
+        }
+
+        products.querySelectorAll(".combo-quantity").forEach(function (field) {
+            field.hidden = !isCombo;
+        });
+    }
+
+    type.addEventListener("change", sync);
+    sync();
+})();
+</script>
+
+
+<script>
+(function () {
+    const input = document.getElementById("offerImageFile");
+    const preview = document.getElementById("offerImagePreview");
+    if (!input || !preview) return;
+
+    input.addEventListener("change", function () {
+        const file = this.files && this.files[0];
+        if (!file) {
+            preview.removeAttribute("src");
+            preview.style.display = "none";
+            return;
+        }
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+            alert("Choose a JPG, PNG or WEBP image.");
+            this.value = "";
+            preview.style.display = "none";
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            alert("Image must be 5 MB or smaller.");
+            this.value = "";
+            preview.style.display = "none";
+            return;
+        }
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = "block";
+    });
+})();
+</script>
+
+{% endblock %}

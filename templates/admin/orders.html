@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% block title %}Manage Orders | KIYARA Dairy{% endblock %}
+{% block content %}
+<style>
+.orders-wrap{max-width:1450px;margin:32px auto;padding:0 18px 48px;color:#172033}
+.orders-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.orders-heading h1{margin:0;font-size:30px;color:#14532d}
+.orders-heading p{margin:7px 0 0;color:#64748b}
+.filter-panel{display:flex;gap:12px;align-items:end;flex-wrap:wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:16px;border-radius:16px;margin:20px 0}
+.filter-panel label{display:grid;gap:6px;font-size:13px;font-weight:700;color:#475569}
+.filter-panel select,.action-form input,.otp-form input{padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;background:white;min-width:150px}
+.btn{border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer}
+.btn-primary{background:#166534;color:white}.btn-muted{background:#e2e8f0;color:#1e293b}
+.btn-danger{background:#fee2e2;color:#991b1b}.btn-success{background:#15803d;color:white}
+.orders-table-wrap{overflow-x:auto;background:white;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 8px 25px rgba(15,23,42,.05)}
+.orders-table{width:100%;border-collapse:collapse;min-width:1120px}
+.orders-table th{background:#f0fdf4;color:#14532d;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:14px}
+.orders-table td{padding:14px;border-top:1px solid #e2e8f0;vertical-align:top;font-size:14px}
+.orders-table tr:hover td{background:#fcfdfc}
+.muted{color:#64748b;font-size:12px}.status-pill{display:inline-block;padding:5px 9px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-size:12px;font-weight:800}
+.paid{background:#dcfce7;color:#166534}.pending{background:#fef3c7;color:#92400e}.refunded{background:#f3e8ff;color:#6b21a8}
+.action-stack{display:grid;gap:9px;min-width:220px}.action-form{display:grid;gap:7px}.action-form input,.action-form select{width:100%;box-sizing:border-box;min-width:0;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff}
+.otp-panel{padding:10px;background:#fffbeb;border:1px solid #fde68a;border-radius:11px;display:grid;gap:8px}
+.otp-form{display:flex;gap:7px;flex-wrap:wrap}.otp-form input{min-width:120px;flex:1}
+.completed{color:#166534;font-weight:800}.divider{border:0;border-top:1px solid #e2e8f0;margin:4px 0}
+@media(max-width:700px){.orders-heading h1{font-size:24px}.filter-panel{align-items:stretch}.filter-panel label,.filter-panel select{width:100%;box-sizing:border-box}}
+</style>
+
+<div class="orders-wrap">
+    <div class="orders-heading">
+        <div>
+            <h1>Manage Customer Orders</h1>
+            <p>Move each order through its delivery steps and verify COD cash collection securely.</p>
+        </div>
+        <div class="muted">Showing up to 250 most recent matching orders</div>
+    </div>
+
+
+    <section style="margin:24px 0;padding:20px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;">
+        <h2 style="margin:0 0 16px;color:#14532d;">Customer Cancellation Requests</h2>
+
+        {% if cancellation_requests %}
+            {% for r in cancellation_requests %}
+            <article style="padding:16px;margin:12px 0;background:white;border:1px solid #e2e8f0;border-radius:12px;">
+                <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                    <strong>Order #{{ r.order_number }}</strong>
+                    <span class="status-pill">{{ r.status|title }}</span>
+                </div>
+
+                <p><strong>Customer:</strong> {{ r.full_name }} ({{ r.email }})</p>
+                <p><strong>Order amount:</strong> &#8377;{{ '%.2f'|format(r.total_amount) }}</p>
+                <p><strong>Order status:</strong> {{ r.order_status|replace('_',' ')|title }}</p>
+                <p><strong>Reason:</strong> {{ r.reason }}</p>
+                <p class="muted"><strong>Requested:</strong> {{ r.requested_at }}</p>
+
+                {% if r.admin_response %}
+                    <p><strong>Admin response:</strong> {{ r.admin_response }}</p>
+                {% endif %}
+
+                {% if r.status == 'pending' and r.order_status not in ['delivered','cancelled','refunded'] %}
+                <form method="post"
+                      action="{{ url_for('admin_review_order_cancellation', request_id=r.id) }}"
+                      style="display:grid;gap:10px;max-width:520px;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <textarea name="admin_response" maxlength="1000" rows="2"
+                              placeholder="Optional response to customer"
+                              style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:9px;"></textarea>
+
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button class="btn btn-success" type="submit" name="decision" value="approve"
+                                onclick="return confirm('Approve cancellation of order {{ r.order_number }}?');">
+                            Approve Cancellation
+                        </button>
+                        <button class="btn btn-danger" type="submit" name="decision" value="reject"
+                                onclick="return confirm('Reject cancellation request for order {{ r.order_number }}?');">
+                            Reject Request
+                        </button>
+                    </div>
+                </form>
+                {% elif r.status == 'pending' %}
+                    <p class="muted">This order is already closed. Review is unavailable.</p>
+                {% endif %}
+            </article>
+            {% endfor %}
+        {% else %}
+            <p class="muted">No cancellation requests found.</p>
+        {% endif %}
+    </section>
+
+    <form method="get" action="{{ url_for('admin_orders') }}" class="filter-panel">
+        <label>Order status
+            <select name="status">
+                <option value="">All statuses</option>
+                {% for s in ['pending','confirmed','processing','packed','out_for_delivery','delivered','cancelled','refunded'] %}
+                <option value="{{ s }}" {% if selected_status == s %}selected{% endif %}>{{ s|replace('_',' ')|title }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Payment status
+            <select name="payment_status">
+                <option value="">All payment statuses</option>
+                {% for s in ['pending','paid','failed','refunded'] %}
+                <option value="{{ s }}" {% if selected_payment_status == s %}selected{% endif %}>{{ s|title }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Payment method
+            <select name="payment_method">
+                <option value="">All payment methods</option>
+                {% for s in ['cod','razorpay','other'] %}
+                <option value="{{ s }}" {% if selected_payment_method == s %}selected{% endif %}>{{ s|upper }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button class="btn btn-primary" type="submit">Apply Filters</button>
+        <a class="btn btn-muted" href="{{ url_for('admin_orders') }}" style="text-decoration:none">Clear</a>
+    </form>
+
+    {% set fulfilment_steps = [
+        ('pending', 'Pending'),
+        ('confirmed', 'Confirmed'),
+        ('processing', 'Processing'),
+        ('packed', 'Packed'),
+        ('out_for_delivery', 'Out for Delivery'),
+        ('delivered', 'Delivered')
+    ] %}
+    {% set available_steps = {
+        'pending': fulfilment_steps[1:],
+        'confirmed': fulfilment_steps[2:],
+        'processing': fulfilment_steps[3:],
+        'packed': fulfilment_steps[4:],
+        'out_for_delivery': fulfilment_steps[5:],
+        'delivered': []
+    } %}
+
+    <div class="orders-table-wrap">
+        <table class="orders-table">
+            <thead>
+                <tr>
+                    <th>Order</th><th>Customer</th><th>Amount</th>
+                    <th>Payment</th><th>Delivery status</th><th>Next action</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for o in orders %}
+                <tr>
+                    <td>
+                        <strong>{{ o.order_number }}</strong><br>
+                        <span class="muted">{{ o.placed_at }}</span>
+                        <br><a class="btn btn-primary"
+                           href="{{ url_for('admin_order_detail', order_id=o.id) }}"
+                           style="display:inline-block;margin-top:8px;text-decoration:none">
+                           View Order
+                        </a>
+                    </td>
+                    <td>
+                        <strong>{{ o.full_name }}</strong><br>
+                        <span class="muted">{{ o.email }}</span>
+                    </td>
+                    <td><strong>₹{{ '%.2f'|format(o.total_amount) }}</strong></td>
+                    <td>
+                        <strong>{{ o.payment_method|upper }}</strong><br>
+                        {% if o.payment_status == 'paid' %}
+                            <span class="status-pill paid">PAID</span>
+                        {% elif o.payment_status == 'refunded' %}
+                            <span class="status-pill refunded">REFUNDED</span>
+                        {% else %}
+                            <span class="status-pill pending">{{ o.payment_status|upper }}</span>
+                        {% endif %}
+                        {% if o.payment_method == 'cod' and o.payment_status == 'paid' %}
+                            <br><span class="muted">Cash received: ₹{{ '%.2f'|format(o.cash_received_amount or o.total_amount) }}</span>
+                            {% if o.cash_received_at %}<br><span class="muted">{{ o.cash_received_at }}</span>{% endif %}
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="status-pill">{{ o.status|replace('_',' ')|title }}</span>
+                        {% if o.delivered_at %}<br><span class="muted">Delivered: {{ o.delivered_at }}</span>{% endif %}
+                    </td>
+                    <td>
+                        <div class="action-stack">
+                            {% if available_steps.get(o.status) %}
+                                <form class="action-form" method="post" action="{{ url_for('admin_update_order_status', order_id=o.id) }}"
+                                      onsubmit="return confirm('Update order {{ o.order_number }} to the selected delivery stage?');">
+                                    {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+                                    <label class="muted" for="status-{{ o.id }}">Choose delivery stage</label>
+                                    <select id="status-{{ o.id }}" name="status" required>
+                                        <option value="" selected disabled>Scroll and choose a stage</option>
+                                        {% for step_value, step_label in available_steps[o.status] %}
+                                        <option value="{{ step_value }}">{{ step_label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <input type="text" name="admin_note" maxlength="500" placeholder="Optional admin note">
+                                    <button class="btn btn-primary" type="submit">Update Order Status</button>
+                                </form>
+                            {% elif o.status == 'delivered' %}
+                                <span class="completed">✓ Delivery completed</span>
+                            {% elif o.status == 'cancelled' %}
+                                <span class="muted">Order cancelled</span>
+                            {% elif o.status == 'refunded' %}
+                                <span class="muted">Order refunded</span>
+                            {% endif %}
+
+                            {% if o.status not in ['cancelled','refunded','delivered'] %}
+                                <hr class="divider">
+                                <form method="post" action="{{ url_for('admin_update_order_status', order_id=o.id) }}"
+                                      onsubmit="return confirm('Cancel order {{ o.order_number }}? This may restore stock.');">
+                                    {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+                                    <input type="hidden" name="status" value="cancelled">
+                                    <button class="btn btn-danger" type="submit">Cancel Order</button>
+                                </form>
+                            {% endif %}
+
+                            {% if o.status not in ['cancelled','refunded'] and o.payment_status == 'paid' %}
+                                <form method="post" action="{{ url_for('admin_update_order_status', order_id=o.id) }}"
+                                      onsubmit="return confirm('Mark order {{ o.order_number }} as refunded? Confirm refund is actually processed first.');">
+                                    {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+                                    <input type="hidden" name="status" value="refunded">
+                                    <button class="btn btn-muted" type="submit">Mark Refunded</button>
+                                </form>
+                            {% endif %}
+
+                            {% if o.payment_method == 'cod' and o.status == 'delivered' and o.payment_status == 'pending' %}
+                                <hr class="divider">
+                                {% set otp_state = session.get('cash_collection_otp', {}) %}
+                                {% if cash_otp_order_id == o.id %}
+                                    <div class="otp-panel">
+                                        <strong>Verify customer email OTP</strong>
+                                        <span class="muted">OTP expires in 5 minutes. Check the customer's registered email.</span>
+                                        <form class="otp-form" method="post" action="{{ url_for('admin_verify_cod_otp', order_id=o.id) }}">
+                                            {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+                                            <input type="text" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" placeholder="6-digit OTP" required>
+                                            <button class="btn btn-success" type="submit">Verify & Confirm Cash</button>
+                                        </form>
+                                        <form method="post" action="{{ url_for('admin_request_cod_otp', order_id=o.id) }}">
+                                            {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+                                            <button class="btn btn-muted" type="submit">Resend OTP</button>
+                                        </form>
+                                    </div>
+                                {% else %}
+                                    <form method="post" action="{{ url_for('admin_request_cod_otp', order_id=o.id) }}"
+                                          onsubmit="return confirm('Send a cash verification OTP to {{ o.email }} for order {{ o.order_number }}?');">
+                                        {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+                                        <button class="btn btn-success" type="submit">Request Cash OTP</button>
+                                    </form>
+                                {% endif %}
+                            {% elif o.payment_method == 'cod' and o.payment_status == 'paid' %}
+                                <span class="completed">✓ Cash collection completed</span>
+                            {% elif o.payment_method == 'razorpay' %}
+                                <span class="muted">Online payment · No COD collection</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" style="padding:32px;text-align:center;color:#64748b">No orders match these filters.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

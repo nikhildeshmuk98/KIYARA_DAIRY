@@ -1,0 +1,4647 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1d4ed8" id="themeColorMeta">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("kiyara-theme");
+        var theme = saved === "dark" || saved === "light" ? saved :
+          (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+
+  <title>{% block title %}KIYARA Dairy{% endblock %}</title>
+
+  <meta name="description"
+        content="{% block meta_description %}Fresh dairy products delivered to your home.{% endblock %}">
+
+  {% if csrf_token is defined %}
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+  {% endif %}
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap"
+        rel="stylesheet">
+
+  <style>
+    :root {
+      --navy: #0a1a44;
+      --navy2: #102a6b;
+      --blue: #1d4ed8;
+      --blue2: #2563eb;
+      --sky: #e8f0ff;
+      --ice: #f5f8ff;
+      --white: #ffffff;
+      --ink: #0f1b3d;
+      --muted: #64748b;
+      --line: #dfe7f6;
+
+      --glow: 0 10px 28px rgba(29,78,216,.20);
+      --shadow: 0 18px 45px rgba(15,40,110,.10);
+
+      --serif: "Playfair Display", Georgia, serif;
+      --sans: "Manrope", system-ui, sans-serif;
+
+      --green: var(--blue);
+      --green2: var(--navy2);
+      --mint: var(--sky);
+      --cream: var(--ice);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 100px;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #fff 0%, var(--ice) 100%);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+    }
+
+    img {
+      max-width: 100%;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 3px solid rgba(37,99,235,.45);
+      outline-offset: 3px;
+      border-radius: 10px;
+    }
+
+    /* ==============================
+       ICONS
+    ============================== */
+
+    .ico {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex: none;
+    }
+
+    .ico-sm {
+      width: 17px;
+      height: 17px;
+    }
+
+    /* ==============================
+       TOP ANNOUNCEMENT BAR
+    ============================== */
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 1001;
+      background: linear-gradient(90deg, var(--navy), var(--navy2));
+      color: #dbe7ff;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      padding: 8px 16px;
+      letter-spacing: .2px;
+    }
+
+    /* ==============================
+       HEADER
+    ============================== */
+
+    .site-header {
+      position: sticky;
+      top: 36px;
+      z-index: 1000;
+      background: rgba(255,255,255,.94);
+      backdrop-filter: saturate(180%) blur(16px);
+      -webkit-backdrop-filter: saturate(180%) blur(16px);
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 6px 24px rgba(15,40,110,.05);
+    }
+
+    .nav-wrap {
+      max-width: 1280px;
+      width: 100%;
+      margin: auto;
+      padding: 12px 24px;
+      min-height: 82px;
+
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 22px;
+    }
+
+    /* Logo */
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      flex: none;
+      min-width: 150px;
+    }
+
+    .brand img {
+      display: block;
+      width: 174px;
+      max-height: 58px;
+      object-fit: contain;
+    }
+
+    .brand-fallback {
+      font-family: var(--serif);
+      font-weight: 800;
+      font-size: 28px;
+      color: var(--navy);
+    }
+
+    .brand-fallback span {
+      color: var(--blue2);
+    }
+
+    /* Desktop navigation */
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 5px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fff, var(--ice));
+      box-shadow: inset 0 1px 0 #fff;
+    }
+
+    .nav-links a {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 17px;
+      border-radius: 999px;
+      color: #35456f;
+      font-weight: 800;
+      font-size: 14px;
+      transition: .25s;
+    }
+
+    .nav-links a:hover {
+      color: var(--blue);
+      background: var(--sky);
+    }
+
+    .nav-links a.active {
+      color: #fff;
+      background: linear-gradient(135deg, var(--blue2), var(--navy2));
+      box-shadow: var(--glow);
+    }
+
+    /* ==============================
+       HEADER ACTIONS
+    ============================== */
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex: none;
+    }
+
+    /* ==============================
+       BUTTONS
+    ============================== */
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1.5px solid transparent;
+      border-radius: 999px;
+      padding: 11px 21px;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: .2px;
+      cursor: pointer;
+      transition: transform .2s, box-shadow .25s, background .25s;
+    }
+
+    .btn:active {
+      transform: scale(.98);
+    }
+
+    .btn-primary {
+      color: #fff;
+      background: linear-gradient(135deg, var(--blue2), var(--blue), var(--navy2));
+      box-shadow: var(--glow);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 34px rgba(29,78,216,.30);
+    }
+
+    .btn-outline {
+      color: var(--blue);
+      background: #fff;
+      border-color: #bcd0f7;
+    }
+
+    .btn-outline:hover {
+      background: var(--sky);
+      border-color: var(--blue2);
+      transform: translateY(-2px);
+    }
+
+    .btn-ghost {
+      color: var(--navy2);
+      background: var(--sky);
+    }
+
+    .btn-ghost:hover {
+      background: #d8e5ff;
+    }
+
+    .btn-sm {
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+
+    .btn-lg {
+      padding: 15px 30px;
+      font-size: 16px;
+    }
+
+    /* ==============================
+       CART AND NOTIFICATION BUTTONS
+    ============================== */
+
+    .nav-icon-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 13px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--navy);
+      font-size: 13px;
+      font-weight: 800;
+      transition: .25s;
+    }
+
+    .nav-icon-btn:hover {
+      color: var(--blue);
+      background: var(--sky);
+      border-color: var(--blue2);
+      transform: translateY(-2px);
+    }
+
+    .nav-icon-btn .ico {
+      width: 19px;
+      height: 19px;
+    }
+
+    .cart-count {
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50px;
+      background: var(--blue);
+      color: white;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    /* ==============================
+       PROFILE DROPDOWN
+    ============================== */
+
+    .profile-dropdown {
+      position: relative;
+      flex: none;
+    }
+
+    .profile-dropdown summary {
+      list-style: none;
+      cursor: pointer;
+    }
+
+    .profile-dropdown summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .profile-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 13px 5px 5px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--navy);
+      font-weight: 800;
+      transition: .25s;
+    }
+
+    .profile-link:hover,
+    .profile-dropdown[open] .profile-link {
+      border-color: var(--blue2);
+      box-shadow: 0 8px 22px rgba(29,78,216,.14);
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      flex: none;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue2), var(--navy2));
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: 0 0 0 3px var(--sky);
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .profile-name {
+      max-width: 130px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+
+    .profile-chevron {
+      width: 15px;
+      height: 15px;
+      transition: transform .2s;
+    }
+
+    .profile-dropdown[open] .profile-chevron {
+      transform: rotate(90deg);
+    }
+
+    .profile-menu {
+      position: absolute;
+      top: calc(100% + 13px);
+      right: 0;
+      z-index: 1100;
+      width: 245px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: #fff;
+      box-shadow: 0 18px 45px rgba(15,40,110,.17);
+      animation: menuAppear .18s ease;
+    }
+
+    @keyframes menuAppear {
+      from {
+        opacity: 0;
+        transform: translateY(-7px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .profile-menu-heading {
+      padding: 10px 12px 12px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 7px;
+    }
+
+    .profile-menu-heading strong {
+      display: block;
+      color: var(--navy);
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .profile-menu-heading small {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 3px;
+      overflow-wrap: anywhere;
+    }
+
+    .profile-menu a,
+    .profile-menu button {
+      width: 100%;
+      min-height: 43px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: #263b65;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 800;
+      text-align: left;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .profile-menu a:hover,
+    .profile-menu button:hover {
+      background: var(--sky);
+      color: var(--blue);
+    }
+
+    .profile-menu .logout-item {
+      color: #dc2626;
+    }
+
+    .profile-menu .logout-item:hover {
+      background: #fff1f2;
+      color: #b91c1c;
+    }
+
+    .profile-menu form {
+      margin: 0;
+    }
+
+    .profile-menu-divider {
+      height: 1px;
+      margin: 7px 5px;
+      background: var(--line);
+    }
+
+    /* ==============================
+       FLASH MESSAGES
+    ============================== */
+
+    .flash-wrap {
+      max-width: 1200px;
+      margin: 16px auto 0;
+      padding: 0 22px;
+    }
+
+    .flash {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 18px;
+      border-radius: 14px;
+      margin-bottom: 8px;
+      background: var(--sky);
+      border: 1px solid #c5d8fb;
+      color: #16348a;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 6px 18px rgba(29,78,216,.08);
+    }
+
+    .flash.error,
+    .flash.danger {
+      background: #fff1f2;
+      border-color: #fbcfd4;
+      color: #9f1d2c;
+    }
+
+    .flash.success {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #047857;
+    }
+
+    /* ==============================
+       MAIN CONTENT
+    ============================== */
+
+    main {
+      min-height: 62vh;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: auto;
+      padding: 0 22px;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--serif);
+      color: var(--navy);
+      letter-spacing: -.2px;
+    }
+
+    /* ==============================
+       FOOTER
+    ============================== */
+
+    .site-footer {
+      margin-top: 80px;
+      position: relative;
+      background:
+        radial-gradient(1200px 400px at 85% -10%, rgba(59,130,246,.35), transparent 60%),
+        linear-gradient(160deg, var(--navy), #0d2259);
+      color: #e6eeff;
+      padding: 54px 22px 26px;
+    }
+
+    .site-footer::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 3px;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        #60a5fa,
+        #fff,
+        #60a5fa,
+        transparent
+      );
+    }
+
+    .footer-inner {
+      max-width: 1200px;
+      margin: auto;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      gap: 34px;
+    }
+
+    .footer-brand {
+      font-family: var(--serif);
+      font-size: 28px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .footer-inner p {
+      margin: 8px 0;
+      color: #b9c9ee;
+    }
+
+    .footer-inner strong {
+      color: #fff;
+      font-size: 16px;
+    }
+
+    .footer-links {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .footer-links a {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: #c9d7f5;
+      font-weight: 600;
+      transition: .2s;
+    }
+
+    .footer-links a:hover {
+      color: #fff;
+      transform: translateX(4px);
+    }
+
+    .footer-bottom {
+      max-width: 1200px;
+      margin: 34px auto 0;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255,255,255,.12);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: #9fb3e0;
+      font-size: 13px;
+    }
+
+    /* ==============================
+       MOBILE BOTTOM NAVIGATION
+    ============================== */
+
+    .mobile-bottom-nav {
+      display: none;
+    }
+
+    /* ==============================
+       RESPONSIVE DESIGN
+    ============================== */
+
+    @media (max-width: 1000px) {
+      .nav-wrap {
+        gap: 12px;
+        padding: 12px 16px;
+      }
+
+      .brand img {
+        width: 145px;
+      }
+
+      .nav-links a {
+        padding: 9px 11px;
+        font-size: 13px;
+      }
+
+      .nav-actions {
+        gap: 7px;
+      }
+
+      .nav-actions .btn {
+        padding: 9px 13px;
+        font-size: 13px;
+      }
+
+      .nav-action-label {
+        display: none;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .site-header { top: 35px; }
+      .nav-wrap {
+        min-height: 68px;
+        padding: 9px 15px;
+      }
+
+      .brand {
+        min-width: 0;
+      }
+
+      .brand img {
+        width: 135px;
+        max-height: 48px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .nav-actions {
+        gap: 7px;
+      }
+
+      .nav-icon-btn {
+        width: 39px;
+        min-width: 39px;
+        min-height: 39px;
+        padding: 8px;
+      }
+
+      .nav-action-label {
+        display: none;
+      }
+
+      .profile-name {
+        display: none;
+      }
+
+      .profile-link {
+        padding: 4px;
+      }
+
+      .profile-chevron {
+        display: none;
+      }
+
+      .profile-menu {
+        right: 0;
+        width: 225px;
+      }
+
+      .container {
+        padding: 0 16px;
+      }
+
+      .topbar {
+        font-size: 12px;
+      }
+
+      .footer-inner {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .footer-inner > div:first-child {
+        grid-column: 1 / -1;
+      }
+
+      .site-footer {
+        margin-top: 45px;
+        padding-bottom: 90px;
+      }
+
+      .mobile-bottom-nav {
+        display: flex;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .footer-inner {
+        grid-template-columns: 1fr;
+      }
+
+      .footer-inner > div:first-child {
+        grid-column: auto;
+      }
+
+      .footer-bottom {
+        flex-direction: column;
+        gap: 7px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .brand img {
+        width: 118px;
+      }
+
+      .nav-actions {
+        gap: 5px;
+      }
+
+      .nav-actions .btn {
+        padding: 8px 11px;
+        font-size: 12px;
+      }
+
+      .avatar {
+        width: 36px;
+        height: 36px;
+      }
+    }
+
+    /* ==============================
+       GLOBAL LIGHT / DARK THEME
+    ============================== */
+    :root { color-scheme: light; }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --navy: #e7efff;
+      --navy2: #b9ccf7;
+      --blue: #75a7ff;
+      --blue2: #4e8df5;
+      --sky: #1c2d49;
+      --ice: #111d31;
+      --white: #17243a;
+      --ink: #e8eefb;
+      --muted: #a9b8d1;
+      --line: #2b3b55;
+      --glow: 0 10px 28px rgba(35, 105, 230, .22);
+      --shadow: 0 18px 45px rgba(0, 0, 0, .28);
+    }
+    html[data-theme="dark"] body {
+      background: radial-gradient(ellipse at 15% 0%, #172c4b 0%, #0b1424 58%, #0a1220 100%);
+      color: var(--ink);
+    }
+    html[data-theme="dark"] .site-header {
+      background: rgba(13, 24, 42, .94);
+      border-color: var(--line);
+      box-shadow: 0 6px 24px rgba(0,0,0,.25);
+    }
+    html[data-theme="dark"] .nav-links {
+      background: linear-gradient(180deg, #1a2a43, #142238);
+      border-color: var(--line);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+    }
+    html[data-theme="dark"] .nav-links a { color: #d5e1f7; }
+    html[data-theme="dark"] .nav-links a:hover { color: #fff; background: #263d60; }
+    html[data-theme="dark"] .nav-links a.active { color: #fff; background: linear-gradient(135deg,#3979e6,#254d9b); }
+    html[data-theme="dark"] .nav-icon-btn,
+    html[data-theme="dark"] .profile-link {
+      color: #e8efff; background: #192941; border-color: #344761;
+    }
+    html[data-theme="dark"] .nav-icon-btn:hover,
+    html[data-theme="dark"] .profile-link:hover,
+    html[data-theme="dark"] .profile-dropdown[open] .profile-link {
+      color: #fff; background: #243a5b; border-color: #6598ed;
+    }
+    html[data-theme="dark"] .profile-menu {
+      background: #17263c; border-color: #354963; box-shadow: 0 18px 45px rgba(0,0,0,.42);
+    }
+    html[data-theme="dark"] .profile-menu-heading { border-color: #344761; }
+    html[data-theme="dark"] .profile-menu-heading strong,
+    html[data-theme="dark"] .profile-menu a,
+    html[data-theme="dark"] .profile-menu button { color: #e3ecfc; }
+    html[data-theme="dark"] .profile-menu-heading small { color: #a9bad4; }
+    html[data-theme="dark"] .profile-menu a:hover,
+    html[data-theme="dark"] .profile-menu button:hover { background: #263b58; color: #fff; }
+    html[data-theme="dark"] .profile-menu .logout-item { color: #ff9a9a; }
+    html[data-theme="dark"] .profile-menu .logout-item:hover { background: #482b38; color: #ffc0c0; }
+    html[data-theme="dark"] .profile-menu-divider { background: #344761; }
+    html[data-theme="dark"] h1,
+    html[data-theme="dark"] h2,
+    html[data-theme="dark"] h3,
+    html[data-theme="dark"] h4 { color: #e7efff; }
+    html[data-theme="dark"] .flash { background: #1b3152; border-color: #365783; color: #dceaff; }
+    html[data-theme="dark"] .flash.success { background: #153a32; border-color: #286b57; color: #a7f3d0; }
+    html[data-theme="dark"] .flash.error,
+    html[data-theme="dark"] .flash.danger { background: #482632; border-color: #783847; color: #ffd1d7; }
+    html[data-theme="dark"] .customer-sidebar { background: #111f34; border-color: #2b3d57; color: #e5edfc; }
+    html[data-theme="dark"] .customer-sidebar a { color: #d4e1f7; }
+    html[data-theme="dark"] .customer-sidebar a:hover,
+    html[data-theme="dark"] .customer-sidebar a.active { background: #233b5d; color: #fff; }
+    html[data-theme="dark"] .customer-mobile-bottom { background: rgba(16,29,48,.97); border-color: #344761; }
+    html[data-theme="dark"] .customer-mobile-bottom a,
+    html[data-theme="dark"] .customer-mobile-bottom button { color: #cbd9ef; }
+    html[data-theme="dark"] .customer-mobile-bottom a.active,
+    html[data-theme="dark"] .customer-mobile-bottom button.active { color: #8db7ff; }
+    html[data-theme="dark"] .customer-sidebar-backdrop { background: rgba(0,0,0,.68); }
+    html[data-theme="dark"] .site-footer { border-top: 1px solid #2b3b55; }
+
+    /* Common content surfaces across existing Flask pages. */
+    html[data-theme="dark"] .card,
+    html[data-theme="dark"] .panel,
+    html[data-theme="dark"] .content-card,
+    html[data-theme="dark"] .form-card,
+    html[data-theme="dark"] .table-wrap,
+    html[data-theme="dark"] .modal-content,
+    html[data-theme="dark"] .dropdown-menu,
+    html[data-theme="dark"] .empty-state {
+      background-color: #17263c; color: #e4ecfa; border-color: #344761;
+    }
+    html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+    html[data-theme="dark"] select,
+    html[data-theme="dark"] textarea {
+      background-color: #101d30; color: #eef4ff; border-color: #405572;
+    }
+    html[data-theme="dark"] input::placeholder,
+    html[data-theme="dark"] textarea::placeholder { color: #9aabc4; }
+    html[data-theme="dark"] table { color: #e4ecfa; }
+    html[data-theme="dark"] th { background: #20334f; color: #eaf1ff; }
+    html[data-theme="dark"] td { border-color: #344761; }
+    html[data-theme="dark"] tr:nth-child(even) td { background: rgba(255,255,255,.025); }
+    html[data-theme="dark"] hr { border-color: #344761; }
+    html[data-theme="dark"] .btn-outline,
+    html[data-theme="dark"] .btn-ghost { background: #203552; color: #e7efff; border-color: #48648b; }
+    html[data-theme="dark"] .btn-outline:hover,
+    html[data-theme="dark"] .btn-ghost:hover { background: #2b466b; }
+
+    /* KIYARA redesigned customer dashboard surfaces. */
+    html[data-theme="dark"] .kd {
+      --kd-blue: #83b2ff; --kd-blue2: #4f91f5; --kd-navy: #e8f1ff;
+      --kd-green: #62d59a; --kd-ink: #e7eefb; --kd-muted: #afbed5;
+      --kd-line: #344862; --kd-surface: #17263c; --kd-bg: #101c2e;
+      --kd-shadow: 0 8px 24px rgba(0,0,0,.24);
+      background: linear-gradient(180deg,#132238 0%,#0e192a 100%); color: var(--kd-ink);
+    }
+    html[data-theme="dark"] .kd .kd-category,
+    html[data-theme="dark"] .kd .kd-product,
+    html[data-theme="dark"] .kd .kd-orders-panel,
+    html[data-theme="dark"] .kd .kd-offer,
+    html[data-theme="dark"] .kd .kd-empty {
+      background: #192a42; border-color: #344862; color: #e7eefb;
+    }
+    html[data-theme="dark"] .kd .kd-category-img,
+    html[data-theme="dark"] .kd .kd-product-img,
+    html[data-theme="dark"] .kd .kd-order-art,
+    html[data-theme="dark"] .kd .kd-offer-img { background: #223650; }
+    html[data-theme="dark"] .kd .kd-order { background: #142238; border-color: #344862; }
+    html[data-theme="dark"] .kd .kd-stat { background: #233b5b; color: #e5efff; }
+    html[data-theme="dark"] .kd .kd-status { background: #174332; color: #a7f3c8; }
+    html[data-theme="dark"] .kd .kd-status.pending,
+    html[data-theme="dark"] .kd .kd-status.placed { background: #4b3b1d; color: #ffdf91; }
+    html[data-theme="dark"] .kd .kd-status.cancelled,
+    html[data-theme="dark"] .kd .kd-status.failed { background: #4b2630; color: #ffc2ca; }
+    html[data-theme="dark"] .kd .kd-brand-footer { background: linear-gradient(110deg,#183251,#1b2c43 48%,#203a58); }
+    html[data-theme="dark"] .kd .kd-value-icon { background: #203650; color: #78dfa9; }
+    html[data-theme="dark"] .kd .kd-brand-message,
+    html[data-theme="dark"] .kd .kd-value { color: #e5efff; }
+
+    .theme-toggle {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 42px; padding: 9px 13px; border: 1px solid var(--line);
+      border-radius: 999px; background: var(--white); color: var(--ink);
+      font: 800 12px var(--sans); cursor: pointer; white-space: nowrap;
+      box-shadow: 0 4px 13px rgba(15,40,110,.07); transition: .22s;
+    }
+    .theme-toggle:hover { transform: translateY(-2px); border-color: var(--blue2); }
+    .theme-toggle .theme-icon { width: 18px; height: 18px; display: grid; place-items: center; font-size: 17px; }
+    html[data-theme="dark"] .theme-toggle { background: #203552; color: #f4f7ff; border-color: #496486; box-shadow: 0 4px 15px rgba(0,0,0,.2); }
+    @media (max-width: 760px) {
+      .theme-toggle { width: 39px; min-width: 39px; min-height: 39px; padding: 8px; gap: 0; }
+      .theme-toggle .theme-label { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  
+    /* ==============================
+       CUSTOMER SIDEBAR — DESKTOP + MOBILE DRAWER
+    ============================== */
+    .customer-menu-toggle {
+      width: 42px; height: 42px; flex: none;
+      display: inline-grid; place-items: center;
+      border: 1px solid var(--line); border-radius: 12px;
+      background: var(--white); color: var(--ink);
+      box-shadow: 0 4px 14px rgba(15,40,110,.08);
+      transition: .2s;
+    }
+    .customer-menu-toggle:hover { color: var(--blue); border-color: var(--blue2); transform: translateY(-1px); }
+    .customer-sidebar {
+      position: fixed; z-index: 990;
+      top: 118px; left: 0; bottom: 0;
+      width: 258px; padding: 22px 14px 20px;
+      display: flex; flex-direction: column; gap: 16px;
+      overflow-x: hidden; overflow-y: auto;
+      background: rgba(255,255,255,.97);
+      border-right: 1px solid var(--line);
+      box-shadow: 8px 0 28px rgba(15,40,110,.07);
+      color: var(--ink);
+      transition: width .25s ease, transform .25s ease, background .25s ease;
+    }
+    .customer-sidebar-title {
+      padding: 2px 13px 14px;
+      border-bottom: 1px solid var(--line);
+      color: var(--navy); font: 800 15px var(--sans);
+      letter-spacing: .2px; white-space: nowrap;
+    }
+    .customer-sidebar nav { display: grid; gap: 6px; }
+    .customer-sidebar nav a,
+    .customer-logout {
+      position: relative; min-height: 46px; width: 100%;
+      display: flex; align-items: center; gap: 13px;
+      padding: 10px 13px; border: 0; border-radius: 12px;
+      background: transparent; color: #405271;
+      font: 800 13px var(--sans); text-align: left;
+      white-space: nowrap; transition: background .18s, color .18s, transform .18s;
+    }
+    .customer-sidebar nav a .ico,
+    .customer-logout .ico { width: 20px; height: 20px; color: var(--blue); }
+    .customer-sidebar nav a:hover { background: var(--sky); color: var(--blue); transform: translateX(2px); }
+    .customer-sidebar nav a.active {
+      background: linear-gradient(100deg, #e8f0ff, #f3f7ff);
+      color: #164db4; box-shadow: inset 3px 0 #2868df;
+    }
+    .customer-sidebar nav a.active .ico { color: #1d5bc5; }
+    .customer-count {
+      min-width: 21px; height: 21px; margin-left: auto;
+      display: inline-grid; place-items: center;
+      padding: 0 5px; border-radius: 20px;
+      background: #e53955; color: #fff; font-size: 10px; font-weight: 900;
+    }
+    .customer-count[hidden] {
+      display: none !important;
+    }
+    .customer-sidebar form { margin: auto 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+    .customer-logout { color: #c13b45; cursor: pointer; }
+    .customer-logout .ico { color: #c13b45; }
+    .customer-logout:hover { background: #fff0f1; color: #a8202c; }
+    .customer-sidebar-backdrop { display: none; }
+
+    body.customer-shell #main-content,
+    body.customer-shell .flash-wrap,
+    body.customer-shell .site-footer {
+      margin-left: 258px;
+      transition: margin-left .25s ease;
+    }
+    body.customer-shell #main-content { min-height: 62vh; }
+    body.customer-shell .flash-wrap { max-width: none; padding-right: 24px; }
+    body.customer-shell .site-footer { margin-top: 50px; }
+
+    body.customer-sidebar-collapsed .customer-sidebar { width: 76px; padding-left: 11px; padding-right: 11px; }
+    body.customer-sidebar-collapsed .customer-sidebar-title,
+    body.customer-sidebar-collapsed .customer-sidebar nav a span:not(.customer-count),
+    body.customer-sidebar-collapsed .customer-logout { font-size: 0; }
+    body.customer-sidebar-collapsed .customer-sidebar-title { overflow: hidden; height: 0; padding: 0; border: 0; }
+    body.customer-sidebar-collapsed .customer-sidebar nav a { justify-content: center; padding: 10px 8px; }
+    body.customer-sidebar-collapsed .customer-sidebar nav a .customer-count { position: absolute; top: 2px; right: 1px; min-width: 16px; height: 16px; font-size: 9px; }
+    body.customer-sidebar-collapsed .customer-sidebar form { border: 0; }
+    body.customer-sidebar-collapsed .customer-sidebar form .customer-logout { display: grid; place-items: center; width: 46px; height: 46px; margin: auto; padding: 0; font-size: 0; }
+    body.customer-sidebar-collapsed .customer-sidebar form .customer-logout .ico { width: 20px; height: 20px; }
+    body.customer-sidebar-collapsed #main-content,
+    body.customer-sidebar-collapsed .flash-wrap,
+    body.customer-sidebar-collapsed .site-footer { margin-left: 76px; }
+
+    .customer-mobile-bottom { display: none; }
+
+    @media (max-width: 760px) {
+      body.customer-sidebar-collapsed .customer-sidebar { width: min(290px, 84vw); padding-left: 15px; padding-right: 15px; }
+      body.customer-sidebar-collapsed .customer-sidebar-title { height: auto; padding: 14px 13px; border-bottom: 1px solid var(--line); }
+      body.customer-sidebar-collapsed .customer-sidebar nav a { justify-content: flex-start; padding: 10px 13px; }
+      body.customer-sidebar-collapsed .customer-sidebar nav a span:not(.customer-count) { font-size: 13px; }
+      .customer-menu-toggle { width: 39px; height: 39px; }
+      .customer-sidebar {
+        z-index: 1205; top: 0; bottom: 0; left: 0;
+        width: min(290px, 84vw); padding: 26px 15px 22px;
+        border-radius: 0 20px 20px 0;
+        transform: translateX(-105%);
+        box-shadow: 18px 0 48px rgba(0,0,0,.22);
+      }
+      body.customer-menu-open .customer-sidebar { transform: translateX(0); }
+      .customer-sidebar-title { padding-top: 14px; }
+      .customer-sidebar-backdrop {
+        position: fixed; z-index: 1200; inset: 0;
+        display: block; background: rgba(8,20,42,.48);
+        opacity: 0; visibility: hidden; transition: opacity .22s, visibility .22s;
+      }
+      body.customer-menu-open .customer-sidebar-backdrop { opacity: 1; visibility: visible; }
+      body.customer-shell #main-content,
+      body.customer-shell .flash-wrap,
+      body.customer-shell .site-footer,
+      body.customer-sidebar-collapsed #main-content,
+      body.customer-sidebar-collapsed .flash-wrap,
+      body.customer-sidebar-collapsed .site-footer { margin-left: 0; }
+      .customer-mobile-bottom {
+        position: fixed; z-index: 1100; left: 12px; right: 12px; bottom: max(10px, env(safe-area-inset-bottom));
+        display: flex; align-items: stretch; justify-content: space-around; gap: 3px;
+        padding: 7px 5px; border: 1px solid #dce6f4; border-radius: 18px;
+        background: rgba(255,255,255,.96); backdrop-filter: blur(16px);
+        box-shadow: 0 9px 30px rgba(20,52,100,.18);
+      }
+      .customer-mobile-bottom a,
+      .customer-mobile-bottom button {
+        flex: 1; min-width: 0; min-height: 49px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+        padding: 4px 2px; border: 0; border-radius: 12px;
+        background: transparent; color: #61718c;
+        font: 800 10px var(--sans); text-decoration: none;
+      }
+      .customer-mobile-bottom .ico { width: 19px; height: 19px; }
+      .customer-mobile-bottom a.active,
+      .customer-mobile-bottom button.active { background: #eaf2ff; color: #1457bf; }
+      body.customer-shell { padding-bottom: 82px; }
+      body.customer-shell .site-footer { padding-bottom: 100px; }
+    }
+    html[data-theme="dark"] .customer-menu-toggle {
+      background: #192941; color: #e7efff; border-color: #344761;
+    }
+    html[data-theme="dark"] .customer-sidebar {
+      background: rgba(17,31,52,.98); border-color: #2b3d57; color: #e5edfc;
+      box-shadow: 8px 0 28px rgba(0,0,0,.25);
+    }
+    html[data-theme="dark"] .customer-sidebar-title { color: #e5edfc; border-color: #2b3d57; }
+    html[data-theme="dark"] .customer-sidebar nav a { color: #c5d4ec; }
+    html[data-theme="dark"] .customer-sidebar nav a .ico { color: #8db7ff; }
+    html[data-theme="dark"] .customer-sidebar nav a:hover,
+    html[data-theme="dark"] .customer-sidebar nav a.active { background: #233b5d; color: #fff; }
+    html[data-theme="dark"] .customer-sidebar nav a.active { box-shadow: inset 3px 0 #75a7ff; }
+    html[data-theme="dark"] .customer-sidebar form { border-color: #2b3d57; }
+    html[data-theme="dark"] .customer-logout { color: #ff9a9a; }
+    html[data-theme="dark"] .customer-logout:hover { background: #482b38; color: #ffc0c0; }
+    html[data-theme="dark"] .customer-mobile-bottom {
+      background: rgba(16,29,48,.97); border-color: #344761;
+      box-shadow: 0 9px 30px rgba(0,0,0,.4);
+    }
+    html[data-theme="dark"] .customer-mobile-bottom a,
+    html[data-theme="dark"] .customer-mobile-bottom button { color: #cbd9ef; }
+    html[data-theme="dark"] .customer-mobile-bottom a.active,
+    html[data-theme="dark"] .customer-mobile-bottom button.active { color: #8db7ff; background: #233b5d; }
+
+    @media (max-width: 760px) {
+
+    }
+
+  </style>
+
+  <style id="kiyara-birthday-theme">
+    /*
+      KIYARA BIRTHDAY EXPERIENCE
+      Only enabled for the logged-in customer whose birthday is today.
+      All rules are scoped to body.birthday-mode so admin/other visitors
+      and the normal site theme remain unchanged.
+    */
+    body.birthday-mode {
+      --navy: #54204f;
+      --navy2: #78356e;
+      --blue: #b84e83;
+      --blue2: #d66a9b;
+      --sky: #fff0f6;
+      --ice: #fff8f2;
+      --white: #fffdfb;
+      --ink: #39263a;
+      --muted: #806b7d;
+      --line: #f0d6e2;
+      --glow: 0 12px 30px rgba(177, 76, 126, .20);
+      --shadow: 0 18px 48px rgba(112, 47, 91, .12);
+      --green: #b84e83;
+      --green2: #78356e;
+      --mint: #fff0f6;
+      --cream: #fff8f2;
+      background:
+        radial-gradient(ellipse at 8% 4%, rgba(255, 210, 226, .58), transparent 32%),
+        radial-gradient(ellipse at 92% 10%, rgba(255, 231, 184, .48), transparent 28%),
+        linear-gradient(180deg, #fffaf7 0%, #fff3f7 48%, #fffaf5 100%);
+      color: var(--ink);
+    }
+
+    body.birthday-mode::selection {
+      background: #f4b8d0;
+      color: #54204f;
+    }
+
+    body.birthday-mode a {
+      text-decoration-color: rgba(184, 78, 131, .28);
+    }
+
+    body.birthday-mode :focus-visible {
+      outline: 3px solid rgba(214, 106, 155, .58);
+      outline-offset: 3px;
+    }
+
+    /* A personalized ribbon is rendered only for the birthday customer. */
+    .birthday-welcome {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 11px;
+      min-height: 48px;
+      padding: 10px 18px;
+      color: #fffafc;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .25px;
+      background:
+        radial-gradient(circle at 12% 30%, rgba(255,255,255,.22) 0 2px, transparent 3px),
+        radial-gradient(circle at 84% 68%, rgba(255,226,169,.34) 0 3px, transparent 4px),
+        linear-gradient(105deg, #6b2b63 0%, #b84e83 48%, #d58b61 100%);
+      background-size: 42px 42px, 58px 58px, auto;
+      box-shadow: 0 5px 18px rgba(126, 48, 99, .18);
+      animation: birthdayRibbonGlow 7s ease-in-out infinite alternate;
+    }
+
+    .birthday-welcome strong {
+      color: #fff2c9;
+      font-family: var(--serif);
+      font-size: 16px;
+    }
+
+    .birthday-welcome .birthday-welcome-icon {
+      display: inline-block;
+      font-size: 19px;
+      line-height: 1;
+      animation: birthdayIconFloat 2.8s ease-in-out infinite;
+    }
+
+    /* Announcement bar and main navigation. */
+    body.birthday-mode .topbar {
+      color: #fff4fb;
+      background: linear-gradient(90deg, #54204f, #78356e 52%, #9d4c78);
+      box-shadow: 0 3px 12px rgba(84, 32, 79, .16);
+    }
+
+    body.birthday-mode .site-header {
+      background: rgba(255, 250, 250, .94);
+      border-bottom-color: #f0d1df;
+      box-shadow: 0 8px 28px rgba(112, 47, 91, .10);
+    }
+
+    body.birthday-mode .brand-fallback { color: #54204f; }
+    body.birthday-mode .brand-fallback span { color: #d66a9b; }
+
+    body.birthday-mode .nav-links {
+      background: linear-gradient(180deg, #fffdfd, #fff1f6);
+      border-color: #efd3e0;
+      box-shadow: inset 0 1px 0 #fff, 0 5px 16px rgba(112,47,91,.06);
+    }
+
+    body.birthday-mode .nav-links a { color: #704766; }
+    body.birthday-mode .nav-links a:hover {
+      color: #8d356c;
+      background: #ffe3ef;
+    }
+    body.birthday-mode .nav-links a.active {
+      color: #fff;
+      background: linear-gradient(135deg, #d66a9b, #78356e);
+      box-shadow: 0 8px 20px rgba(184,78,131,.25);
+    }
+
+    /* All shared button variants, including submit and icon controls. */
+    body.birthday-mode .btn-primary,
+    body.birthday-mode button.btn-primary,
+    body.birthday-mode input[type="submit"].btn-primary {
+      color: #fff;
+      border-color: transparent;
+      background: linear-gradient(135deg, #d66a9b, #b84e83 55%, #78356e);
+      box-shadow: 0 9px 23px rgba(184,78,131,.24);
+    }
+    body.birthday-mode .btn-primary:hover,
+    body.birthday-mode button.btn-primary:hover,
+    body.birthday-mode input[type="submit"].btn-primary:hover {
+      box-shadow: 0 14px 28px rgba(184,78,131,.32);
+      filter: saturate(1.08);
+    }
+    body.birthday-mode .btn-outline,
+    body.birthday-mode .btn-ghost {
+      color: #873b70;
+      background: #fffafd;
+      border-color: #e7b8ce;
+    }
+    body.birthday-mode .btn-outline:hover,
+    body.birthday-mode .btn-ghost:hover {
+      color: #6b285b;
+      background: #ffe8f1;
+      border-color: #d66a9b;
+    }
+    body.birthday-mode .nav-icon-btn,
+    body.birthday-mode .theme-toggle,
+    body.birthday-mode .customer-menu-toggle {
+      color: #71355f;
+      background: #fffafd;
+      border-color: #efd0df;
+      box-shadow: 0 5px 15px rgba(112,47,91,.08);
+    }
+    body.birthday-mode .nav-icon-btn:hover,
+    body.birthday-mode .theme-toggle:hover,
+    body.birthday-mode .customer-menu-toggle:hover {
+      color: #a13e78;
+      background: #ffe8f1;
+      border-color: #d66a9b;
+    }
+    body.birthday-mode .cart-count,
+    body.birthday-mode .customer-count {
+      background: linear-gradient(135deg, #d66a9b, #9e3f79);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(158,63,121,.22);
+    }
+
+    /* Profile menu, alerts and dropdown surfaces. */
+    body.birthday-mode .profile-link {
+      color: #633453;
+      background: #fffdfd;
+      border-color: #efd0df;
+    }
+    body.birthday-mode .profile-link:hover,
+    body.birthday-mode .profile-dropdown[open] .profile-link {
+      border-color: #d66a9b;
+      box-shadow: 0 8px 22px rgba(184,78,131,.15);
+    }
+    body.birthday-mode .avatar {
+      background: linear-gradient(135deg, #d66a9b, #78356e);
+      box-shadow: 0 0 0 3px #ffe6f0;
+    }
+    body.birthday-mode .profile-menu {
+      background: #fffdfd;
+      border-color: #efd0df;
+      box-shadow: 0 18px 45px rgba(112,47,91,.18);
+    }
+    body.birthday-mode .profile-menu-heading { border-color: #f0d6e2; }
+    body.birthday-mode .profile-menu-heading strong { color: #54204f; }
+    body.birthday-mode .profile-menu a,
+    body.birthday-mode .profile-menu button { color: #68435f; }
+    body.birthday-mode .profile-menu a:hover,
+    body.birthday-mode .profile-menu button:hover {
+      color: #92396f;
+      background: #fff0f6;
+    }
+    body.birthday-mode .profile-menu-divider { background: #f0d6e2; }
+
+    /* Customer sidebar and mobile quick navigation. */
+    body.birthday-mode .customer-sidebar {
+      color: #56364f;
+      background: rgba(255, 250, 252, .98);
+      border-right-color: #efd2df;
+      box-shadow: 8px 0 28px rgba(112,47,91,.09);
+    }
+    body.birthday-mode .customer-sidebar-title {
+      color: #71345f;
+      border-bottom-color: #efd2df;
+    }
+    body.birthday-mode .customer-sidebar nav a,
+    body.birthday-mode .customer-logout { color: #704e69; }
+    body.birthday-mode .customer-sidebar nav a .ico,
+    body.birthday-mode .customer-logout .ico { color: #c45b91; }
+    body.birthday-mode .customer-sidebar nav a:hover {
+      color: #87366b;
+      background: #ffebf3;
+    }
+    body.birthday-mode .customer-sidebar nav a.active {
+      color: #78356e;
+      background: linear-gradient(100deg, #ffe4ef, #fff2f7);
+      box-shadow: inset 3px 0 #c65c91;
+    }
+    body.birthday-mode .customer-sidebar nav a.active .ico { color: #a9447c; }
+    body.birthday-mode .customer-sidebar form { border-top-color: #efd2df; }
+    body.birthday-mode .customer-logout { color: #b63d5a; }
+    body.birthday-mode .customer-logout .ico { color: #b63d5a; }
+    body.birthday-mode .customer-logout:hover {
+      color: #922b48;
+      background: #fff0f1;
+    }
+    body.birthday-mode .customer-mobile-bottom {
+      background: rgba(255, 250, 252, .97);
+      border-color: #efd0df;
+      box-shadow: 0 9px 30px rgba(112,47,91,.17);
+    }
+    body.birthday-mode .customer-mobile-bottom a,
+    body.birthday-mode .customer-mobile-bottom button { color: #805d78; }
+    body.birthday-mode .customer-mobile-bottom a.active,
+    body.birthday-mode .customer-mobile-bottom button.active {
+      color: #87366b;
+      background: #ffe5ef;
+    }
+    body.birthday-mode .customer-sidebar-backdrop { background: rgba(67,29,61,.52); }
+
+    /* Main page surfaces used throughout customer-facing templates. */
+    body.birthday-mode h1,
+    body.birthday-mode h2,
+    body.birthday-mode h3,
+    body.birthday-mode h4 {
+      color: #642b59;
+    }
+    body.birthday-mode .card,
+    body.birthday-mode .panel,
+    body.birthday-mode .content-card,
+    body.birthday-mode .form-card,
+    body.birthday-mode .table-wrap,
+    body.birthday-mode .modal-content,
+    body.birthday-mode .dropdown-menu,
+    body.birthday-mode .empty-state {
+      border-color: #efd5e1;
+      box-shadow: 0 10px 28px rgba(112,47,91,.075);
+    }
+    body.birthday-mode input:not([type="checkbox"]):not([type="radio"]),
+    body.birthday-mode select,
+    body.birthday-mode textarea {
+      border-color: #e8c6d6;
+      accent-color: #b84e83;
+    }
+    body.birthday-mode input:focus,
+    body.birthday-mode select:focus,
+    body.birthday-mode textarea:focus {
+      border-color: #c65c91;
+      box-shadow: 0 0 0 3px rgba(198,92,145,.13);
+      outline: none;
+    }
+    body.birthday-mode input[type="checkbox"],
+    body.birthday-mode input[type="radio"] { accent-color: #b84e83; }
+    body.birthday-mode table th {
+      color: #643454;
+      background: #ffedf4;
+    }
+    body.birthday-mode table td { border-color: #f0dce5; }
+    body.birthday-mode hr { border-color: #efd5e1; }
+    body.birthday-mode .flash {
+      color: #71345f;
+      background: #fff0f6;
+      border-color: #f0cddd;
+      box-shadow: 0 6px 18px rgba(184,78,131,.08);
+    }
+    body.birthday-mode .flash.success {
+      color: #17634c;
+      background: #eafaf2;
+      border-color: #b8ead1;
+    }
+    body.birthday-mode .flash.error,
+    body.birthday-mode .flash.danger {
+      color: #922b48;
+      background: #fff0f1;
+      border-color: #f4c4ce;
+    }
+
+    /* KIYARA customer dashboard design system. */
+    body.birthday-mode .kd {
+      --kd-blue: #bd568c;
+      --kd-blue2: #d66a9b;
+      --kd-navy: #642b59;
+      --kd-green: #26966b;
+      --kd-ink: #4a3047;
+      --kd-muted: #806b7d;
+      --kd-line: #efd5e1;
+      --kd-surface: #fffdfd;
+      --kd-bg: #fff5f8;
+      --kd-shadow: 0 8px 24px rgba(112,47,91,.09);
+      background: linear-gradient(180deg, #fffafd 0%, #fff2f7 100%);
+      color: var(--kd-ink);
+    }
+    body.birthday-mode .kd .kd-category,
+    body.birthday-mode .kd .kd-product,
+    body.birthday-mode .kd .kd-orders-panel,
+    body.birthday-mode .kd .kd-offer,
+    body.birthday-mode .kd .kd-empty {
+      background: #fffdfd;
+      border-color: #efd5e1;
+      color: #4a3047;
+    }
+    body.birthday-mode .kd .kd-category-img,
+    body.birthday-mode .kd .kd-product-img,
+    body.birthday-mode .kd .kd-order-art,
+    body.birthday-mode .kd .kd-offer-img { background: #ffedf4; }
+    body.birthday-mode .kd .kd-order {
+      background: #fff8fb;
+      border-color: #efd5e1;
+    }
+    body.birthday-mode .kd .kd-stat {
+      color: #71345f;
+      background: #ffe8f1;
+    }
+    body.birthday-mode .kd .kd-brand-footer {
+      background: linear-gradient(110deg, #6b2b63, #a64d80 52%, #d58b61);
+    }
+    body.birthday-mode .kd .kd-value-icon {
+      color: #b84e83;
+      background: #ffe8f1;
+    }
+    body.birthday-mode .kd .kd-brand-message,
+    body.birthday-mode .kd .kd-value { color: #642b59; }
+
+    /* Footer receives the same celebration palette. */
+    body.birthday-mode .site-footer {
+      color: #fff2fa;
+      background:
+        radial-gradient(900px 340px at 85% -10%, rgba(255,205,225,.24), transparent 60%),
+        linear-gradient(155deg, #54204f, #78356e 58%, #8d4b70);
+      border-top: 1px solid rgba(255,230,241,.24);
+    }
+    body.birthday-mode .site-footer::before {
+      background: linear-gradient(90deg, transparent, #f6c978, #fff0f7, #f6c978, transparent);
+    }
+
+    @keyframes birthdayRibbonGlow {
+      from { background-position: 0 0, 0 0, 0 0; }
+      to { background-position: 42px 0, -58px 0, 100% 0; }
+    }
+    @keyframes birthdayIconFloat {
+      0%, 100% { transform: translateY(0) rotate(-5deg); }
+      50% { transform: translateY(-4px) rotate(5deg); }
+    }
+
+    /* Dark mode remains readable while retaining birthday colours. */
+    html[data-theme="dark"] body.birthday-mode {
+      --navy: #f7dced;
+      --navy2: #eab8d3;
+      --blue: #ef9fc5;
+      --blue2: #f3b5d2;
+      --sky: #42283f;
+      --ice: #241b29;
+      --white: #302235;
+      --ink: #f7eaf2;
+      --muted: #d1b5c8;
+      --line: #593b55;
+      --glow: 0 12px 30px rgba(220,111,165,.18);
+      background:
+        radial-gradient(ellipse at 8% 4%, rgba(128,57,104,.28), transparent 34%),
+        radial-gradient(ellipse at 92% 10%, rgba(153,104,63,.16), transparent 28%),
+        linear-gradient(180deg, #211827, #2b1d2b 55%, #211827);
+      color: #f7eaf2;
+    }
+    html[data-theme="dark"] body.birthday-mode .site-header,
+    html[data-theme="dark"] body.birthday-mode .profile-menu,
+    html[data-theme="dark"] body.birthday-mode .customer-sidebar {
+      color: #f7eaf2;
+      background: rgba(43,29,44,.97);
+      border-color: #593b55;
+    }
+    html[data-theme="dark"] body.birthday-mode .nav-links {
+      background: #35243a;
+      border-color: #593b55;
+    }
+    html[data-theme="dark"] body.birthday-mode .nav-links a,
+    html[data-theme="dark"] body.birthday-mode .customer-sidebar nav a,
+    html[data-theme="dark"] body.birthday-mode .profile-menu a,
+    html[data-theme="dark"] body.birthday-mode .profile-menu button {
+      color: #f0d9e8;
+    }
+    html[data-theme="dark"] body.birthday-mode .nav-links a:hover,
+    html[data-theme="dark"] body.birthday-mode .customer-sidebar nav a:hover,
+    html[data-theme="dark"] body.birthday-mode .customer-sidebar nav a.active,
+    html[data-theme="dark"] body.birthday-mode .profile-menu a:hover,
+    html[data-theme="dark"] body.birthday-mode .profile-menu button:hover {
+      color: #fff;
+      background: #59334f;
+    }
+    html[data-theme="dark"] body.birthday-mode .nav-icon-btn,
+    html[data-theme="dark"] body.birthday-mode .theme-toggle,
+    html[data-theme="dark"] body.birthday-mode .customer-menu-toggle,
+    html[data-theme="dark"] body.birthday-mode .profile-link {
+      color: #f8eaf2;
+      background: #38283d;
+      border-color: #62445e;
+    }
+    html[data-theme="dark"] body.birthday-mode .card,
+    html[data-theme="dark"] body.birthday-mode .panel,
+    html[data-theme="dark"] body.birthday-mode .content-card,
+    html[data-theme="dark"] body.birthday-mode .form-card,
+    html[data-theme="dark"] body.birthday-mode .table-wrap,
+    html[data-theme="dark"] body.birthday-mode .modal-content,
+    html[data-theme="dark"] body.birthday-mode .dropdown-menu,
+    html[data-theme="dark"] body.birthday-mode .empty-state {
+      color: #f7eaf2;
+      background-color: #302235;
+      border-color: #593b55;
+    }
+    html[data-theme="dark"] body.birthday-mode input:not([type="checkbox"]):not([type="radio"]),
+    html[data-theme="dark"] body.birthday-mode select,
+    html[data-theme="dark"] body.birthday-mode textarea {
+      color: #fff1f8;
+      background-color: #241b29;
+      border-color: #654761;
+    }
+    html[data-theme="dark"] body.birthday-mode table { color: #f7eaf2; }
+    html[data-theme="dark"] body.birthday-mode table th { color: #fcebf4; background: #493047; }
+    html[data-theme="dark"] body.birthday-mode table td { border-color: #593b55; }
+    html[data-theme="dark"] body.birthday-mode .customer-mobile-bottom {
+      background: rgba(43,29,44,.98);
+      border-color: #62445e;
+    }
+    html[data-theme="dark"] body.birthday-mode .customer-mobile-bottom a,
+    html[data-theme="dark"] body.birthday-mode .customer-mobile-bottom button { color: #e8cddd; }
+    html[data-theme="dark"] body.birthday-mode .customer-mobile-bottom a.active,
+    html[data-theme="dark"] body.birthday-mode .customer-mobile-bottom button.active {
+      color: #fff;
+      background: #59334f;
+    }
+    html[data-theme="dark"] body.birthday-mode .kd {
+      --kd-ink: #f7eaf2;
+      --kd-muted: #d1b5c8;
+      --kd-line: #593b55;
+      --kd-surface: #302235;
+      --kd-bg: #241b29;
+      background: linear-gradient(180deg, #2b1d2b, #241b29);
+      color: #f7eaf2;
+    }
+    html[data-theme="dark"] body.birthday-mode .kd .kd-category,
+    html[data-theme="dark"] body.birthday-mode .kd .kd-product,
+    html[data-theme="dark"] body.birthday-mode .kd .kd-orders-panel,
+    html[data-theme="dark"] body.birthday-mode .kd .kd-offer,
+    html[data-theme="dark"] body.birthday-mode .kd .kd-empty,
+    html[data-theme="dark"] body.birthday-mode .kd .kd-order {
+      color: #f7eaf2;
+      background: #302235;
+      border-color: #593b55;
+    }
+    html[data-theme="dark"] body.birthday-mode h1,
+    html[data-theme="dark"] body.birthday-mode h2,
+    html[data-theme="dark"] body.birthday-mode h3,
+    html[data-theme="dark"] body.birthday-mode h4 { color: #f7dced; }
+
+    @media (max-width: 760px) {
+      .birthday-welcome {
+        min-height: 44px;
+        padding: 9px 12px;
+        gap: 7px;
+        font-size: 11px;
+      }
+      .birthday-welcome strong { font-size: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .birthday-welcome,
+      .birthday-welcome .birthday-welcome-icon {
+        animation: none !important;
+      }
+    }
+  </style>
+
+  {% block head %}{% endblock %}
+
+<style>
+  /* ADMIN SIDEBAR */
+  .admin-menu-toggle { display: inline-grid; }
+
+  .admin-sidebar {
+    position: fixed;
+    z-index: 990;
+    top: 118px;
+    left: 0;
+    bottom: 0;
+    width: 258px;
+    padding: 22px 14px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: rgba(255,255,255,.98);
+    border-right: 1px solid var(--line);
+    box-shadow: 8px 0 28px rgba(15,40,110,.07);
+    color: var(--ink);
+    transition: width .25s ease, transform .25s ease;
+  }
+
+  .admin-sidebar-title {
+    padding: 2px 13px 14px;
+    border-bottom: 1px solid var(--line);
+    color: var(--navy);
+    font: 800 15px var(--sans);
+    white-space: nowrap;
+  }
+
+  .admin-sidebar-title small {
+    display: block;
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 1.1px;
+  }
+
+  .admin-sidebar nav { display: grid; gap: 6px; }
+
+  .admin-sidebar nav a,
+  .admin-logout {
+    min-height: 45px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 10px 13px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: #405271;
+    font: 800 13px var(--sans);
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background .18s, color .18s, transform .18s;
+  }
+
+  .admin-sidebar nav a .ico,
+  .admin-logout .ico {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    color: var(--blue);
+  }
+
+  .admin-sidebar nav a:hover {
+    background: var(--sky);
+    color: var(--blue);
+    transform: translateX(2px);
+  }
+
+  .admin-sidebar nav a.active {
+    background: linear-gradient(100deg, #e8f0ff, #f3f7ff);
+    color: #164db4;
+    box-shadow: inset 3px 0 #2868df;
+  }
+
+  .admin-sidebar nav a.active .ico { color: #1d5bc5; }
+
+  .admin-sidebar form {
+    margin: auto 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  .admin-logout {
+    color: #c13b45;
+    cursor: pointer;
+  }
+
+  .admin-logout .ico { color: #c13b45; }
+  .admin-logout:hover { background: #fff0f1; color: #a8202c; }
+  .admin-sidebar-backdrop { display: none; }
+  .admin-mobile-bottom { display: none; }
+
+  body.admin-shell #main-content,
+  body.admin-shell .flash-wrap,
+  body.admin-shell .site-footer {
+    margin-left: 258px;
+    transition: margin-left .25s ease;
+  }
+
+  body.admin-shell #main-content { min-height: 62vh; }
+  body.admin-shell .site-footer { margin-top: 40px; }
+
+  body.admin-sidebar-collapsed .admin-sidebar {
+    width: 76px;
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+
+  body.admin-sidebar-collapsed .admin-sidebar-title,
+  body.admin-sidebar-collapsed .admin-sidebar nav a span,
+  body.admin-sidebar-collapsed .admin-logout span {
+    display: none;
+  }
+
+  body.admin-sidebar-collapsed .admin-sidebar nav a {
+    justify-content: center;
+    padding: 10px 8px;
+  }
+
+  body.admin-sidebar-collapsed .admin-sidebar form { border: 0; }
+
+  body.admin-sidebar-collapsed .admin-logout {
+    justify-content: center;
+    padding: 10px 8px;
+  }
+
+  body.admin-sidebar-collapsed #main-content,
+  body.admin-sidebar-collapsed .flash-wrap,
+  body.admin-sidebar-collapsed .site-footer {
+    margin-left: 76px;
+  }
+
+  html[data-theme="dark"] .admin-sidebar {
+    background: rgba(17,31,52,.98);
+    border-color: #2b3d57;
+    color: #e5edfc;
+  }
+
+  html[data-theme="dark"] .admin-sidebar-title {
+    color: #e5edfc;
+    border-color: #2b3d57;
+  }
+
+  html[data-theme="dark"] .admin-sidebar-title small { color: #a9bad4; }
+
+  html[data-theme="dark"] .admin-sidebar nav a {
+    color: #c5d4ec;
+  }
+
+  html[data-theme="dark"] .admin-sidebar nav a:hover,
+  html[data-theme="dark"] .admin-sidebar nav a.active {
+    background: #233b5d;
+    color: #fff;
+  }
+
+  html[data-theme="dark"] .admin-sidebar form { border-color: #2b3d57; }
+  html[data-theme="dark"] .admin-logout { color: #ff9a9a; }
+
+  @media (max-width: 760px) {
+    .admin-sidebar {
+      z-index: 1205;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: min(290px, 84vw);
+      padding: 26px 15px 22px;
+      border-radius: 0 20px 20px 0;
+      transform: translateX(-105%);
+      box-shadow: 18px 0 48px rgba(0,0,0,.22);
+    }
+
+    body.admin-menu-open .admin-sidebar { transform: translateX(0); }
+
+    body.admin-sidebar-collapsed .admin-sidebar {
+      width: min(290px, 84vw);
+      padding-left: 15px;
+      padding-right: 15px;
+    }
+
+    body.admin-sidebar-collapsed .admin-sidebar-title {
+      display: block;
+      padding: 14px 13px;
+    }
+
+    body.admin-sidebar-collapsed .admin-sidebar nav a {
+      justify-content: flex-start;
+      padding: 10px 13px;
+    }
+
+    body.admin-sidebar-collapsed .admin-sidebar nav a span,
+    body.admin-sidebar-collapsed .admin-logout span {
+      display: inline;
+    }
+
+    .admin-sidebar-backdrop {
+      position: fixed;
+      z-index: 1200;
+      inset: 0;
+      display: block;
+      background: rgba(8,20,42,.48);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .22s, visibility .22s;
+    }
+
+    body.admin-menu-open .admin-sidebar-backdrop {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    body.admin-shell #main-content,
+    body.admin-shell .flash-wrap,
+    body.admin-shell .site-footer,
+    body.admin-sidebar-collapsed #main-content,
+    body.admin-sidebar-collapsed .flash-wrap,
+    body.admin-sidebar-collapsed .site-footer {
+      margin-left: 0;
+    }
+
+    .admin-mobile-bottom {
+      position: fixed;
+      z-index: 1100;
+      left: 12px;
+      right: 12px;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      display: flex;
+      align-items: stretch;
+      justify-content: space-around;
+      gap: 3px;
+      padding: 7px 5px;
+      border: 1px solid #dce6f4;
+      border-radius: 18px;
+      background: rgba(255,255,255,.97);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 9px 30px rgba(20,52,100,.18);
+    }
+
+    .admin-mobile-bottom a,
+    .admin-mobile-bottom button {
+      flex: 1;
+      min-width: 0;
+      min-height: 49px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 4px 2px;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      color: #61718c;
+      font: 800 10px var(--sans);
+      text-decoration: none;
+    }
+
+    .admin-mobile-bottom .ico { width: 19px; height: 19px; }
+
+    .admin-mobile-bottom a.active,
+    .admin-mobile-bottom button.active {
+      background: #eaf2ff;
+      color: #1457bf;
+    }
+
+    body.admin-shell { padding-bottom: 82px; }
+    body.admin-shell .site-footer { padding-bottom: 100px; }
+  }
+
+  @media (max-width: 760px) {
+    html[data-theme="dark"] .admin-mobile-bottom {
+      background: rgba(16,29,48,.97);
+      border-color: #344761;
+    }
+
+    html[data-theme="dark"] .admin-mobile-bottom a,
+    html[data-theme="dark"] .admin-mobile-bottom button {
+      color: #cbd9ef;
+    }
+
+    html[data-theme="dark"] .admin-mobile-bottom a.active,
+    html[data-theme="dark"] .admin-mobile-bottom button.active {
+      color: #8db7ff;
+      background: #233b5d;
+    }
+  }
+</style>
+
+
+<style id="kiyara-luxe">
+:root{--gold:#c9a45c;--lux-bg:linear-gradient(135deg,#2f62d9,#163a94 55%,#0a1a44);--lux-ink:#fff;--lux-edge:#d9bd7e;--soft:#fff;--soft-ink:#102a6b;--soft-edge:#e2d3b0;--lux-shadow:0 10px 24px -8px rgba(16,42,107,.55)}
+html[data-theme="dark"]{--lux-bg:linear-gradient(135deg,#f0dcae,#c9a45c 60%,#a88237);--lux-ink:#0a1430;--lux-edge:#f3e2b8;--soft:#14213a;--soft-ink:#f1e4c4;--soft-edge:#5d5138;--lux-shadow:0 10px 26px -10px rgba(201,164,92,.6)}
+body.birthday-mode{--lux-bg:linear-gradient(135deg,#a23a78,#6d2260 55%,#3d123d);--lux-ink:#fff6e4;--lux-edge:#e7c579;--soft:#fffaf3;--soft-ink:#5a1d52;--soft-edge:#e9c99a;--lux-shadow:0 12px 28px -8px rgba(109,34,96,.55)}
+html[data-theme="dark"] body.birthday-mode{--lux-bg:linear-gradient(135deg,#ffe7ad,#e2b457 55%,#d9829f);--lux-ink:#2b0c2a;--lux-edge:#ffedc0;--soft:#2c1535;--soft-ink:#ffe3b0;--soft-edge:#7a5368;--lux-shadow:0 12px 30px -10px rgba(226,180,87,.6)}
+
+/* All buttons */
+body .btn,body button[type="submit"]:not([class]),body input[type="submit"]:not([class]){min-height:46px;border-radius:999px;border:1px solid var(--lux-edge);padding:11px 24px;font-weight:800;letter-spacing:.3px;touch-action:manipulation;transition:transform .18s,box-shadow .25s,filter .25s}
+body .btn-sm{min-height:38px;padding:8px 16px}
+body .btn-lg{min-height:54px;padding:15px 32px}
+body .btn-primary,body button[type="submit"]:not([class]),body input[type="submit"]:not([class]){color:var(--lux-ink);background:var(--lux-bg);box-shadow:var(--lux-shadow),inset 0 1px 0 rgba(255,255,255,.35)}
+body .btn-outline,body .btn-ghost,html[data-theme="dark"] body .btn-outline,html[data-theme="dark"] body .btn-ghost{color:var(--soft-ink);background:var(--soft);border-color:var(--soft-edge);box-shadow:0 6px 16px -10px rgba(10,26,68,.45)}
+body .btn:hover,body button[type="submit"]:not([class]):hover{transform:translateY(-2px);filter:brightness(1.08)}
+body .btn:active{transform:scale(.97)}
+body .btn:disabled,body button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* Header controls */
+body .nav-icon-btn,body .profile-link,body .customer-menu-toggle,body .theme-toggle,html[data-theme="dark"] body .customer-menu-toggle,html[data-theme="dark"] body .theme-toggle,html[data-theme="dark"] body .nav-icon-btn,html[data-theme="dark"] body .profile-link{background:var(--soft);color:var(--soft-ink);border:1px solid var(--soft-edge);box-shadow:0 6px 16px -10px rgba(10,26,68,.5)}
+body .nav-icon-btn:hover,body .profile-link:hover,body .customer-menu-toggle:hover,body .theme-toggle:hover{border-color:var(--gold);transform:translateY(-2px);box-shadow:var(--lux-shadow)}
+.customer-menu-toggle{display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;cursor:pointer;transition:.2s}
+.dots{width:22px;height:22px;fill:currentColor;stroke:none;flex:none}
+.customer-menu-toggle[aria-expanded="true"],.more-menu[open]>summary{background:var(--lux-bg)!important;color:var(--lux-ink)!important}
+.more-menu{display:none}
+.more-menu>summary{list-style:none}
+.more-menu>summary::-webkit-details-marker{display:none}
+
+/* Light / dark switch */
+body .theme-toggle{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:5px 14px 5px 6px;border-radius:999px;font-size:13px;font-weight:800;cursor:pointer;transition:.25s}
+.theme-track{display:block;width:54px;height:30px;padding:3px;border-radius:99px;background:linear-gradient(135deg,#bfe0ff,#7fb2f5)}
+.theme-knob{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;color:#c58a12;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .3s}
+.theme-knob svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.theme-knob .moon,html[data-theme="dark"] .theme-knob .sun{display:none}
+html[data-theme="dark"] .theme-knob .moon{display:block}
+html[data-theme="dark"] .theme-track{background:linear-gradient(135deg,#0a1430,#2a3f78)}
+html[data-theme="dark"] .theme-knob{transform:translateX(24px);background:#f0dcae;color:#14213a}
+
+/* Nav, sidebar, bottom bar */
+body .nav-links a.active,html[data-theme="dark"] body .nav-links a.active,body .customer-sidebar nav a.active,body .admin-sidebar nav a.active,html[data-theme="dark"] body .customer-sidebar nav a.active,html[data-theme="dark"] body .admin-sidebar nav a.active,body .customer-mobile-bottom .active,body .admin-mobile-bottom .active{background:var(--lux-bg);color:var(--lux-ink);box-shadow:var(--lux-shadow)}
+body .customer-sidebar nav a.active .ico,body .admin-sidebar nav a.active .ico{color:inherit}
+body .customer-sidebar nav a,body .admin-sidebar nav a,body .customer-logout,body .admin-logout{min-height:46px;border-radius:14px}
+body .customer-sidebar,body .admin-sidebar{top:var(--hdr,118px);overflow-y:auto}
+
+/* Surfaces */
+html[data-theme="light"] body:not(.birthday-mode){background:linear-gradient(180deg,#fffdf8,#f3f6fd)}
+html[data-theme="dark"] body:not(.birthday-mode){background:radial-gradient(900px 500px at 80% 0,#17264a,transparent 70%),#080f20}
+body .site-header{border-bottom:1px solid var(--soft-edge)}
+body .profile-menu{border-color:var(--soft-edge);border-radius:20px}
+.birthday-welcome{border-bottom:2px solid #e7c579;letter-spacing:.3px}
+body.birthday-mode .site-footer{background:linear-gradient(160deg,#4a1748,#24092b);border-top:2px solid #e7c579}
+body.birthday-mode .topbar{background:linear-gradient(90deg,#3d123d,#7a2a68,#3d123d);color:#ffe7b3}
+html[data-theme="dark"] #kiyaraNotificationToast{background:#14213a!important;color:#eef3ff!important;border-color:#5d5138!important}
+html[data-theme="dark"] #closeKiyaraNotification{color:#eef3ff}
+
+@media(max-width:1180px){body .theme-label{display:none}body .theme-toggle{padding:5px 6px}}
+@media(max-width:1000px){body .profile-name{display:none}}
+@media(max-width:760px){.more-menu{display:block}.nav-actions>.btn{display:none}body .nav-wrap{gap:8px;padding-left:10px;padding-right:10px}body .nav-actions{gap:6px}}
+@media(max-width:420px){body .brand img{width:96px}body .theme-track{width:30px;padding:0;background:none}html[data-theme="dark"] body .theme-knob{transform:none}body .theme-toggle,body .nav-icon-btn,body .customer-menu-toggle{width:38px;min-width:38px;height:38px;min-height:38px;padding:3px;justify-content:center}}
+@media(prefers-reduced-motion:reduce){body .btn,.theme-knob{transition:none}}
+html[data-theme="dark"] body:not(.birthday-mode) .topbar{background:linear-gradient(90deg,#0a1430,#1b2c5c,#0a1430);color:#f1e4c4}
+html[data-theme="dark"] body:not(.birthday-mode) .site-footer{background:linear-gradient(160deg,#0c1731,#060b18);color:#e6eeff}
+html[data-theme="dark"] body .brand-fallback,html[data-theme="dark"] body .customer-sidebar-title{color:#f4e6c2}
+</style>
+
+  <!-- KIYARA first-visit cinematic intro: runs only on the homepage once per browser -->
+  {% if request.endpoint == 'index' %}
+  <script>
+    (function () {
+      try {
+        var introKey = "kiyara-first-visit-intro-v1";
+        if (!localStorage.getItem(introKey)) {
+          localStorage.setItem(introKey, "shown");
+          document.documentElement.setAttribute("data-kiyara-intro", "show");
+        }
+      } catch (error) {
+        /* If browser storage is unavailable, skip the intro rather than blocking the site. */
+      }
+    })();
+  </script>
+  <style>
+    #kiyara-first-visit-intro {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at center, rgba(94, 66, 19, .16) 0%, rgba(8, 8, 8, .15) 34%, #020202 74%),
+        #020202;
+      opacity: 1;
+      visibility: visible;
+    }
+    html[data-kiyara-intro="show"] #kiyara-first-visit-intro {
+      display: flex;
+    }
+    #kiyara-first-visit-intro::before,
+    #kiyara-first-visit-intro::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: min(72vw, 560px);
+      aspect-ratio: 1;
+      border: 1px solid rgba(224, 184, 91, .0);
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(.68);
+      animation: kiyaraIntroHalo 3.6s ease-out .2s both;
+      pointer-events: none;
+    }
+    #kiyara-first-visit-intro::after {
+      width: min(88vw, 700px);
+      animation-delay: .65s;
+      border-color: rgba(224, 184, 91, .0);
+    }
+    .kiyara-intro-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+      padding: 28px;
+      text-align: center;
+      animation: kiyaraIntroContent 1.35s cubic-bezier(.2,.75,.25,1) both;
+    }
+    .kiyara-intro-logo-wrap {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: min(58vw, 330px);
+      aspect-ratio: 1;
+      isolation: isolate;
+    }
+    .kiyara-intro-logo-wrap::before {
+      content: "";
+      position: absolute;
+      inset: 12%;
+      z-index: -1;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(224,184,91,.27), rgba(224,184,91,.07) 42%, transparent 72%);
+      filter: blur(22px);
+      animation: kiyaraIntroGlow 2.5s ease-in-out infinite alternate;
+    }
+    .kiyara-intro-logo {
+      display: block;
+      width: 86%;
+      height: 86%;
+      object-fit: contain;
+      filter:
+        drop-shadow(0 0 10px rgba(255, 220, 142, .55))
+        drop-shadow(0 0 28px rgba(212, 166, 74, .35));
+      opacity: 0;
+      transform: scale(.72);
+      animation: kiyaraIntroLogo 1.65s cubic-bezier(.16,.84,.28,1) .25s forwards;
+    }
+    .kiyara-intro-caption {
+      color: #e8d3a0;
+      font-family: var(--serif, Georgia, serif);
+      font-size: clamp(12px, 2vw, 15px);
+      font-weight: 600;
+      letter-spacing: .38em;
+      text-transform: uppercase;
+      opacity: 0;
+      animation: kiyaraIntroCaption 1s ease 1.1s forwards;
+    }
+    .kiyara-intro-line {
+      width: 112px;
+      height: 1px;
+      overflow: hidden;
+      background: rgba(224,184,91,.2);
+    }
+    .kiyara-intro-line::after {
+      content: "";
+      display: block;
+      width: 42%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, #e8c779, transparent);
+      animation: kiyaraIntroLine 1.8s ease-in-out infinite;
+    }
+    html.kiyara-intro-leaving #kiyara-first-visit-intro {
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .55s ease, visibility .55s ease;
+      pointer-events: none;
+    }
+    @keyframes kiyaraIntroContent {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes kiyaraIntroLogo {
+      0% { opacity: 0; transform: scale(.72); filter: brightness(2.2) blur(12px) drop-shadow(0 0 0 transparent); }
+      65% { opacity: 1; filter: brightness(1.35) blur(0) drop-shadow(0 0 24px rgba(255,220,142,.8)); }
+      100% { opacity: 1; transform: scale(1); filter: brightness(1) blur(0) drop-shadow(0 0 10px rgba(255,220,142,.55)) drop-shadow(0 0 28px rgba(212,166,74,.35)); }
+    }
+    @keyframes kiyaraIntroGlow {
+      from { opacity: .55; transform: scale(.86); }
+      to { opacity: 1; transform: scale(1.12); }
+    }
+    @keyframes kiyaraIntroCaption {
+      from { opacity: 0; letter-spacing: .65em; }
+      to { opacity: 1; letter-spacing: .38em; }
+    }
+    @keyframes kiyaraIntroLine {
+      from { transform: translateX(-120%); }
+      to { transform: translateX(260%); }
+    }
+    @keyframes kiyaraIntroHalo {
+      0% { opacity: 0; transform: translate(-50%,-50%) scale(.68); border-color: rgba(224,184,91,0); }
+      35% { opacity: .75; border-color: rgba(224,184,91,.34); }
+      100% { opacity: 0; transform: translate(-50%,-50%) scale(1.08); border-color: rgba(224,184,91,0); }
+    }
+    @media (max-width: 520px) {
+      .kiyara-intro-logo-wrap { width: min(72vw, 290px); }
+      .kiyara-intro-content { gap: 15px; }
+    }
+  </style>
+  {% endif %}
+
+</head>
+
+<body class="{{ 'customer-shell' if current_user and current_user.get('role') == 'customer' else '' }}{{ ' admin-shell' if current_user and current_user.get('role') == 'admin' and request.endpoint and request.endpoint.startswith('admin_') else '' }}{% if birthday_mode|default(false) and current_user and current_user.get('role') == 'customer' %} birthday-mode{% endif %}">
+
+{% if birthday_mode|default(false) and current_user and current_user.get('role') == 'customer' %}
+<div class="birthday-welcome" role="status" aria-live="polite">
+  <span class="birthday-welcome-icon" aria-hidden="true">🎂</span>
+  <span>Today is your special day, <strong>{{ birthday_customer_name|default(current_user.get('full_name', 'KIYARA Member'))|e }}</strong>!</span>
+  <span class="birthday-welcome-icon" aria-hidden="true">✨</span>
+  <span>With love from Team KIYARA Dairy</span>
+</div>
+{% endif %}
+
+
+<!-- ==============================
+     SVG ICON SPRITE
+============================== -->
+
+<svg width="0" height="0"
+     style="position:absolute"
+     aria-hidden="true">
+
+  <defs>
+
+    <symbol id="i-home" viewBox="0 0 24 24">
+      <path d="M3 10.5 12 3l9 7.5"/>
+      <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>
+    </symbol>
+
+    <symbol id="i-bottle" viewBox="0 0 24 24">
+      <path d="M9 2h6"/>
+      <path d="M10 2v3L8 8.5V20a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V8.5L14 5V2"/>
+      <path d="M8 13h8"/>
+    </symbol>
+
+    <symbol id="i-mail" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="14" rx="3"/>
+      <path d="m4 7 8 6 8-6"/>
+    </symbol>
+
+    <symbol id="i-bell" viewBox="0 0 24 24">
+      <path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z"/>
+      <path d="M10 20a2 2 0 0 0 4 0"/>
+    </symbol>
+
+    <symbol id="i-cart" viewBox="0 0 24 24">
+      <path d="M2.5 3.5h2.6l2.2 11.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1l1.8-7.1H6"/>
+      <circle cx="9.5" cy="20" r="1.4"/>
+      <circle cx="17" cy="20" r="1.4"/>
+    </symbol>
+
+    <symbol id="i-logout" viewBox="0 0 24 24">
+      <path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/>
+      <path d="m16 17 5-5-5-5"/>
+      <path d="M21 12H9"/>
+    </symbol>
+
+    <symbol id="i-login" viewBox="0 0 24 24">
+      <path d="M15 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/>
+      <path d="m10 17-5-5 5-5"/>
+      <path d="M5 12h12"/>
+    </symbol>
+
+    <symbol id="i-user-plus" viewBox="0 0 24 24">
+      <circle cx="10" cy="8" r="4"/>
+      <path d="M2.5 21a7.5 7.5 0 0 1 15 0"/>
+      <path d="M19 8v6M16 11h6"/>
+    </symbol>
+
+    <symbol id="i-user" viewBox="0 0 24 24">
+      <circle cx="12" cy="8" r="4"/>
+      <path d="M4 21a8 8 0 0 1 16 0"/>
+    </symbol>
+
+    <symbol id="i-settings" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2Z"/>
+    </symbol>
+
+    <symbol id="i-sparkle" viewBox="0 0 24 24">
+      <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/>
+      <path d="M19 17l.7 1.8 1.8.7-1.8.7L19 22l-.7-1.8-1.8-.7 1.8-.7Z"/>
+    </symbol>
+
+    <symbol id="i-chevron" viewBox="0 0 24 24">
+      <path d="m9 6 6 6-6 6"/>
+    </symbol>
+
+    <symbol id="i-phone" viewBox="0 0 24 24">
+      <path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z"/>
+    </symbol>
+
+    <symbol id="i-truck" viewBox="0 0 24 24">
+      <path d="M2 6h11v10H2z"/>
+      <path d="M13 9h4l4 3v4h-8"/>
+      <circle cx="6.5" cy="17.5" r="1.8"/>
+      <circle cx="17" cy="17.5" r="1.8"/>
+    </symbol>
+
+  </defs>
+</svg>
+
+<!-- ==============================
+     ANNOUNCEMENT BAR
+============================== -->
+
+{% block announcement %}
+<div class="topbar">
+  🥛 Freshness you can trust — KIYARA Dairy, delivered with care.
+</div>
+{% endblock %}
+
+<!-- ==============================
+     MAIN HEADER
+============================== -->
+
+<header class="site-header">
+
+  <div class="nav-wrap">
+
+    {% if current_user and current_user.get('role') == 'customer' %}
+      <button class="customer-menu-toggle" id="customerMenuToggle"
+              type="button" aria-label="Open customer navigation"
+              aria-controls="customerSidebar" aria-expanded="false">
+        <svg class="dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+      </button>
+    {% endif %}
+
+    {% if current_user and current_user.get('role') == 'admin' and request.endpoint and request.endpoint.startswith('admin_') %}
+      <button class="customer-menu-toggle admin-menu-toggle"
+              id="adminMenuToggle"
+              type="button"
+              aria-label="Open admin navigation"
+              aria-controls="adminSidebar"
+              aria-expanded="false">
+        <svg class="dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+      </button>
+    {% endif %}
+
+    <!-- BRAND LOGO -->
+
+    <a class="brand"
+       href="{{ url_for('index') }}"
+       aria-label="KIYARA Dairy home">
+
+      <img
+        src="{{ url_for('static', filename='images/Kiyara Milk Products Logo.png') }}"
+        alt="KIYARA Dairy Logo"
+        onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+
+      <span class="brand-fallback" style="display:none">
+        KIYARA<span>.</span>
+      </span>
+
+    </a>
+
+    <!-- DESKTOP NAVIGATION -->
+
+    <nav class="nav-links" aria-label="Main navigation">
+
+      <a href="{{ url_for('index') }}"
+         class="{{ 'active' if request.endpoint == 'index' else '' }}">
+
+        <svg class="ico ico-sm">
+          <use href="#i-home"/>
+        </svg>
+
+        <span>Home</span>
+      </a>
+
+      <a href="{{ url_for('products') }}"
+         class="{{ 'active' if request.endpoint in ['products', 'product_detail'] else '' }}">
+
+        <svg class="ico ico-sm">
+          <use href="#i-bottle"/>
+        </svg>
+
+        <span>Products</span>
+      </a>
+
+      <a href="{{ url_for('contact') }}"
+         class="{{ 'active' if request.endpoint == 'contact' else '' }}">
+
+        <svg class="ico ico-sm">
+          <use href="#i-mail"/>
+        </svg>
+
+        <span>Contact</span>
+      </a>
+
+    </nav>
+
+    <!-- HEADER ACTIONS -->
+
+    <div class="nav-actions">
+
+      <button class="theme-toggle" id="themeToggle" type="button"
+              aria-label="Switch to dark mode" aria-pressed="false"
+              title="Switch theme">
+        <span class="theme-track" aria-hidden="true"><span class="theme-knob">
+          <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg>
+        </span></span>
+        <span class="theme-label" id="themeToggleLabel">Dark mode</span>
+      </button>
+
+      {% block nav_actions %}
+
+        {% if current_user %}
+
+          <!-- CART -->
+
+          <a href="{{ url_for('cart') }}"
+             class="nav-icon-btn"
+             aria-label="Shopping Cart"
+             title="Shopping Cart">
+
+            <svg class="ico">
+              <use href="#i-cart"/>
+            </svg>
+
+            <span class="nav-action-label">Cart</span>
+
+            {% if cart_count|default(0, true)|int > 0 %}
+              <span class="cart-count">
+                {{ cart_count }}
+              </span>
+            {% endif %}
+
+          </a>
+
+          <!-- NOTIFICATIONS -->
+
+          {% if notifications_url|default('', true) %}
+
+            <a href="{{ notifications_url }}"
+               class="nav-icon-btn"
+               aria-label="Notifications"
+               title="Notifications">
+
+              <svg class="ico">
+                <use href="#i-bell"/>
+              </svg>
+
+              <span class="nav-action-label">Notifications</span>
+
+              <span
+                id="notificationUnreadBadge"
+                class="customer-count"
+                {% if unread_notifications|default(0, true)|int == 0 %}
+                  hidden
+                {% endif %}
+              >
+                {{ unread_notifications|default(0, true) }}
+              </span>
+
+            </a>
+
+          {% endif %}
+
+          <!-- PROFILE DROPDOWN -->
+
+          <details class="profile-dropdown" data-dropdown>
+
+            <summary class="profile-link"
+                     aria-label="Open profile menu">
+
+              {% if current_user.profile_image_url %}
+
+                <span class="avatar">
+                  <img
+                    src="{{ current_user.profile_image_url }}"
+                    alt="Profile image"
+                    referrerpolicy="no-referrer"
+                    onerror="this.style.display='none';this.parentElement.textContent='{{ (current_user.full_name or 'U')[0]|upper }}'">
+                </span>
+
+              {% else %}
+
+                <span class="avatar">
+                  {{ (current_user.full_name or 'U')[0]|upper }}
+                </span>
+
+              {% endif %}
+
+              <span class="profile-name">
+                {{ current_user.full_name or 'My Account' }}
+              </span>
+
+              <svg class="ico ico-sm profile-chevron">
+                <use href="#i-chevron"/>
+              </svg>
+
+            </summary>
+
+            <div class="profile-menu">
+
+              <div class="profile-menu-heading">
+
+                <strong>
+                  {{ current_user.full_name or 'KIYARA Member' }}
+                </strong>
+
+                <small>
+                  {{ current_user.email or '' }}
+                </small>
+
+              </div>
+
+              <!-- MY PROFILE -->
+
+              <a href="{{ url_for('profile') }}">
+
+                <svg class="ico ico-sm">
+                  <use href="#i-user"/>
+                </svg>
+
+                My Profile
+
+              </a>
+
+              {% if current_user.get('role') == 'customer'
+                    and not current_user.get('profile_image_url')
+                    and google_login_url != '#' %}
+
+                <a href="{{ url_for('connect_google_account') }}">
+                  <svg class="ico ico-sm">
+                    <use href="#i-user"/>
+                  </svg>
+                  Connect Google & Get Photo
+                </a>
+
+              {% endif %}
+
+              {% if current_user.get('role') == 'customer' %}
+              <a href="{{ url_for('customer_birthday_gift') }}">
+                <svg class="ico ico-sm">
+                  <use href="#i-sparkle"/>
+                </svg>
+                Birthday Gift
+              </a>
+              {% endif %}
+
+              <!-- SETTINGS -->
+
+              <a href="{{ url_for('customer_settings') }}">
+
+                <svg class="ico ico-sm">
+                  <use href="#i-settings"/>
+                </svg>
+
+                Settings
+
+              </a>
+
+              <div class="profile-menu-divider"></div>
+
+              <!-- LOGOUT -->
+
+              <form method="POST"
+                    action="{{ url_for('logout') }}">
+
+                {% if csrf_token is defined %}
+                  <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}">
+                {% endif %}
+
+                <button type="submit" class="logout-item">
+
+                  <svg class="ico ico-sm">
+                    <use href="#i-logout"/>
+                  </svg>
+
+                  Logout
+
+                </button>
+
+              </form>
+
+            </div>
+
+          </details>
+
+        {% else %}
+
+          <!-- VISITOR LOGIN -->
+
+          <a class="btn btn-outline"
+             href="{{ url_for('login') }}">
+
+            <svg class="ico ico-sm">
+              <use href="#i-login"/>
+            </svg>
+
+            Login
+
+          </a>
+
+          <!-- VISITOR REGISTER -->
+
+          <a class="btn btn-primary"
+             href="{{ url_for('register') }}">
+
+            <svg class="ico ico-sm">
+              <use href="#i-user-plus"/>
+            </svg>
+
+            Register
+
+          </a>
+
+        {% endif %}
+
+      {% endblock %}
+
+      {% set has_sidebar = current_user and (current_user.get('role') == 'customer' or (current_user.get('role') == 'admin' and request.endpoint and request.endpoint.startswith('admin_'))) %}
+      {% if not has_sidebar %}
+      <details class="profile-dropdown more-menu" data-dropdown>
+        <summary class="customer-menu-toggle" aria-label="Open menu"><svg class="dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></summary>
+        <div class="profile-menu">
+          <a href="{{ url_for('index') }}"><svg class="ico ico-sm"><use href="#i-home"/></svg>Home</a>
+          <a href="{{ url_for('products') }}"><svg class="ico ico-sm"><use href="#i-bottle"/></svg>Products</a>
+          <a href="{{ url_for('contact') }}"><svg class="ico ico-sm"><use href="#i-mail"/></svg>Contact</a>
+          {% if not current_user %}
+          <a href="{{ url_for('login') }}"><svg class="ico ico-sm"><use href="#i-login"/></svg>Login</a>
+          <a href="{{ url_for('register') }}"><svg class="ico ico-sm"><use href="#i-user-plus"/></svg>Register</a>
+          {% endif %}
+        </div>
+      </details>
+      {% endif %}
+
+    </div>
+
+  </div>
+
+</header>
+
+
+{% if current_user and current_user.get('role') == 'customer' %}
+  <aside class="customer-sidebar" id="customerSidebar" aria-label="Customer navigation">
+    <div class="customer-sidebar-title">KIYARA Dairy</div>
+    <nav>
+      {% set customer_nav = [
+        ('user_dashboard', 'Home', 'i-home'),
+        ('user_analytics', 'My Analytics', 'i-sparkle'),
+        ('my_orders', 'My Orders', 'i-truck'),
+        ('subscriptions', 'Subscription', 'i-sparkle'),
+        ('cart', 'Cart', 'i-cart'),
+        ('notifications', 'Notifications', 'i-bell'),
+        ('wishlist', 'Wishlist', 'i-user'),
+        ('customer_offers', 'Offers & Coupons', 'i-sparkle'),
+        ('customer_birthday_gift', 'Birthday Gift', 'i-sparkle'),
+        ('profile', 'Profile & Payments', 'i-user'),
+        ('my_website_review', 'My Website Review', 'i-sparkle'),
+        
+        ('contact', 'Help & Support', 'i-mail')
+      ] %}
+      {% for endpoint, label, symbol in customer_nav %}
+        <a href="{{ url_for(endpoint) }}"
+           class="{{ 'active' if request.endpoint == endpoint else '' }}"
+           {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>
+          <svg class="ico"><use href="#{{ symbol }}"/></svg>
+          <span>{{ label }}</span>
+          {% if endpoint == 'cart' and cart_count|default(0, true)|int > 0 %}
+            <span class="customer-count">{{ cart_count }}</span>
+          {% elif endpoint == 'notifications' %}
+            <span
+              id="sidebarNotificationUnreadBadge"
+              class="customer-count"
+              {% if unread_notifications|default(0, true)|int == 0 %}
+                hidden
+              {% endif %}
+            >
+              {{ unread_notifications|default(0, true) }}
+            </span>
+          {% endif %}
+        </a>
+      {% endfor %}
+    </nav>
+    <form method="POST" action="{{ url_for('logout') }}">
+      {% if csrf_token is defined %}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% endif %}
+      <button type="submit" class="customer-logout">
+        <svg class="ico"><use href="#i-logout"/></svg>
+        Logout
+      </button>
+    </form>
+  </aside>
+  <div class="customer-sidebar-backdrop" id="customerSidebarBackdrop"></div>
+{% endif %}
+
+{% if current_user and current_user.get('role') == 'admin' and request.endpoint and request.endpoint.startswith('admin_') %}
+  <aside class="admin-sidebar" id="adminSidebar"
+         aria-label="Admin navigation">
+    <div class="admin-sidebar-title">
+      <span>KIYARA Dairy</span>
+      <small>ADMIN CONTROL PANEL</small>
+    </div>
+
+    <nav>
+      {% set admin_nav = [
+        ('admin_dashboard', 'Dashboard', 'i-home'),
+        ('admin_birthday_gifts', 'Birthday Gifts', 'i-sparkle'),
+        ('admin_delivery_partners', 'Delivery Partners', 'i-truck'),
+        ('admin_subscriptions', 'Subscriptions', 'i-sparkle'),
+        ('admin_orders', 'Orders', 'i-cart'),
+        ('admin_analytics', 'Analytics', 'i-sparkle'),
+        ('admin_products', 'Products', 'i-bottle'),
+        ('admin_add_product', 'Add Product', 'i-bottle'),
+        ('admin_offers', 'Offers', 'i-sparkle'),
+        ('admin_coupons', 'Coupons', 'i-sparkle'),
+        ('admin_notifications', 'Notifications', 'i-bell'),
+        ('admin_website_reviews', 'Website Reviews', 'i-sparkle')
+      ] %}
+
+      {% for endpoint, label, symbol in admin_nav %}
+        <a href="{{ url_for(endpoint) }}"
+           class="{% if request.endpoint == endpoint %}active{% endif %}"
+           {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>
+          <svg class="ico"><use href="#{{ symbol }}"/></svg>
+          <span>{{ label }}</span>
+        </a>
+      {% endfor %}
+    </nav>
+
+    <form method="POST" action="{{ url_for('logout') }}">
+      {% if csrf_token is defined %}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% endif %}
+      <button type="submit" class="admin-logout">
+        <svg class="ico"><use href="#i-logout"/></svg>
+        <span>Logout</span>
+      </button>
+    </form>
+  </aside>
+
+  <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop"></div>
+{% endif %}
+
+<!-- ==============================
+     FLASH MESSAGES
+============================== -->
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+
+  {% if messages %}
+
+    <div class="flash-wrap" aria-live="polite">
+
+      {% for category, message in messages %}
+
+        <div class="flash {{ category|e }}">
+
+          <svg class="ico">
+            <use href="#i-sparkle"/>
+          </svg>
+
+          <span>{{ message }}</span>
+
+        </div>
+
+      {% endfor %}
+
+    </div>
+
+  {% endif %}
+
+{% endwith %}
+
+<!-- ==============================
+     MAIN PAGE CONTENT
+============================== -->
+
+<main id="main-content">
+
+  {% block content %}
+  {% endblock %}
+
+</main>
+
+<!-- ==============================
+     MOBILE BOTTOM NAVIGATION
+============================== -->
+
+{% block mobile_navigation %}
+  {% if current_user and current_user.get('role') == 'customer' %}
+    <nav class="customer-mobile-bottom" aria-label="Customer quick navigation">
+      <a href="{{ url_for('user_dashboard') }}" class="{{ 'active' if request.endpoint == 'user_dashboard' else '' }}">
+        <svg class="ico"><use href="#i-home"/></svg><span>Home</span>
+      </a>
+      <a href="{{ url_for('my_orders') }}" class="{{ 'active' if request.endpoint == 'my_orders' else '' }}">
+        <svg class="ico"><use href="#i-truck"/></svg><span>Orders</span>
+      </a>
+      <a href="{{ url_for('cart') }}" class="{{ 'active' if request.endpoint == 'cart' else '' }}">
+        <svg class="ico"><use href="#i-cart"/></svg><span>Cart</span>
+      </a>
+      <a href="{{ notifications_url if notifications_url|default('', true) else url_for('notifications') }}"
+         class="{{ 'active' if request.endpoint == 'notifications' else '' }}">
+        <svg class="ico"><use href="#i-bell"/></svg><span>Alerts</span>
+      </a>
+      <button type="button" id="customerMobileMenu" aria-label="Open full navigation">
+        <svg class="dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg><span>Menu</span>
+      </button>
+    </nav>
+  {% endif %}
+
+  {% if current_user and current_user.get('role') == 'admin' and request.endpoint and request.endpoint.startswith('admin_') %}
+    <nav class="admin-mobile-bottom" aria-label="Admin quick navigation">
+      <a href="{{ url_for('admin_dashboard') }}"
+         class="{{ 'active' if request.endpoint == 'admin_dashboard' else '' }}">
+        <svg class="ico"><use href="#i-home"/></svg>
+        <span>Home</span>
+      </a>
+
+      <a href="{{ url_for('admin_orders') }}"
+         class="{{ 'active' if request.endpoint == 'admin_orders' else '' }}">
+        <svg class="ico"><use href="#i-cart"/></svg>
+        <span>Orders</span>
+      </a>
+
+      <a href="{{ url_for('admin_products') }}"
+         class="{{ 'active' if request.endpoint in ['admin_products', 'admin_add_product'] else '' }}">
+        <svg class="ico"><use href="#i-bottle"/></svg>
+        <span>Products</span>
+      </a>
+
+      <a href="{{ url_for('admin_notifications') }}"
+         class="{{ 'active' if request.endpoint == 'admin_notifications' else '' }}">
+        <svg class="ico"><use href="#i-bell"/></svg>
+        <span>Alerts</span>
+      </a>
+
+      <button type="button" id="adminMobileMenu"
+              aria-label="Open all admin navigation">
+        <svg class="dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg><span>More</span>
+      </button>
+    </nav>
+  {% endif %}
+{% endblock %}
+
+<!-- ==============================
+     FOOTER
+============================== -->
+
+{% block footer %}
+
+<footer class="site-footer">
+
+  <div class="footer-inner">
+
+    <div>
+
+      <div class="footer-brand">
+        KIYARA Dairy
+      </div>
+
+      <p>
+        Freshness you can trust, delivered with care.
+      </p>
+
+      <p>
+        Bringing quality dairy products closer to your family.
+      </p>
+
+    </div>
+
+    <div>
+
+      <strong>Quick links</strong>
+
+      <div class="footer-links">
+
+        <a href="{{ url_for('index') }}">
+          <svg class="ico ico-sm">
+            <use href="#i-chevron"/>
+          </svg>
+          Home
+        </a>
+
+        <a href="{{ url_for('products') }}">
+          <svg class="ico ico-sm">
+            <use href="#i-chevron"/>
+          </svg>
+          Shop products
+        </a>
+
+        <a href="{{ url_for('contact') }}">
+          <svg class="ico ico-sm">
+            <use href="#i-chevron"/>
+          </svg>
+          Contact us
+        </a>
+
+      </div>
+
+    </div>
+
+    <div>
+
+      <strong>Customer support</strong>
+
+      <div class="footer-links">
+
+        <a href="{{ url_for('contact') }}">
+          <svg class="ico ico-sm">
+            <use href="#i-mail"/>
+          </svg>
+          Send us a message
+        </a>
+
+        <a href="{{ url_for('products') }}">
+          <svg class="ico ico-sm">
+            <use href="#i-truck"/>
+          </svg>
+          Home delivery
+        </a>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="footer-bottom">
+
+    <span>
+      © {{ now().year if now is defined else 2026 }}
+      KIYARA Dairy. All rights reserved.
+    </span>
+
+    <span>
+      Made fresh, every morning.
+    </span>
+
+  </div>
+
+</footer>
+<!-- REAL-TIME NOTIFICATION POPUP -->
+<div
+  id="kiyaraNotificationToast"
+  role="status"
+  aria-live="polite"
+  hidden
+  style="
+    position:fixed;
+    right:20px;
+    top:90px;
+    z-index:99999;
+    width:min(360px,calc(100vw - 30px));
+    padding:18px;
+    background:#ffffff;
+    color:#172033;
+    border:1px solid #dbeafe;
+    border-radius:16px;
+    box-shadow:0 12px 35px rgba(0,0,0,.18);
+  "
+>
+  <div style="display:flex;justify-content:space-between;gap:12px;">
+    <strong style="color:#15803d;">🔔 KIYARA Dairy</strong>
+    <button
+      type="button"
+      id="closeKiyaraNotification"
+      aria-label="Close notification"
+      style="border:0;background:transparent;font-size:20px;cursor:pointer;"
+    >×</button>
+  </div>
+
+  <h3 id="kiyaraNotificationTitle" style="margin:12px 0 6px;font-size:17px;"></h3>
+
+  <p id="kiyaraNotificationMessage" style="margin:0 0 12px;line-height:1.5;"></p>
+
+  <a
+    id="kiyaraNotificationLink"
+    href="/notifications"
+    style="color:#15803d;font-weight:700;text-decoration:none;"
+  >View notification →</a>
+</div>
+
+
+
+{% endblock %}
+
+<!-- ==============================
+     PAGE JAVASCRIPT
+============================== -->
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  // Global theme toggle: persists the user's choice across every page.
+  const themeToggle = document.getElementById("themeToggle");
+  const themeLabel = document.getElementById("themeToggleLabel");
+  const themeMeta = document.getElementById("themeColorMeta");
+
+  function applyKiyaraTheme(theme, persist) {
+    const selected = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", selected);
+    if (themeToggle) {
+      const darkOn = selected === "dark";
+      themeToggle.setAttribute("aria-pressed", String(darkOn));
+      themeToggle.setAttribute("aria-label", darkOn ? "Switch to light mode" : "Switch to dark mode");
+      themeToggle.setAttribute("title", darkOn ? "Switch to light mode" : "Switch to dark mode");
+      if (themeLabel) themeLabel.textContent = darkOn ? "Light mode" : "Dark mode";
+    }
+    if (themeMeta) themeMeta.setAttribute("content", selected === "dark" ? "#0b1424" : "#1d4ed8");
+    if (persist) {
+      try { localStorage.setItem("kiyara-theme", selected); } catch (e) {}
+    }
+  }
+
+  let initialTheme = document.documentElement.getAttribute("data-theme") || "light";
+  applyKiyaraTheme(initialTheme, false);
+  if (themeToggle) {
+    themeToggle.addEventListener("click", function () {
+      const current = document.documentElement.getAttribute("data-theme") || "light";
+      applyKiyaraTheme(current === "dark" ? "light" : "dark", true);
+    });
+  }
+
+
+  // Keep sidebars just below the header (birthday banner too).
+  const siteHeader = document.querySelector(".site-header");
+  function placeSidebars() {
+    if (siteHeader) document.documentElement.style.setProperty("--hdr", Math.max(0, siteHeader.getBoundingClientRect().bottom) + "px");
+  }
+  placeSidebars();
+  window.addEventListener("scroll", placeSidebars, { passive: true });
+  window.addEventListener("resize", placeSidebars);
+
+  // Close dropdowns when Escape is pressed.
+
+  document.addEventListener("keydown", function (event) {
+
+    if (event.key === "Escape") {
+
+      document.querySelectorAll("[data-dropdown]")
+        .forEach(function (dropdown) {
+
+          dropdown.removeAttribute("open");
+          dropdown.classList.remove("open");
+
+        });
+
+    }
+
+  });
+
+  // Close profile dropdown when clicking outside.
+
+  document.addEventListener("click", function (event) {
+
+    document.querySelectorAll(".profile-dropdown[open]")
+      .forEach(function (dropdown) {
+
+        if (!dropdown.contains(event.target)) {
+          dropdown.removeAttribute("open");
+        }
+
+      });
+
+  });
+
+  // Generic dropdown support for other dashboard pages.
+
+  document.querySelectorAll("[data-dropdown-toggle]")
+    .forEach(function (button) {
+
+      button.addEventListener("click", function (event) {
+
+        event.stopPropagation();
+
+        const targetId = button.getAttribute("data-dropdown-toggle");
+        const dropdown = document.getElementById(targetId);
+
+        if (!dropdown) return;
+
+        const isOpen = dropdown.classList.contains("open");
+
+        document.querySelectorAll("[data-dropdown]")
+          .forEach(function (item) {
+            item.classList.remove("open");
+          });
+
+        if (!isOpen) {
+          dropdown.classList.add("open");
+        }
+
+      });
+
+    });
+
+  document.addEventListener("click", function (event) {
+
+    if (!event.target.closest("[data-dropdown]") &&
+        !event.target.closest("[data-dropdown-toggle]")) {
+
+      document.querySelectorAll("[data-dropdown]")
+        .forEach(function (dropdown) {
+          dropdown.classList.remove("open");
+        });
+
+    }
+
+  });
+
+
+  // Shared customer sidebar: desktop collapse and mobile drawer.
+  const customerToggle = document.getElementById("customerMenuToggle");
+  const customerMobileMenu = document.getElementById("customerMobileMenu");
+  const customerBackdrop = document.getElementById("customerSidebarBackdrop");
+  const customerSidebar = document.getElementById("customerSidebar");
+
+  function setCustomerMenu(open) {
+    document.body.classList.toggle("customer-menu-open", open);
+    if (customerToggle) customerToggle.setAttribute("aria-expanded", String(open));
+  }
+
+  if (customerToggle && customerSidebar) {
+    customerToggle.addEventListener("click", function () {
+      if (window.matchMedia("(max-width: 760px)").matches) {
+        setCustomerMenu(!document.body.classList.contains("customer-menu-open"));
+      } else {
+        const collapsed = document.body.classList.toggle("customer-sidebar-collapsed");
+        customerToggle.setAttribute("aria-label", collapsed ? "Expand customer navigation" : "Collapse customer navigation");
+        customerToggle.setAttribute("title", collapsed ? "Expand menu" : "Collapse menu");
+      }
+    });
+  }
+  if (customerMobileMenu) {
+    customerMobileMenu.addEventListener("click", function () { setCustomerMenu(true); });
+  }
+  if (customerBackdrop) {
+    customerBackdrop.addEventListener("click", function () { setCustomerMenu(false); });
+  }
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") setCustomerMenu(false);
+  });
+  window.addEventListener("resize", function () {
+    if (!window.matchMedia("(max-width: 760px)").matches) setCustomerMenu(false);
+  });
+
+  // Admin sidebar: desktop collapse and mobile drawer.
+  const adminToggle = document.getElementById("adminMenuToggle");
+  const adminMobileMenu = document.getElementById("adminMobileMenu");
+  const adminBackdrop = document.getElementById("adminSidebarBackdrop");
+  const adminSidebar = document.getElementById("adminSidebar");
+
+  function setAdminMenu(open) {
+    document.body.classList.toggle("admin-menu-open", open);
+    if (adminToggle) {
+      adminToggle.setAttribute("aria-expanded", String(open));
+    }
+  }
+
+  if (adminToggle && adminSidebar) {
+    adminToggle.addEventListener("click", function () {
+      if (window.matchMedia("(max-width: 760px)").matches) {
+        setAdminMenu(!document.body.classList.contains("admin-menu-open"));
+      } else {
+        document.body.classList.toggle("admin-sidebar-collapsed");
+      }
+    });
+  }
+
+  if (adminMobileMenu) {
+    adminMobileMenu.addEventListener("click", function () {
+      setAdminMenu(true);
+    });
+  }
+
+  if (adminBackdrop) {
+    adminBackdrop.addEventListener("click", function () {
+      setAdminMenu(false);
+    });
+  }
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") setAdminMenu(false);
+  });
+
+  window.addEventListener("resize", function () {
+    if (!window.matchMedia("(max-width: 760px)").matches) {
+      setAdminMenu(false);
+    }
+  });
+
+  // ============================================================
+  // KIYARA REAL-TIME CUSTOMER NOTIFICATIONS
+  // ============================================================
+
+  {% if current_user and current_user.get('role') == 'customer' %}
+
+  const notificationBadges = [
+    document.getElementById("notificationUnreadBadge"),
+    document.getElementById("sidebarNotificationUnreadBadge")
+  ];
+  const notificationToast = document.getElementById("kiyaraNotificationToast");
+  const notificationTitle = document.getElementById("kiyaraNotificationTitle");
+  const notificationMessage = document.getElementById("kiyaraNotificationMessage");
+  const notificationLink = document.getElementById("kiyaraNotificationLink");
+  const closeNotification = document.getElementById("closeKiyaraNotification");
+
+  let lastSeenNotificationId = 0;
+  let notificationFirstLoad = true;
+
+
+
+
+
+
+  // KIYARA Signature Notification Sound
+  let kiyaraSoundEnabled = false;
+
+  try {
+    kiyaraSoundEnabled =
+      localStorage.getItem("kiyaraSoundEnabled") === "true";
+  } catch (error) {}
+
+  let kiyaraAudioContext = null;
+
+  const kiyaraSoundToggle =
+    document.getElementById("kiyaraSoundToggle");
+
+  const kiyaraSoundStatus =
+    document.getElementById("kiyaraSoundStatus");
+
+  function updateKiyaraSoundButton() {
+    if (kiyaraSoundToggle) {
+      kiyaraSoundToggle.textContent = kiyaraSoundEnabled
+        ? "🔔 KIYARA Sound: ON"
+        : "🔕 KIYARA Sound: OFF";
+
+      kiyaraSoundToggle.setAttribute(
+        "aria-pressed",
+        String(kiyaraSoundEnabled)
+      );
+    }
+
+    if (kiyaraSoundStatus) {
+      kiyaraSoundStatus.textContent = kiyaraSoundEnabled
+        ? "KIYARA notification sound is enabled."
+        : "KIYARA notification sound is muted.";
+    }
+  }
+
+  function playKiyaraSignatureSound() {
+    if (!kiyaraSoundEnabled || !kiyaraAudioContext) return;
+    if (kiyaraAudioContext.state !== "running") return;
+
+    try {
+      const ctx = kiyaraAudioContext;
+      const now = ctx.currentTime;
+
+      const notes = [
+        { frequency: 659.25, start: 0, duration: 0.20 },
+        { frequency: 783.99, start: 0.18, duration: 0.22 },
+        { frequency: 987.77, start: 0.38, duration: 0.35 }
+      ];
+
+      notes.forEach(function (note) {
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.value = note.frequency;
+
+        gain.gain.setValueAtTime(0.0001, now + note.start);
+        gain.gain.exponentialRampToValueAtTime(
+          0.12, now + note.start + 0.025
+        );
+        gain.gain.exponentialRampToValueAtTime(
+          0.0001, now + note.start + note.duration
+        );
+
+        oscillator.connect(gain);
+        gain.connect(ctx.destination);
+
+        oscillator.start(now + note.start);
+        oscillator.stop(now + note.start + note.duration);
+      });
+    } catch (error) {
+      console.warn("KIYARA sound unavailable:", error);
+    }
+  }
+
+  function unlockKiyaraAudio() {
+    if (!kiyaraSoundEnabled) return;
+
+    try {
+      const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
+
+      if (!AudioContextClass) return;
+
+      if (!kiyaraAudioContext) {
+        kiyaraAudioContext = new AudioContextClass();
+      }
+
+      if (kiyaraAudioContext.state === "suspended") {
+        kiyaraAudioContext.resume();
+      }
+    } catch (error) {}
+  }
+
+  document.addEventListener("click", unlockKiyaraAudio);
+  document.addEventListener("keydown", unlockKiyaraAudio);
+
+  if (kiyaraSoundToggle) {
+    kiyaraSoundToggle.addEventListener("click", async function () {
+      try {
+        const AudioContextClass =
+          window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioContextClass) {
+          if (kiyaraSoundStatus) {
+            kiyaraSoundStatus.textContent =
+              "Your browser does not support audio.";
+          }
+          return;
+        }
+
+        if (!kiyaraAudioContext) {
+          kiyaraAudioContext = new AudioContextClass();
+        }
+
+        if (kiyaraSoundEnabled) {
+          kiyaraSoundEnabled = false;
+          localStorage.setItem("kiyaraSoundEnabled", "false");
+        } else {
+          await kiyaraAudioContext.resume();
+          kiyaraSoundEnabled = true;
+          localStorage.setItem("kiyaraSoundEnabled", "true");
+          playKiyaraSignatureSound();
+        }
+
+        updateKiyaraSoundButton();
+      } catch (error) {
+        console.warn("KIYARA sound preference error:", error);
+      }
+    });
+  }
+
+  updateKiyaraSoundButton();
+
+
+  function showKiyaraNotification(notification) {
+    if (!notificationToast) return;
+
+    notificationTitle.textContent = notification.title || "New notification";
+    notificationMessage.textContent = notification.message || "";
+
+    const link = notification.link_url || "/notifications";
+
+    // Allow only safe same-origin relative links.
+    notificationLink.href =
+      link.startsWith("/") && !link.startsWith("//")
+        ? link
+        : "/notifications";
+
+    notificationToast.hidden = false;
+  }
+
+  if (closeNotification && notificationToast) {
+    closeNotification.addEventListener("click", function () {
+      notificationToast.hidden = true;
+    });
+  }
+
+  async function checkKiyaraNotifications() {
+    try {
+      const response = await fetch("/api/notifications/latest", {
+        method: "GET",
+        credentials: "same-origin",
+        headers: { "Accept": "application/json" },
+        cache: "no-store"
+      });
+
+      if (!response.ok) return;
+
+      const data = await response.json();
+      if (!data.success) return;
+
+      // Update unread count in header and sidebar.
+      const count = Math.max(0, Number(data.unread_count) || 0);
+      const displayCount = count > 99 ? "99+" : String(count);
+
+      notificationBadges.forEach(function (badge) {
+        if (!badge) return;
+
+        badge.textContent = displayCount;
+        badge.hidden = count <= 0;
+      });
+
+      const notifications = data.notifications || [];
+      if (notifications.length === 0) {
+        notificationFirstLoad = false;
+        return;
+      }
+
+      const newestId = Math.max(
+        ...notifications.map(item => Number(item.id) || 0)
+      );
+
+      // First load: remember existing notifications without showing old popups.
+      if (notificationFirstLoad) {
+        lastSeenNotificationId = newestId;
+        notificationFirstLoad = false;
+        return;
+      }
+
+      // Show only genuinely new notifications.
+      const newNotifications = notifications
+        .filter(item => Number(item.id) > lastSeenNotificationId)
+        .sort((a, b) => Number(a.id) - Number(b.id));
+
+      if (newNotifications.length > 0) {
+        const latest = newNotifications[newNotifications.length - 1];
+        lastSeenNotificationId = newestId;
+        showKiyaraNotification(latest);
+        playKiyaraSignatureSound();
+      }
+
+    } catch (error) {
+      console.warn("KIYARA notification check failed:", error);
+    }
+  }
+
+  // Initial unread-count check, then poll every 10 seconds.
+  checkKiyaraNotifications();
+  setInterval(checkKiyaraNotifications, 10000);
+
+  {% endif %}
+
+});
+</script>
+
+{% block scripts %}
+{% endblock %}
+
+
+{% if current_user and current_user.get('role') == 'customer' %}
+
+<style>
+#kiyara-ai-widget {
+    --kai-blue: #1d4ed8;
+    --kai-navy: #0a1a44;
+    --kai-border: #dfe7f6;
+    position: fixed;
+    right: 24px;
+    bottom: 92px;
+    z-index: 9990;
+    font-family: var(--sans, Arial, sans-serif);
+}
+
+#kiyara-ai-launcher {
+    border: 0;
+    border-radius: 999px;
+    padding: 14px 20px;
+    background: linear-gradient(135deg,#1d4ed8,#102a6b);
+    color: white;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 8px 28px rgba(29,78,216,.32);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#kiyara-ai-launcher:hover {
+    transform: translateY(-2px);
+}
+
+#kiyara-ai-panel {
+    display: none;
+    position: absolute;
+    right: 0;
+    bottom: 68px;
+    width: min(390px, calc(100vw - 28px));
+    height: min(560px, calc(100dvh - 150px));
+    min-height: 360px;
+    background: var(--white, #fff);
+    color: var(--ink, #0f1b3d);
+    border: 1px solid var(--kai-border);
+    border-radius: 22px;
+    box-shadow: 0 18px 60px rgba(10,26,68,.22);
+    overflow: hidden;
+    flex-direction: column;
+}
+
+#kiyara-ai-panel.open {
+    display: flex;
+}
+
+.kai-header {
+    padding: 15px 16px;
+    color: white;
+    background: linear-gradient(120deg,#0a1a44,#2563eb);
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.kai-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(255,255,255,.17);
+    font-size: 23px;
+}
+
+/* KIYARA AI animated avatar */
+.kai-avatar {
+    position: relative;
+    overflow: hidden;
+}
+.kai-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 50%;
+}
+.kai-avatar img[hidden] {
+    display: none !important;
+}
+
+.kai-heading {
+    flex: 1;
+    min-width: 0;
+}
+
+.kai-heading strong {
+    display: block;
+    font-size: 15px;
+}
+
+.kai-heading small {
+    opacity: .85;
+    font-size: 11px;
+}
+
+.kai-close {
+    border: 0;
+    background: transparent;
+    color: white;
+    font-size: 25px;
+    cursor: pointer;
+    padding: 4px 8px;
+}
+
+.kai-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--kai-border);
+}
+
+.kai-toolbar select {
+    flex: 1;
+    min-width: 0;
+    padding: 8px;
+    border: 1px solid var(--kai-border);
+    border-radius: 9px;
+    background: var(--white, #fff);
+    color: inherit;
+    font: inherit;
+    font-size: 12px;
+}
+
+.kai-voice-toggle {
+    border: 1px solid var(--kai-border);
+    border-radius: 9px;
+    padding: 8px 10px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+#kai-messages {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 15px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    background: var(--ice, #f5f8ff);
+}
+
+.kai-message {
+    max-width: 88%;
+    padding: 11px 13px;
+    border-radius: 15px;
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.kai-message.bot {
+    align-self: flex-start;
+    background: var(--white, #fff);
+    border: 1px solid var(--kai-border);
+    border-bottom-left-radius: 5px;
+}
+
+.kai-message.user {
+    align-self: flex-end;
+    color: white;
+    background: var(--kai-blue);
+    border-bottom-right-radius: 5px;
+}
+
+.kai-message.error {
+    border-color: #efb4b4;
+    color: #a12b2b;
+}
+
+.kai-product-grid {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.kai-product-card {
+    width: 100%;
+    display: flex;
+    gap: 11px;
+    padding: 10px;
+    background: var(--white, #fff);
+    border: 1px solid var(--kai-border);
+    border-radius: 13px;
+    color: var(--ink, #0f1b3d);
+    box-sizing: border-box;
+}
+
+.kai-product-image {
+    width: 76px;
+    height: 76px;
+    flex: 0 0 76px;
+    object-fit: contain;
+    border-radius: 9px;
+    background: #f5f8ff;
+}
+
+.kai-product-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.kai-product-name {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.kai-product-meta {
+    margin-top: 4px;
+    font-size: 11px;
+    color: #64748b;
+}
+
+.kai-product-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.kai-product-action { display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--border,#dbeafe); border-radius:8px; padding:6px 9px; font:inherit; font-size:12px; text-decoration:none; cursor:pointer; background:var(--white,#fff); color:var(--text,#1e293b); }
+.kai-product-action:disabled { opacity:.55; cursor:not-allowed; }
+.kai-product-price {
+    margin-top: 5px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--kai-blue, #2563eb);
+}
+
+.kai-product-stock {
+    margin-top: 3px;
+    font-size: 11px;
+}
+
+.kai-compose {
+    padding: 11px;
+    display: flex;
+    align-items: flex-end;
+    gap: 7px;
+    border-top: 1px solid var(--kai-border);
+    background: var(--white, #fff);
+}
+
+#kai-input {
+    flex: 1;
+    min-width: 0;
+    max-height: 100px;
+    resize: none;
+    padding: 11px;
+    border: 1px solid var(--kai-border);
+    border-radius: 12px;
+    outline-color: var(--kai-blue);
+    font: inherit;
+    font-size: 13px;
+    background: var(--white, #fff);
+    color: inherit;
+}
+
+.kai-action {
+    width: 39px;
+    height: 39px;
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 11px;
+    background: var(--kai-blue);
+    color: white;
+    font-size: 17px;
+    cursor: pointer;
+}
+
+.kai-action:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.kai-footer {
+    padding: 6px 12px 10px;
+    font-size: 10px;
+    text-align: center;
+    color: var(--muted, #64748b);
+    background: var(--white, #fff);
+}
+
+#kai-status {
+    min-height: 17px;
+    padding: 0 12px;
+    font-size: 11px;
+    color: var(--muted, #64748b);
+}
+
+html[data-theme="dark"] #kiyara-ai-panel,
+html[data-theme="dark"] .kai-compose,
+html[data-theme="dark"] .kai-footer {
+    background: #101c34;
+    color: #edf3ff;
+    border-color: #31415f;
+}
+
+html[data-theme="dark"] #kai-messages {
+    background: #0b1427;
+}
+
+html[data-theme="dark"] .kai-message.bot {
+    background: #172641;
+    border-color: #31415f;
+    color: #edf3ff;
+}
+
+html[data-theme="dark"] .kai-toolbar select,
+html[data-theme="dark"] #kai-input {
+    background: #172641;
+    border-color: #31415f;
+    color: #edf3ff;
+}
+
+@media(max-width:600px) {
+    #kiyara-ai-widget {
+        right: 12px;
+        bottom: 82px;
+    }
+
+    #kiyara-ai-panel {
+        position: fixed;
+        right: 8px;
+        bottom: 76px;
+        width: calc(100vw - 16px);
+        height: min(570px, calc(100dvh - 105px));
+    }
+
+    #kiyara-ai-launcher {
+        padding: 12px 16px;
+    }
+}
+
+/* KIYARA AI premium interface */
+#kiyara-ai-widget {
+    right: 22px;
+    bottom: 24px;
+}
+#kiyara-ai-panel {
+    width: min(410px, calc(100vw - 28px));
+    height: min(620px, calc(100dvh - 110px));
+    border: 1px solid rgba(96,165,250,.32);
+    border-radius: 25px;
+    box-shadow: 0 24px 75px rgba(8,24,62,.30);
+    animation: kai-panel-in .22s ease-out;
+}
+@keyframes kai-panel-in {
+    from { opacity: 0; transform: translateY(12px) scale(.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+#kiyara-ai-launcher {
+    min-height: 52px;
+    padding: 13px 20px;
+    border: 1px solid rgba(255,255,255,.25);
+    background: linear-gradient(135deg,#2563eb,#10245c 90%);
+    box-shadow: 0 12px 32px rgba(29,78,216,.34);
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+#kiyara-ai-launcher:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 38px rgba(29,78,216,.42);
+}
+#kiyara-ai-launcher[hidden] { display: none !important; }
+.kai-header {
+    min-height: 78px;
+    padding: 16px 18px;
+    background: linear-gradient(120deg,#081a43,#1747a8 65%,#2563eb);
+}
+.kai-avatar {
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
+    box-shadow: 0 0 0 3px rgba(255,255,255,.12);
+}
+.kai-close {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: rgba(255,255,255,.13);
+    font-size: 27px;
+    line-height: 1;
+    transition: background .18s ease, transform .18s ease;
+}
+.kai-close:hover { background: rgba(255,255,255,.25); transform: rotate(90deg); }
+.kai-toolbar { padding: 12px 14px; gap: 10px; }
+.kai-toolbar select, .kai-voice-toggle {
+    min-height: 42px;
+    border-radius: 12px;
+}
+.kai-voice-toggle {
+    font-weight: 700;
+    transition: background .18s ease;
+}
+#kai-messages { padding: 17px 14px; gap: 12px; }
+.kai-message { border-radius: 17px; padding: 12px 14px; }
+.kai-message.user {
+    background: linear-gradient(135deg,#2563eb,#1742b5);
+    box-shadow: 0 4px 12px rgba(37,99,235,.16);
+}
+.kai-message.bot { box-shadow: 0 3px 12px rgba(15,35,75,.045); }
+.kai-compose { padding: 12px; gap: 9px; }
+#kai-input {
+    min-height: 44px;
+    border-radius: 15px;
+    border: 1.5px solid #cbd8f0;
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+#kai-input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+.kai-action {
+    width: 43px;
+    height: 43px;
+    border-radius: 14px;
+    font-size: 20px;
+    box-shadow: 0 5px 14px rgba(29,78,216,.2);
+    transition: transform .16s ease, filter .16s ease;
+}
+.kai-action:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.kai-footer { padding: 8px 12px 12px; }
+@media(max-width:600px) {
+    #kiyara-ai-widget { right: 8px; bottom: 12px; }
+    #kiyara-ai-panel {
+        right: 0;
+        bottom: 0;
+        width: calc(100vw - 16px);
+        height: min(650px, calc(100dvh - 24px));
+        min-height: 340px;
+        border-radius: 22px;
+    }
+}
+
+/* Premium vector icons: no font or Unicode dependency. */
+.kai-icon {
+    display: block;
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.kai-close, .kai-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.kai-action.is-listening {
+    background: #dc2626 !important;
+    color: #fff !important;
+    animation: kai-mic-pulse 1.2s infinite;
+}
+.kai-action.is-busy { opacity: .65; cursor: wait; }
+@keyframes kai-mic-pulse {
+    50% { box-shadow: 0 0 0 8px rgba(220,38,38,.08); }
+}
+</style>
+
+<div id="kiyara-ai-widget">
+
+    <section id="kiyara-ai-panel"
+             role="dialog"
+             aria-label="KIYARA AI assistant"
+             aria-modal="false">
+
+        <header class="kai-header">
+            <div class="kai-avatar" aria-hidden="true">
+    <span id="kai-avatar-initial">K</span>
+    <img id="kai-avatar-gif"
+         data-speaking-src="{{ url_for('static', filename='images/gif/speaking.gif') }}"
+         data-talking-src="{{ url_for('static', filename='images/gif/talking girl.gif') }}"
+         alt=""
+         hidden>
+</div>
+
+            <div class="kai-heading">
+                <strong>KIYARA Assistant</strong>
+                <small>Your friendly dairy shopping helper</small>
+            </div>
+
+            <button type="button"
+                    class="kai-close"
+                    id="kai-close"
+                    aria-label="Close chat" title="Close assistant">
+                <svg class="kai-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18"/>
+                </svg>
+            </button>
+        </header>
+
+        <div class="kai-toolbar">
+
+            <select id="kai-language" aria-label="Assistant language">
+                <option value="te-IN">Telugu</option>
+                <option value="en-IN" selected>English</option>
+                <option value="hi-IN">Hindi</option>
+            </select>
+
+            <button type="button"
+                    class="kai-voice-toggle"
+                    id="kai-speak-toggle"
+                    aria-pressed="true">
+                Voice ON
+            </button>
+
+        </div>
+
+        <div id="kai-messages"
+             role="log"
+             aria-live="polite"
+             aria-relevant="additions">
+
+            <div class="kai-message bot">
+                Namaste! I am Kiyara. How can I help you?
+                Ask me about our dairy products, prices and availability.
+                You can type or use your microphone.
+            </div>
+
+        </div>
+
+        <div id="kai-status" role="status" aria-live="polite"></div>
+
+        <form class="kai-compose" id="kai-form">
+
+            <button type="button"
+                    class="kai-action"
+                    id="kai-mic"
+                    aria-label="Start voice input"
+                    title="Speak">
+                <svg class="kai-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="9" y="2" width="6" height="13" rx="3"/>
+                    <path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/>
+                </svg>
+            </button>
+
+            <textarea id="kai-input"
+                      rows="1"
+                      maxlength="1200"
+                      placeholder="Type your message..."
+                      aria-label="Your message"></textarea>
+
+            <button type="submit"
+                    class="kai-action"
+                    id="kai-send"
+                    aria-label="Send message" title="Send message">
+                <svg class="kai-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M22 2L11 13"/>
+                    <path d="M22 2l-7 20-4-9-9-4 20-7z"/>
+                </svg>
+            </button>
+
+        </form>
+
+        <div class="kai-footer">
+            Local AI &middot; Product information from KIYARA Dairy
+        </div>
+
+    </section>
+
+    <button type="button"
+            id="kiyara-ai-launcher"
+            aria-expanded="false"
+            aria-controls="kiyara-ai-panel">
+        AI Ask KIYARA
+    </button>
+
+</div>
+
+<script>
+(function () {
+    "use strict";
+
+    const panel = document.getElementById("kiyara-ai-panel");
+    const launcher = document.getElementById("kiyara-ai-launcher");
+    const closeButton = document.getElementById("kai-close");
+    const form = document.getElementById("kai-form");
+    const input = document.getElementById("kai-input");
+    const messages = document.getElementById("kai-messages");
+    const language = document.getElementById("kai-language");
+    const mic = document.getElementById("kai-mic");
+    const send = document.getElementById("kai-send");
+    const status = document.getElementById("kai-status");
+    const voiceToggle = document.getElementById("kai-speak-toggle");
+
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+
+    let busy = false;
+    let voiceEnabled = true;
+    let speechActive = false;
+    let recognition = null;
+    // The authenticated server restores this customer's private conversation.
+    let conversationHistory = [];
+    let historyLoaded = false;
+    let historyLoading = false;
+    let lastProducts = [];
+
+    function addMessage(text, type) {
+        const item = document.createElement("div");
+        item.className = "kai-message " + type;
+        item.textContent = text;
+        messages.appendChild(item);
+        messages.scrollTop = messages.scrollHeight;
+        return item;
+    }
+
+    function renderProductCards(products) {
+        if (Array.isArray(products) && products.length > 0) {
+            lastProducts = products.slice(0, 12);
+        }
+        if (!Array.isArray(products) || products.length === 0) {
+            return;
+        }
+
+        const grid = document.createElement("div");
+        grid.className = "kai-product-grid";
+
+        products.forEach(function (product) {
+            const card = document.createElement("article");
+            card.className = "kai-product-card";
+
+            if (product.image_url) {
+                const image = document.createElement("img");
+                image.className = "kai-product-image";
+                image.src = product.image_url;
+                image.alt = product.name || "KIYARA product";
+                image.loading = "lazy";
+
+                image.addEventListener("error", function () {
+                    image.remove();
+                });
+
+                card.appendChild(image);
+            }
+
+            const info = document.createElement("div");
+            info.className = "kai-product-info";
+
+            const name = document.createElement("div");
+            name.className = "kai-product-name";
+            name.textContent = product.name || "KIYARA product";
+            info.appendChild(name);
+
+            const packageParts = [
+                product.package_quantity,
+                product.package_measure,
+                product.package_type || product.unit_label
+            ].filter(function (part) {
+                return part !== null && part !== undefined && String(part).trim();
+            });
+
+            const meta = document.createElement("div");
+            meta.className = "kai-product-meta";
+            meta.textContent = packageParts.join(" ");
+            info.appendChild(meta);
+
+            const price = document.createElement("div");
+            price.className = "kai-product-price";
+            price.textContent = "?" + Number(product.price || 0).toFixed(2);
+            info.appendChild(price);
+
+            const stock = document.createElement("div");
+            stock.className = "kai-product-stock";
+            stock.textContent = Number(product.stock || 0) > 0
+                ? "In stock: " + Number(product.stock)
+                : "Currently out of stock";
+            info.appendChild(stock);
+
+            card.appendChild(info);
+
+            const actions = document.createElement("div");
+            actions.className = "kai-product-actions";
+            const view = document.createElement("a");
+            view.className = "kai-product-action";
+            view.textContent = "View product";
+            view.href = "/product/" + encodeURIComponent(product.slug || "");
+            actions.appendChild(view);
+
+            if (Number(product.stock || 0) > 0 && Number.isInteger(Number(product.id))) {
+                const add = document.createElement("button");
+                add.type = "button";
+                add.className = "kai-product-action kai-add-to-cart";
+                add.textContent = "Add to cart";
+                add.addEventListener("click", function () {
+                    if (!window.confirm("Add one " + (product.name || "item") + " to your cart?")) return;
+                    const actionForm = document.createElement("form");
+                    actionForm.method = "post";
+                    actionForm.action = "/cart/add/" + encodeURIComponent(product.id);
+                    const token = document.createElement("input");
+                    token.type = "hidden";
+                    token.name = "csrf_token";
+                    token.value = csrfMeta && csrfMeta.content ? csrfMeta.content : "";
+                    actionForm.appendChild(token);
+                    document.body.appendChild(actionForm);
+                    actionForm.submit();
+                });
+                actions.appendChild(add);
+            }
+            card.appendChild(actions);
+            grid.appendChild(card);
+        });
+
+        messages.appendChild(grid);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    function renderCartItems(cart) {
+        if (!cart || !Array.isArray(cart.items)) {
+            return;
+        }
+
+        if (cart.items.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "kai-message bot";
+            empty.textContent = "Your cart is empty.";
+            messages.appendChild(empty);
+            messages.scrollTop = messages.scrollHeight;
+            return;
+        }
+
+        const heading = document.createElement("div");
+        heading.className = "kai-message bot";
+        heading.textContent = "Your cart items:";
+        messages.appendChild(heading);
+
+        const grid = document.createElement("div");
+        grid.className = "kai-product-grid";
+
+        cart.items.forEach(function (item) {
+            const card = document.createElement("article");
+            card.className = "kai-product-card";
+
+            if (item.image_url) {
+                const image = document.createElement("img");
+                image.className = "kai-product-image";
+                image.src = item.image_url;
+                image.alt = item.name || "Cart product";
+                image.loading = "lazy";
+                image.addEventListener("error", function () {
+                    image.remove();
+                });
+                card.appendChild(image);
+            }
+
+            const info = document.createElement("div");
+            info.className = "kai-product-info";
+
+            const name = document.createElement("div");
+            name.className = "kai-product-name";
+            name.textContent = item.name || "KIYARA product";
+            info.appendChild(name);
+
+            const packageParts = [
+                item.package_quantity,
+                item.package_measure,
+                item.package_type || item.unit_label
+            ].filter(function (part) {
+                return part !== null && part !== undefined && String(part).trim();
+            });
+
+            const meta = document.createElement("div");
+            meta.className = "kai-product-meta";
+            meta.textContent = packageParts.join(" ");
+            info.appendChild(meta);
+
+            const quantity = document.createElement("div");
+            quantity.className = "kai-product-stock";
+            quantity.textContent = "Quantity: " + Number(item.quantity || 0);
+            info.appendChild(quantity);
+
+            const lineTotal = document.createElement("div");
+            lineTotal.className = "kai-product-price";
+            lineTotal.textContent = "Item total: Rs. " +
+                Number(item.line_total || 0).toFixed(2);
+            info.appendChild(lineTotal);
+
+            card.appendChild(info);
+            grid.appendChild(card);
+        });
+
+        messages.appendChild(grid);
+
+        const subtotal = document.createElement("div");
+        subtotal.className = "kai-message bot";
+        subtotal.textContent = "Cart subtotal: Rs. " +
+            Number(cart.subtotal || 0).toFixed(2);
+        messages.appendChild(subtotal);
+
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    function renderPageLink(url) {
+        if (!url || typeof url !== "string") return;
+        try {
+            const target = new URL(url, window.location.origin);
+            if (target.origin !== window.location.origin) return;
+            const wrapper = document.createElement("div");
+            wrapper.className = "kai-message bot";
+            const link = document.createElement("a");
+            link.href = target.pathname + target.search + target.hash;
+            link.textContent = "Open the relevant KIYARA page";
+            wrapper.appendChild(link);
+            messages.appendChild(wrapper);
+            messages.scrollTop = messages.scrollHeight;
+        } catch (_) { /* Ignore malformed navigation URLs. */ }
+    }
+
+    function setStatus(text) {
+        status.textContent = text || "";
+    }
+
+    function setBusy(value) {
+        busy = value;
+        send.disabled = value;
+        input.disabled = value;
+        send.classList.toggle("is-busy", value);
+    }
+
+    function setAvatarState(state) {
+        const gif = document.getElementById("kai-avatar-gif");
+        const initial = document.getElementById("kai-avatar-initial");
+        if (!gif || !initial) return;
+
+        if (state !== "speaking" && state !== "talking") {
+            gif.hidden = true;
+            initial.hidden = false;
+            return;
+        }
+
+        const source = state === "talking"
+            ? gif.dataset.talkingSrc
+            : gif.dataset.speakingSrc;
+
+        if (!source) return;
+        if (gif.getAttribute('src') !== source) {
+            gif.setAttribute('src', source);
+        }
+        gif.hidden = false;
+        initial.hidden = true;
+    }
+    function speak(text) {
+        if (!voiceEnabled || !("speechSynthesis" in window)) {
+            speechActive = false;
+            setAvatarState("idle");
+            return;
+        }
+
+        window.speechSynthesis.cancel();
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        const locale = language.value;
+
+        utterance.lang = locale;
+        utterance.rate = 0.94;
+        utterance.pitch = 1.08;
+
+        const voices = window.speechSynthesis.getVoices();
+
+        const languagePrefix = locale.split("-")[0];
+
+        const matching = voices.filter(function (voice) {
+            return voice.lang.toLowerCase().startsWith(languagePrefix);
+        });
+
+        const femaleHints = [
+            "female", "woman", "zira", "samantha",
+            "susan", "heera", "lekha", "kalpana"
+        ];
+
+        const preferred = matching.find(function (voice) {
+            const name = voice.name.toLowerCase();
+            return femaleHints.some(function (hint) {
+                return name.includes(hint);
+            });
+        });
+
+        if (preferred || matching.length) {
+            utterance.voice = preferred || matching[0];
+        }
+
+        speechActive = true;
+
+        utterance.onstart = function () {
+            setAvatarState("talking");
+        };
+
+        function finishSpeech() {
+            speechActive = false;
+            setAvatarState("idle");
+        }
+
+        utterance.onend = finishSpeech;
+        utterance.onerror = finishSpeech;
+
+        window.speechSynthesis.speak(utterance);
+    }
+
+    async function loadConversationHistory() {
+        if (historyLoaded || historyLoading) return;
+        historyLoading = true;
+        try {
+            const headers = {};
+            if (csrfMeta && csrfMeta.content) headers["X-CSRFToken"] = csrfMeta.content;
+            const response = await fetch("/api/kiyara/history", {
+                method: "GET", credentials: "same-origin", headers: headers
+            });
+            const data = await response.json();
+            if (response.ok && data.success && Array.isArray(data.messages)) {
+                messages.innerHTML = "";
+                conversationHistory = data.messages.slice(-30);
+                conversationHistory.forEach(function (entry) {
+                    if (!entry || !["user", "assistant"].includes(entry.role)) return;
+                    addMessage(String(entry.content || ""), entry.role === "user" ? "user" : "bot");
+                });
+            }
+            historyLoaded = true;
+        } catch (_) {
+            // The assistant remains usable if history loading is temporarily unavailable.
+            historyLoaded = true;
+        } finally {
+            historyLoading = false;
+        }
+    }
+
+    async function openPanel() {
+        panel.classList.add("open");
+        launcher.hidden = true;
+        try { localStorage.setItem("kiyara-ai-panel-state", "open"); } catch (_) {}
+        launcher.setAttribute("aria-expanded", "true");
+        await loadConversationHistory();
+        input.focus();
+    }
+
+    function closePanel() {
+        panel.classList.remove("open");
+        launcher.hidden = false;
+        try { localStorage.setItem("kiyara-ai-panel-state", "closed"); } catch (_) {}
+        launcher.setAttribute("aria-expanded", "false");
+
+        if (recognition) {
+            recognition.stop();
+        }
+
+        if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+        }
+    }
+
+    launcher.addEventListener("click", function () {
+        if (panel.classList.contains("open")) {
+            closePanel();
+        } else {
+            openPanel();
+        }
+    });
+
+    closeButton.addEventListener("click", closePanel);
+
+    // Close and persist the closed state before logout navigation.
+    document.querySelectorAll('form[action*="/logout"]').forEach(function (logoutForm) {
+        logoutForm.addEventListener("submit", function () {
+            try { localStorage.setItem("kiyara-ai-panel-state", "closed"); } catch (_) {}
+            document.getElementById("kiyara-ai-widget").hidden = true;
+            if (recognition) {
+                try { recognition.stop(); } catch (_) {}
+            }
+            if ("speechSynthesis" in window) {
+                window.speechSynthesis.cancel();
+            }
+        });
+    });
+
+
+    // Keep the assistant open across page navigation and browser refresh.
+    let savedPanelState = null;
+    try { savedPanelState = localStorage.getItem("kiyara-ai-panel-state"); } catch (_) {}
+    if (savedPanelState !== "closed") {
+        openPanel();
+    } else {
+        panel.classList.remove("open");
+        launcher.hidden = false;
+        launcher.setAttribute("aria-expanded", "false");
+    }
+
+    voiceToggle.addEventListener("click", function () {
+        voiceEnabled = !voiceEnabled;
+
+        voiceToggle.textContent = voiceEnabled
+            ? "Voice ON"
+            : "Voice OFF";
+
+        voiceToggle.setAttribute(
+            "aria-pressed",
+            String(voiceEnabled)
+        );
+
+        if (!voiceEnabled && "speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+        }
+    });
+
+    language.addEventListener("change", function () {
+        input.placeholder =
+            language.value === "te-IN" ? "Listening in Telugu..." :
+            language.value === "hi-IN" ? "Listening in Hindi..." :
+            "Type your message...";
+    });
+
+    async function sendMessage(message) {
+        if (busy) return;
+
+        message = message.trim();
+
+        if (!message) return;
+
+        if (message.length > 1200) {
+            addMessage("Please keep your message within 1200 characters.", "error");
+            return;
+        }
+
+        addMessage(message, "user");
+        input.value = "";
+        setBusy(true);
+        setAvatarState("speaking");
+        setStatus("Kiyara is thinking...");
+
+        try {
+            const headers = {
+                "Content-Type": "application/json"
+            };
+
+            if (csrfMeta && csrfMeta.content) {
+                headers["X-CSRFToken"] = csrfMeta.content;
+            }
+
+            const response = await fetch("/api/kiyara/chat", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: headers,
+                body: JSON.stringify({
+                    message: message,
+                    language: language.value,
+                    page: window.location.pathname,
+                    context_products: lastProducts.map(function (product) { return Number(product.id); })
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(
+                    data.message || "Unable to get a response."
+                );
+            }
+
+            addMessage(data.reply, "bot");
+            conversationHistory.push({ role: "user", content: message });
+            conversationHistory.push({ role: "assistant", content: String(data.reply || "") });
+            conversationHistory = conversationHistory.slice(-30);
+            renderProductCards(data.products);
+            renderCartItems(data.cart);
+            renderPageLink(data.page_url);
+
+            if (data.navigate === true && data.page_url) {
+                try {
+                    const target = new URL(data.page_url, window.location.origin);
+                    if (target.origin === window.location.origin) {
+                        window.location.assign(
+                            target.pathname + target.search + target.hash
+                        );
+                        return;
+                    }
+                } catch (_) {
+                    // Ignore invalid navigation URLs.
+                }
+            }
+
+            speak(data.reply);
+            setStatus("");
+
+        } catch (error) {
+            addMessage(
+                error.message || "KIYARA AI is temporarily unavailable.",
+                "error"
+            );
+            setStatus("Please try again.");
+        } finally {
+            setBusy(false);
+            if (!speechActive) setAvatarState('idle');
+            input.focus();
+        }
+    }
+
+    form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        sendMessage(input.value);
+    });
+
+    input.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            form.requestSubmit();
+        }
+    });
+
+    const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        recognition.onstart = function () {
+            mic.classList.add("is-listening");
+            mic.setAttribute("aria-label", "Listening");
+            setAvatarState("speaking");
+            setStatus("Listening...");
+        };
+
+        recognition.onresult = function (event) {
+            const transcript = event.results[0][0].transcript;
+
+            input.value = transcript;
+            setStatus("Voice captured. Sending...");
+
+            sendMessage(transcript);
+        };
+
+        recognition.onerror = function (event) {
+            setStatus("Microphone: " + event.error);
+            mic.classList.remove("is-listening");
+            mic.setAttribute("aria-label", "Start voice input");
+            if (!busy && !speechActive) setAvatarState("idle");
+        };
+
+        recognition.onend = function () {
+            mic.classList.remove("is-listening");
+            mic.setAttribute("aria-label", "Start voice input");
+            if (!busy && !speechActive) setAvatarState("idle");
+        };
+
+    } else {
+        mic.disabled = true;
+        mic.title = "Voice recognition is not supported by this browser.";
+    }
+
+    mic.addEventListener("click", function () {
+        if (!recognition || busy) return;
+
+        recognition.lang = language.value;
+
+        try {
+            recognition.start();
+        } catch (error) {
+            setStatus("Microphone is already active.");
+        }
+    });
+
+})();
+</script>
+
+{% endif %}
+
+
+{% if request.endpoint == 'index' %}
+<div id="kiyara-first-visit-intro" aria-hidden="true">
+  <div class="kiyara-intro-content">
+    <div class="kiyara-intro-logo-wrap">
+      <img class="kiyara-intro-logo"
+           src="{{ url_for('static', filename='images/kiyara dairy.png') }}"
+           alt="KIYARA Dairy">
+    </div>
+    <div class="kiyara-intro-caption">KIYARA Dairy</div>
+    <div class="kiyara-intro-line"></div>
+  </div>
+</div>
+<script>
+  (function () {
+    if (document.documentElement.getAttribute("data-kiyara-intro") !== "show") return;
+    window.setTimeout(function () {
+      document.documentElement.classList.add("kiyara-intro-leaving");
+      window.setTimeout(function () {
+        var intro = document.getElementById("kiyara-first-visit-intro");
+        if (intro) intro.remove();
+        document.documentElement.removeAttribute("data-kiyara-intro");
+        document.documentElement.classList.remove("kiyara-intro-leaving");
+      }, 600);
+    }, 4450);
+  })();
+</script>
+{% endif %}
+
+
+{% if current_user and current_user.get('role') == 'customer'
+      and session.get('website_review_prompt')
+      and not session.get('website_review_prompt_dismissed') %}
+<!-- KIYARA WEBSITE REVIEW INVITATION -->
+<style>
+  .kwr-invite-backdrop{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:18px;background:rgba(4,14,29,.68);backdrop-filter:blur(5px)}
+  .kwr-invite-card{width:min(440px,100%);padding:30px 25px;text-align:center;border:1px solid #d8bd78;border-radius:22px;background:#fff;color:#173052;box-shadow:0 24px 80px rgba(0,0,0,.3)}
+  .kwr-invite-icon{font-size:38px;margin-bottom:10px}
+  .kwr-invite-card h2{margin:0 0 10px;font-size:25px;color:#174b35}
+  .kwr-invite-card p{margin:0 0 20px;color:#52647a;line-height:1.7;font-size:14px}
+  .kwr-invite-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+  .kwr-invite-actions a,.kwr-invite-actions button{min-height:43px;padding:11px 19px;border-radius:30px;font-weight:800;font-size:13px;cursor:pointer;text-decoration:none}
+  .kwr-invite-primary{background:linear-gradient(135deg,#17623f,#0d442d);color:#fff!important;border:0}
+  .kwr-invite-later{background:#f1f4f7;color:#40516a;border:1px solid #d8e0e9}
+  @media(prefers-color-scheme:dark){html:not([data-theme="light"]) .kwr-invite-card{background:#17263c;color:#edf4ff}html:not([data-theme="light"]) .kwr-invite-card h2{color:#bde5c9}html:not([data-theme="light"]) .kwr-invite-card p{color:#c2cee0}html:not([data-theme="light"]) .kwr-invite-later{background:#263952;color:#edf4ff;border-color:#405572}}
+</style>
+<div class="kwr-invite-backdrop" role="presentation">
+  <section class="kwr-invite-card" role="dialog" aria-modal="true"
+           aria-labelledby="kwr-invite-title">
+    <div class="kwr-invite-icon" aria-hidden="true">&#9733;</div>
+    <h2 id="kwr-invite-title">How was your KIYARA experience?</h2>
+    <p>Your feedback matters to us. Share your experience and help us make KIYARA Dairy even better for every family.</p>
+    <div class="kwr-invite-actions">
+      <a class="kwr-invite-primary" href="{{ url_for('my_website_review') }}">Share My Review</a>
+      <form method="POST" action="{{ url_for('dismiss_website_review_prompt') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="kwr-invite-later" type="submit">Maybe Later</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endif %}
+
+
+</body>
+</html>

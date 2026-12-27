@@ -1,0 +1,85 @@
+
+{% extends "base.html" %}
+
+{% block title %}Edit Coupon | KIYARA Dairy{% endblock %}
+
+{% block content %}
+<div style="max-width:700px;margin:35px auto;padding:20px;">
+
+    <h1>Edit Coupon</h1>
+
+    <form method="post"
+          style="display:grid;gap:15px;padding:22px;border:1px solid #dbeafe;border-radius:16px;">
+
+        {% if csrf_token is defined %}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% endif %}
+
+        <label>Coupon code
+            <input name="code" value="{{ coupon.code }}" required maxlength="40"
+                   pattern="[A-Za-z0-9_-]{3,40}">
+        </label>
+
+        <label>Campaign type
+            <select name="campaign_type">
+                <option value="general" {% if coupon.campaign_type == 'general' %}selected{% endif %}>General</option>
+                <option value="first_purchase" {% if coupon.campaign_type == 'first_purchase' %}selected{% endif %}>First purchase</option>
+                <option value="cart_slab" {% if coupon.campaign_type == 'cart_slab' %}selected{% endif %}>Cart slab</option>
+                <option value="wednesday" {% if coupon.campaign_type == 'wednesday' %}selected{% endif %}>Every Wednesday</option>
+            </select>
+        </label>
+
+        <label>Automatic application
+            <select name="auto_apply">
+                <option value="1" {% if coupon.auto_apply %}selected{% endif %}>Yes</option>
+                <option value="0" {% if not coupon.auto_apply %}selected{% endif %}>No</option>
+            </select>
+        </label>
+
+        <label>Discount type
+            <select name="discount_type">
+                <option value="percentage" {% if coupon.discount_type == 'percentage' %}selected{% endif %}>Percentage</option>
+                <option value="fixed" {% if coupon.discount_type == 'fixed' %}selected{% endif %}>Fixed rupees</option>
+            </select>
+        </label>
+
+        <label>Discount value
+            <input type="number" name="discount_value" min="0.01" step="0.01"
+                   value="{{ coupon.discount_value }}" required>
+        </label>
+
+        <label>Minimum cart amount
+            <input type="number" name="min_order_amount" min="0" step="0.01"
+                   value="{{ coupon.min_order_amount }}" required>
+        </label>
+
+        <label>Maximum discount (optional)
+            <input type="number" name="max_discount" min="0.01" step="0.01"
+                   value="{{ coupon.max_discount if coupon.max_discount is not none else '' }}">
+        </label>
+
+        <label>Usage limit (optional)
+            <input type="number" name="usage_limit" min="{{ coupon.used_count }}"
+                   value="{{ coupon.usage_limit if coupon.usage_limit is not none else '' }}">
+        </label>
+
+        <label>Starts at
+            <input type="datetime-local" name="starts_at"
+                   value="{{ coupon.starts_at.strftime('%Y-%m-%dT%H:%M') if coupon.starts_at else '' }}">
+        </label>
+
+        <label>Expires at
+            <input type="datetime-local" name="ends_at"
+                   value="{{ coupon.ends_at.strftime('%Y-%m-%dT%H:%M') if coupon.ends_at else '' }}">
+        </label>
+
+        <button type="submit"
+                style="padding:13px;border:0;border-radius:8px;background:#2563eb;color:white;font-weight:bold;">
+            Save Coupon Changes
+        </button>
+
+        <a href="{{ url_for('admin_coupons') }}">Cancel and go back</a>
+
+    </form>
+</div>
+{% endblock %}

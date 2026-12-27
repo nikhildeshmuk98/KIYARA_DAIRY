@@ -1,0 +1,94 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Addresses | KIYARA Dairy{% endblock %}
+
+{% block content %}
+<div style="max-width:900px;margin:35px auto;padding:0 16px">
+
+  <h1>My Delivery Addresses</h1>
+  <p>Manage your saved delivery addresses for orders and subscriptions.</p>
+
+  <form method="POST"
+        action="{{ url_for('my_addresses') }}"
+        style="background:white;border:1px solid #dbeafe;border-radius:16px;padding:22px;display:grid;gap:14px">
+
+    {% if csrf_token is defined %}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% endif %}
+
+    <h3>Add New Address</h3>
+
+    <label>Recipient Name
+      <input type="text" name="recipient_name" maxlength="120" required>
+    </label>
+
+    <label>Phone Number
+      <input type="tel" name="phone" maxlength="15" required>
+    </label>
+
+    <label>Address Line 1
+      <input type="text" name="address_line1" maxlength="255" required>
+    </label>
+
+    <label>Address Line 2
+      <input type="text" name="address_line2" maxlength="255">
+    </label>
+
+    <label>Landmark
+      <input type="text" name="landmark" maxlength="150">
+    </label>
+
+    <label>City
+      <input type="text" name="city" maxlength="100" required>
+    </label>
+
+    <label>District
+      <input type="text" name="district" maxlength="100">
+    </label>
+
+    <label>State
+      <input type="text" name="state" maxlength="100" required>
+    </label>
+
+    <label>Postal Code
+      <input type="text" name="postal_code" maxlength="10" required>
+    </label>
+
+    <input type="hidden" name="country" value="India">
+
+    <label>
+      <input type="checkbox" name="is_default" value="1">
+      Set as my default address
+    </label>
+
+    <button type="submit">Save Address</button>
+  </form>
+
+  <h2 style="margin-top:30px">Saved Addresses</h2>
+
+  {% for a in addresses %}
+    <article style="border:1px solid #dbeafe;border-radius:12px;padding:16px;margin:12px 0">
+      <strong>{{ a.recipient_name }}</strong>
+
+      {% if a.is_default %}
+        <span style="color:green"> · Default Address</span>
+      {% endif %}
+
+      <p>{{ a.phone }}</p>
+      <p>
+        {{ a.address_line1 }}
+        {% if a.address_line2 %}, {{ a.address_line2 }}{% endif %}
+        {% if a.landmark %}, {{ a.landmark }}{% endif %}
+      </p>
+      <p>{{ a.city }}, {{ a.district or '' }}, {{ a.state }} - {{ a.postal_code }}</p>
+      <p>{{ a.country }}</p>
+    </article>
+  {% else %}
+    <p>No saved addresses yet. Add your first delivery address above.</p>
+  {% endfor %}
+
+  <a href="{{ url_for('subscriptions') }}">Back to Subscriptions</a>
+
+</div>
+{% endblock %}

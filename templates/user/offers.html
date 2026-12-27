@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}Offers & Coupons | KIYARA Dairy{% endblock %}
+{% block content %}
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&display=swap');
+.kx{--bg:#f5f8ff;--card:#fff;--text:#0b2562;--muted:#46597f;--line:#d9e3f5;--blue:#0b2f7a;--cool:linear-gradient(120deg,#cfeaff,#f4faff 55%,#d8efff);--warm:linear-gradient(120deg,#fff3df,#fffaf0 55%,#f8dfbb);--hero:linear-gradient(180deg,#8fd0fb,#eef8ff 70%,#f5f8ff);--fade:#eaf6ff;--shadow:0 12px 30px rgba(16,55,130,.14);
+  background:var(--bg);color:var(--text);font-family:Poppins,system-ui,sans-serif;padding-bottom:60px}
+html[data-theme="dark"] .kx,body[data-theme="dark"] .kx,html.dark .kx,body.dark .kx,.dark-mode .kx{--bg:#08111f;--card:#12203a;--text:#f2f6ff;--muted:#b5c4e0;--line:#2b4169;--blue:#2f6fe0;--cool:linear-gradient(120deg,#132c52,#14213b 55%,#163763);--warm:linear-gradient(120deg,#3a2a17,#271f18 55%,#4a3216);--hero:linear-gradient(180deg,#0d2a52,#0b1a33 70%,#08111f);--fade:#0c2242;--shadow:0 14px 34px rgba(0,0,0,.45)}
+@media(prefers-color-scheme:dark){html:not([data-theme="light"]) body:not(.light):not(.light-mode) .kx{--bg:#08111f;--card:#12203a;--text:#f2f6ff;--muted:#b5c4e0;--line:#2b4169;--blue:#2f6fe0;--cool:linear-gradient(120deg,#132c52,#14213b 55%,#163763);--warm:linear-gradient(120deg,#3a2a17,#271f18 55%,#4a3216);--hero:linear-gradient(180deg,#0d2a52,#0b1a33 70%,#08111f);--fade:#0c2242;--shadow:0 14px 34px rgba(0,0,0,.45)}}
+.kx *{box-sizing:border-box}
+.kx [hidden]{display:none!important}
+.kx :is(h1,h2,h3){font-family:Poppins,system-ui,sans-serif;color:var(--text)}
+.kx a{text-decoration:none}
+.kx-wrap{width:min(1180px,100% - 28px);margin:auto}
+
+/* Hero */
+.kx-hero{position:relative;overflow:hidden;background:var(--hero)}
+.kx-hero .kx-wrap{display:grid;grid-template-columns:1fr 1.05fr;align-items:center;min-height:360px}
+.kx-hero h1{margin:0 0 10px;font-size:clamp(34px,5vw,60px);font-weight:800;line-height:1.1}
+.kx-hero p{margin:0;color:var(--muted);font-weight:500}
+.kx-line{display:flex;align-items:center;gap:12px;margin-top:20px;color:var(--blue)}
+.kx-line::before,.kx-line::after{content:"";width:90px;height:3px;border-radius:9px;background:var(--blue)}
+.kx-art{align-self:stretch;min-height:300px}
+.kx-art img{width:100%;height:100%;object-fit:cover;object-position:center;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%);mask-image:linear-gradient(90deg,transparent,#000 22%)}
+
+/* Tabs */
+.kx-tabs{display:flex;gap:14px;overflow-x:auto;padding:20px 2px;scrollbar-width:none}
+.kx-tabs::-webkit-scrollbar{display:none}
+.kx-tab{flex:1 0 auto;min-height:52px;padding:0 20px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--text);font:600 14px Poppins,sans-serif;box-shadow:var(--shadow);cursor:pointer;transition:.25s}
+.kx-tab:hover{transform:translateY(-2px)}
+.kx-tab.on{background:var(--blue);border-color:var(--blue);color:#fff}
+
+.kx-head{text-align:center;margin:18px 0 22px}
+.kx-head h2{display:flex;justify-content:center;align-items:center;gap:14px;margin:0;font-size:clamp(23px,3.4vw,34px);font-weight:700}
+.kx-head h2::before,.kx-head h2::after{content:"";width:min(150px,12vw);height:2px;background:var(--blue)}
+.kx-head p{margin:4px 0 0;color:var(--muted);font-size:14px}
+
+/* Offer cards */
+.kx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+.kx-card{overflow:hidden;border:3px solid var(--card);border-radius:22px;background:var(--cool);box-shadow:var(--shadow);transition:transform .25s,box-shadow .25s}
+.kx-card.warm{background:var(--warm)}
+.kx-card:hover{transform:translateY(-6px);box-shadow:0 22px 40px rgba(16,55,130,.24)}
+.kx-banner{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:290px;padding:16px}
+.kx-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;min-width:0}
+.kx-pill{margin-bottom:auto;padding:7px 14px;border-radius:99px;background:var(--blue);color:#fff;font-size:12px;font-weight:600}
+.kx-copy h3{margin:0;font-size:clamp(20px,2.4vw,29px);font-weight:800;line-height:1.18;overflow-wrap:anywhere}
+.kx-copy p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0;color:var(--muted);font-size:13px;font-weight:500}
+.kx-ribbon{margin-bottom:auto;padding:9px 28px;background:linear-gradient(180deg,#154299,#08235f);color:#ffe36e;font-size:clamp(18px,2.2vw,27px);font-weight:800;clip-path:polygon(0 0,100% 0,92% 50%,100% 100%,0 100%,8% 50%)}
+.kx-card.warm .kx-ribbon{background:linear-gradient(180deg,#e12b2b,#a60f18);color:#fff}
+.kx-pic{position:relative;display:grid;place-items:center;min-height:230px;font-size:80px}
+.kx-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:14px;filter:drop-shadow(0 12px 12px rgba(0,0,0,.2));transition:transform .4s}
+.kx-card:hover .kx-pic img{transform:scale(1.05)}
+
+.kx-foot{padding:14px 16px 16px;background:var(--card)}
+.kx-items{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:0;list-style:none}
+.kx-items li{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border:1px solid var(--line);border-radius:12px;font-size:12px;font-weight:600}
+.kx-items img{width:40px;height:40px;object-fit:contain;border-radius:8px;background:#fff}
+.kx-items small{display:block;color:var(--muted);font-weight:500}
+.kx-prices{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:10px}
+.kx-prices s{color:var(--muted)}
+.kx-prices b{font-size:26px}
+.kx-note{margin:0;color:var(--muted);font-size:12px}
+.kx .kx-btn{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:0 24px;border:0;border-radius:99px;background:linear-gradient(180deg,#ffe58a,#f0b72f);color:#0b2562;font:700 14px Poppins,sans-serif;cursor:pointer;box-shadow:0 4px 0 #b47f0c}
+.kx .kx-btn:disabled{opacity:.6;cursor:wait}
+.kx-foot .kx-btn{width:100%}
+
+/* Coupons */
+.kx-coupons{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:18px;margin-bottom:28px}
+.kx-coupon{padding:20px;border:2px dashed var(--blue);border-radius:18px;background:var(--card);text-align:center;box-shadow:var(--shadow)}
+.kx-coupon strong{display:block;font-size:24px;letter-spacing:2px;overflow-wrap:anywhere}
+.kx-coupon b{font-size:20px;color:#d3232e}
+.kx-coupon p{color:var(--muted);font-size:13px}
+.kx-none{grid-column:1/-1;text-align:center;color:var(--muted)}
+
+/* Popup */
+.kx-veil{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:18px;background:rgba(3,8,20,.68);opacity:0;visibility:hidden;transition:.3s}
+.kx-veil.open{opacity:1;visibility:visible}
+.kx-pop{display:grid;gap:12px;width:min(380px,100%);max-height:100%;overflow:auto;padding:24px;border-radius:24px;background:var(--card);text-align:center}
+.kx-pop img{width:100%;height:180px;object-fit:contain}
+.kx-close{min-height:44px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--text);font-weight:700;cursor:pointer}
+
+@media(max-width:900px){.kx-grid{grid-template-columns:1fr}}
+@media(max-width:700px){
+  .kx-hero .kx-wrap{grid-template-columns:1fr;text-align:center;width:100%}
+  .kx-hero .kx-text{padding:28px 16px 12px}
+  .kx-line{justify-content:center}
+  .kx-art{min-height:0}
+  .kx-art img{height:auto;-webkit-mask-image:linear-gradient(transparent,#000 18%);mask-image:linear-gradient(transparent,#000 18%)}
+}
+@media(max-width:480px){
+  .kx-banner{grid-template-columns:1.1fr .9fr;min-height:250px;padding:12px}
+  .kx-copy h3{font-size:18px}
+  .kx-ribbon{padding:7px 18px;font-size:16px}
+  .kx-pic{min-height:180px}
+}
+@media(prefers-reduced-motion:reduce){.kx *{transition:none!important}}
+</style>
+
+<div class="kx">
+  <header class="kx-hero">
+    <div class="kx-wrap">
+      <div class="kx-text">
+        <h1>Offers &amp; Coupons</h1>
+        <p>Discover exciting combo savings and special offers from KIYARA Dairy</p>
+        <div class="kx-line">&#128167;</div>
+      </div>
+      <div class="kx-art"><img src="{{ url_for('static', filename='images/offers_hero.jpg') }}" alt="KIYARA fresh milk and curd"></div>
+    </div>
+  </header>
+
+  <div class="kx-wrap">
+    <nav class="kx-tabs" aria-label="Offer types">
+      {% for key, icon, name in [('all','🎁','Special Offers'),('combo','🛍️','Combo Offers'),('coupons','🎟️','Coupons'),('festive','🪔','Festive Offers'),('seasonal','🌿','Seasonal Offers')] %}
+      <button class="kx-tab{% if loop.first %} on{% endif %}" type="button" data-tab="{{ key }}">{{ icon }} {{ name }}</button>
+      {% endfor %}
+    </nav>
+
+    <section class="kx-offers">
+      <div class="kx-head"><h2>🎁 <span class="kx-title">Special Offers</span></h2><p>Grab the best deals and save more with KIYARA Dairy!</p></div>
+      <div class="kx-grid">
+        {% for offer in offers %}
+        {% set items = offer['items'] %}
+        {% set words = (offer.title ~ ' ' ~ (offer.description or ''))|lower %}
+        {% set festive = 'diwali' in words or 'festiv' in words or 'new year' in words or 'sankranti' in words or 'ugadi' in words or 'dasara' in words or 'christmas' in words %}
+        {% set seasonal = 'season' in words or 'summer' in words or 'winter' in words or 'monsoon' in words %}
+        <article class="kx-card{% if loop.index0 % 2 %} warm{% endif %}" id="offer-{{ offer.id }}" data-tags="all {{ offer.offer_type }}{% if festive %} festive{% endif %}{% if seasonal %} seasonal{% endif %}">
+          <div class="kx-banner">
+            <div class="kx-copy">
+              <span class="kx-pill">{% if festive %}🪔 Festive{% elif offer.offer_type == 'combo' %}🛒 Combo{% else %}⭐ Special{% endif %} Offer</span>
+              <h3>{{ offer.title }}</h3>
+              <p>{{ offer.description or 'Enjoy this special offer from KIYARA Dairy.' }}</p>
+              <span class="kx-ribbon">
+                {%- if offer.offer_type == 'combo' and items|length >= 2 -%}Save ₹{{ '%g'|format(offer.combo_discount|float) }}
+                {%- elif offer.offer_type == 'special' and items|length > 0 -%}{% if offer.discount_type == 'percentage' %}{{ '%g'|format(offer.discount_value|float) }}% OFF{% else %}₹{{ '%g'|format(offer.discount_value|float) }} OFF{% endif %}
+                {%- else -%}Coming Soon{%- endif -%}
+              </span>
+            </div>
+            <div class="kx-pic">{% if offer.image_url %}<img src="{{ offer.image_url }}" alt="{{ offer.title }}" loading="lazy">{% else %}🥛{% endif %}</div>
+          </div>
+          <div class="kx-foot">
+            {% if (offer.offer_type == 'combo' and items|length >= 2) or (offer.offer_type == 'special' and items|length > 0) %}
+            <ul class="kx-items">
+              {% for item in items %}
+              <li>{% if item.image_url %}<img src="{{ item.image_url }}" alt="">{% endif %}<span>{{ item.name }}{% if offer.offer_type == 'combo' %} × {{ item.quantity }}{% endif %}<small>{{ item.unit_label }}</small></span></li>
+              {% endfor %}
+            </ul>
+              {% if offer.offer_type == 'combo' %}
+              <div class="kx-prices"><s>₹{{ '%.2f'|format(offer.combo_subtotal) }}</s><b>₹{{ '%.2f'|format(offer.combo_price) }}</b></div>
+              <form class="kx-add" method="post" action="{{ url_for('add_combo_to_cart', offer_id=offer.id) }}" data-title="{{ offer.title }}" data-image="{{ offer.image_url or '' }}">
+                {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+                <button class="kx-btn" type="submit">🛒 Add Combo to Cart</button>
+              </form>
+              {% else %}
+              <p class="kx-note">{% if offer.discount_type != 'percentage' %}Discount applies per eligible unit. {% endif %}Automatically applied to eligible quantities in your cart. Combo-reserved quantities are excluded.</p>
+              {% endif %}
+            {% else %}
+            <p class="kx-note">This offer is temporarily unavailable.</p>
+            {% endif %}
+          </div>
+        </article>
+        {% endfor %}
+        <p class="kx-none" {% if offers %}hidden{% endif %}>No active offers right now.</p>
+      </div>
+    </section>
+
+    <section class="kx-couponbox">
+      <div class="kx-head"><h2>🎟️ Available Coupons</h2><p>Copy a code and use it at checkout.</p></div>
+      <div class="kx-coupons">
+        {% for coupon in coupons %}
+        <article class="kx-coupon">
+          <strong>{{ coupon.code }}</strong>
+          <b>{% if coupon.discount_type=='percentage' %}{{ coupon.discount_value }}% off{% else %}₹{{ coupon.discount_value }} off{% endif %}</b>
+          <p>Minimum cart ₹{{ coupon.min_order_amount }}{% if coupon.max_discount %}<br>Maximum discount ₹{{ coupon.max_discount }}{% endif %}</p>
+          <button class="kx-btn kx-copycode" type="button" data-code="{{ coupon.code }}">Copy code</button>
+        </article>
+        {% else %}
+        <p class="kx-none">No active coupons right now.</p>
+        {% endfor %}
+      </div>
+    </section>
+    <a class="kx-btn" href="{{ url_for('cart') }}">Go to cart</a>
+  </div>
+
+  <div class="kx-veil">
+    <div class="kx-pop" role="dialog" aria-label="Combo added to cart">
+      <h2>Added to cart ✓</h2>
+      <img alt="">
+      <h3></h3>
+      <a class="kx-btn" href="{{ url_for('cart') }}">View Cart</a>
+      <button class="kx-close" type="button">Continue Shopping</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const page = document.querySelector(".kx");
+  const veil = page.querySelector(".kx-veil"), picture = veil.querySelector("img");
+  const close = () => veil.classList.remove("open");
+  veil.addEventListener("click", e => { if (e.target === veil || e.target.closest(".kx-close")) close(); });
+  document.addEventListener("keydown", e => e.key === "Escape" && close());
+
+  // Tabs
+  const names = {all: "Special Offers", combo: "Combo Offers", festive: "Festive Offers", seasonal: "Seasonal Offers"};
+  const tabs = page.querySelectorAll(".kx-tab");
+  tabs.forEach(tab => tab.addEventListener("click", () => {
+    const key = tab.dataset.tab;
+    tabs.forEach(t => t.classList.toggle("on", t === tab));
+    page.querySelector(".kx-offers").hidden = key === "coupons";
+    page.querySelector(".kx-couponbox").hidden = !(key === "all" || key === "coupons");
+    if (key === "coupons") return;
+    let count = 0;
+    page.querySelectorAll(".kx-card").forEach(card => {
+      card.hidden = !card.dataset.tags.split(" ").includes(key);
+      if (!card.hidden) count++;
+    });
+    page.querySelector(".kx-title").textContent = names[key];
+    page.querySelector(".kx-grid .kx-none").hidden = count > 0;
+  }));
+
+  page.querySelectorAll(".kx-add").forEach(form => form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const button = form.querySelector("button"), label = button.textContent;
+    button.disabled = true;
+    button.textContent = "Adding...";
+    try {
+      const res = await fetch(form.action, {method: "POST", body: new FormData(form), credentials: "same-origin"});
+      if (res.url.includes("/login")) { location.href = res.url; return; }
+      const reply = new DOMParser().parseFromString(await res.text(), "text/html");
+      const error = reply.querySelector(".flash.error, .flash.danger, .flash.warning");
+      if (error || !res.ok) { alert(error ? error.textContent.trim() : "Could not add this combo. Please try again."); return; }
+      picture.hidden = !form.dataset.image;
+      if (form.dataset.image) picture.src = form.dataset.image;
+      veil.querySelector("h3").textContent = form.dataset.title;
+      veil.classList.add("open");
+    } catch {
+      alert("Network problem. Please try again.");
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
+    }
+  }));
+
+  page.querySelectorAll(".kx-copycode").forEach(button => button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(button.dataset.code);
+      button.textContent = "Copied ✓";
+    } catch {
+      button.textContent = "Select the code to copy";
+    }
+    setTimeout(() => button.textContent = "Copy code", 2000);
+  }));
+})();
+</script>
+{% endblock %}

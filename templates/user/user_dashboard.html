@@ -1,0 +1,487 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard | KIYARA Dairy{% endblock %}
+
+{% block head %}
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script>
+/* Theme sync with whatever light/dark switch base.html uses */
+(function () {
+  var h = document.documentElement;
+  function flag(el) {
+    if (!el) return null;
+    var a = ['data-theme','data-bs-theme','data-color-scheme','data-mode'];
+    for (var i = 0; i < a.length; i++) {
+      var v = el.getAttribute(a[i]);
+      if (v === 'dark') return true;
+      if (v === 'light') return false;
+    }
+    var c = ' ' + (el.getAttribute('class') || '') + ' ';
+    if (/\s(dark|dark-mode|dark-theme|theme-dark)\s/i.test(c)) return true;
+    if (/\s(light|light-mode|light-theme|theme-light)\s/i.test(c)) return false;
+    return null;
+  }
+  function detect() {
+    var f = flag(h);
+    if (f === null) f = flag(document.body);
+    if (f === null && document.body) {
+      var m = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g);
+      f = !!m && m[3] !== '0' && (+m[0] + +m[1] + +m[2]) < 300;
+    }
+    h.setAttribute('data-kd-theme', f ? 'dark' : 'light');
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    var o = new MutationObserver(detect);
+    [h, document.body].forEach(function (el) { o.observe(el, {attributes: true, attributeFilter: ['class','style','data-theme','data-bs-theme','data-color-scheme','data-mode']}); });
+    detect();
+  });
+})();
+</script>
+<style>
+:root{--bg:#f6f8ff;--card:#fff;--soft:#eef4ff;--text:#0b2562;--muted:#56688c;--line:#e3e0d2;--blue:#0b3a94;--blue2:#2468d8;--gold:#c99a2e;--edge:rgba(201,154,46,.38);--well:radial-gradient(circle,#fff 58%,#f3ead3);--shadow:0 2px 6px rgba(16,55,130,.06),0 18px 40px rgba(16,55,130,.12);--red:#c81e3a;--green:#14804a}
+html[data-kd-theme="dark"]{--bg:#07101f;--card:#111e39;--soft:#1a2b4d;--text:#f4f6ff;--muted:#adbcdc;--line:#2c4270;--blue:#2157b8;--blue2:#6ea6ff;--gold:#eec55c;--edge:rgba(238,197,92,.35);--well:radial-gradient(circle,#fff 58%,#e9dfc6);--shadow:0 18px 42px rgba(0,0,0,.5);--red:#ff8b9b;--green:#5fd996}
+
+.kd{overflow:hidden;color:var(--text);font-family:Poppins,system-ui,sans-serif;padding-bottom:30px;background:linear-gradient(118deg,transparent 22%,rgba(201,154,46,.09) 23%,transparent 25%,transparent 58%,rgba(110,130,170,.08) 59%,transparent 62%),radial-gradient(900px 500px at 90% 4%,rgba(201,154,46,.17),transparent),radial-gradient(800px 600px at 0 45%,rgba(36,104,216,.1),transparent),var(--bg)}
+.kd *,.kd-bottom *,.kd-drawer *{box-sizing:border-box}
+.kd a{color:inherit;text-decoration:none}
+.kd :is(h1,h2,h3){margin:0;color:var(--text);font-family:'Playfair Display',Georgia,serif}
+.kd form{margin:0}
+.kd-main{width:min(1380px,100% - 28px);margin:auto;padding-top:18px}
+
+.kd-hero{position:relative;isolation:isolate;display:flex;align-items:center;min-height:380px;padding:clamp(24px,4.5vw,60px);overflow:hidden;border:2px solid var(--gold);border-radius:32px;background:#0a2a66;box-shadow:var(--shadow)}
+.kd-hero video{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+.kd-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(4,18,55,.94),rgba(5,25,70,.55) 55%,rgba(5,25,70,.08))}
+.kd-hero::after{content:"";position:absolute;inset:10px;border:1px solid rgba(255,226,140,.45);border-radius:22px;pointer-events:none}
+.kd-hero>div{position:relative;z-index:1;color:#e6eeff}
+.kd .kd-hero h1{margin:10px 0;color:#fff;font-size:clamp(32px,5vw,60px);font-weight:800;line-height:1.1;text-shadow:0 6px 24px rgba(0,0,0,.35)}
+.kd-hero p{margin:0;font-weight:500}
+.kd-hero .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+
+.kd .btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 22px;border:0;border-radius:99px;background:linear-gradient(135deg,#2468d8,#0b2f7e);color:#fff;font:600 12.5px Poppins,sans-serif;cursor:pointer;box-shadow:0 7px 16px rgba(11,58,148,.28);transition:transform .2s,filter .2s}
+.kd .btn::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);transition:left .55s}
+.kd .btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.kd .btn:hover::after{left:130%}
+.kd .btn:disabled{opacity:.5;cursor:not-allowed}
+.kd .btn.gold{background:linear-gradient(180deg,#ffeb9c,#d9a62b);color:#0b2562}
+.kd .btn.line{border:1px solid var(--gold);background:transparent;color:var(--text);box-shadow:none}
+.kd .kd-hero .btn.line{color:#fff}
+.kd .btn.danger{border:1px solid var(--red);background:transparent;color:var(--red);box-shadow:none}
+
+.kd-section{margin-top:52px}
+.kd-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:16px}
+.kd .kd-head h2{padding-bottom:10px;font-size:clamp(22px,2.8vw,33px);background:linear-gradient(90deg,var(--gold),transparent) left bottom/100% 3px no-repeat}
+.kd .kd-head a{padding:7px 14px;border:1px solid var(--edge);border-radius:99px;color:var(--blue2);font-size:12px;font-weight:700;white-space:nowrap}
+
+.kdx-wrap{position:relative}
+.kdx-rail{display:flex;gap:18px;overflow-x:auto;padding:10px 4px 26px;scroll-snap-type:x proximity;scroll-behavior:smooth;scrollbar-width:none}
+.kdx-rail::-webkit-scrollbar{display:none}
+.kdx-rail>*{flex:0 0 auto;scroll-snap-align:start}
+.kdx-arrow{position:absolute;top:44%;z-index:4;width:44px;height:44px;border:1px solid var(--gold);border-radius:50%;background:var(--card);color:var(--text);font-size:26px;box-shadow:var(--shadow);cursor:pointer}
+.kdx-arrow.prev{left:-6px}.kdx-arrow.next{right:-6px}
+.kdx-arrow[hidden]{display:none}
+
+.kd-cat{width:136px;text-align:center;font-size:12.5px;font-weight:600}
+.kd-circle{display:grid;place-items:center;width:118px;height:118px;margin:0 auto 11px;padding:12px;overflow:hidden;border:4px solid var(--card);border-radius:50%;background:var(--well);box-shadow:0 0 0 2px var(--gold),var(--shadow);transition:transform .3s}
+.kd-circle img{width:100%;height:100%;object-fit:contain}
+.kd-cat:hover .kd-circle{transform:translateY(-6px) rotateY(14deg) scale(1.04)}
+
+.kd-card,.kd-offer{display:flex;flex-direction:column;border:1px solid var(--edge);border-radius:26px;background:linear-gradient(160deg,var(--card) 65%,var(--soft));box-shadow:var(--shadow);transition:transform .25s,border-color .25s}
+.kd-card{width:236px;padding:11px}
+.kd-card:hover,.kd-offer:hover{border-color:var(--gold)}
+.kd-media{position:relative;aspect-ratio:1;overflow:hidden;border-radius:18px;background:var(--well)}
+.kd-media>a{position:absolute;inset:0;display:grid;place-items:center;font-size:52px}
+.kd-media img{position:absolute;inset:0;width:100%;height:100%;padding:10px;object-fit:contain;transition:transform .35s}
+.kd-card:hover .kd-media img{transform:scale(1.07)}
+.kd-off{position:absolute;left:8px;top:8px;z-index:2;max-width:70%;padding:5px 10px;border-radius:99px;background:linear-gradient(135deg,#e33d43,#9c1028);color:#fff;font-size:11px;font-weight:700;pointer-events:none}
+.kd-heart{position:absolute;right:8px;top:8px;z-index:3;width:34px;height:34px;border:0;border-radius:50%;background:#fff;color:#c81e3a;font-size:19px;box-shadow:0 3px 9px rgba(0,0,0,.18);cursor:pointer}
+.kd-body{display:flex;flex:1;flex-direction:column;gap:8px;padding:12px 3px 2px}
+.kd-tag{color:var(--gold);font-size:11px;font-weight:700}
+.kd .kd-body h3{font-size:16px;line-height:1.35}
+.kd-price{margin-top:auto;font-size:19px;font-weight:800}
+.kd-price small{color:var(--muted);font-size:11px;font-weight:500}
+.kd-body .btn{width:100%}
+
+.kd-orders{display:grid;grid-template-columns:280px minmax(0,1fr);gap:18px;padding:16px;border:1px solid var(--edge);border-radius:28px;background:var(--card);box-shadow:var(--shadow)}
+.kd-orders>video{width:100%;height:100%;max-height:360px;object-fit:cover;border-radius:20px}
+.kd-stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.kd-stats span{padding:8px 16px;border:1px solid var(--edge);border-radius:99px;background:var(--soft);font-size:12px;font-weight:700}
+.kd-order{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));align-items:center;gap:10px;margin-bottom:12px;padding:14px;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:18px;background:linear-gradient(120deg,var(--card),var(--soft));font-size:12px}
+.kd-order small{display:block;color:var(--muted);font-size:10px}
+.kd-order img{width:40px;height:40px;margin-right:6px;object-fit:contain;border-radius:10px;background:#fff;vertical-align:middle}
+.kd-status{color:var(--green);font-weight:700}
+.kd-status.pending,.kd-status.placed{color:var(--gold)}
+.kd-status.cancelled,.kd-status.failed{color:var(--red)}
+.kd-actions{display:flex;flex-wrap:wrap;gap:6px}
+.kd-track{grid-column:1/-1;display:flex;gap:5px}
+.kd-track[hidden]{display:none}
+.kd-track span{flex:1;padding-top:6px;border-top:4px solid var(--line);color:var(--muted);font-size:10px}
+.kd-track span.done{border-color:var(--gold);color:var(--text)}
+.kd-all{display:flex;justify-content:center;margin-top:6px}
+
+.kd-offer{width:min(440px,84vw);padding:12px}
+.kd-banner{display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;border-radius:18px;background:var(--well);font-size:52px}
+.kd-banner img{width:100%;height:100%;object-fit:contain}
+.kd .kd-offer h3{margin:14px 4px;font-size:18px}
+.kd-offer .row{display:flex;gap:8px;margin-top:auto}
+.kd-offer .row>*{flex:1}
+.kd-offer .row .btn{width:100%}
+.kd-empty{padding:18px;border:1px dashed var(--edge);border-radius:16px;color:var(--muted);font-size:13px}
+
+.kd-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-around;gap:18px;margin-top:54px;padding:34px 20px;border:2px solid var(--gold);border-radius:28px;background:linear-gradient(120deg,#061b4d,#1557c0);color:#fff;text-align:center;font-weight:600}
+.kd-footer b{font:italic 800 40px 'Playfair Display',serif;color:#ffe58a}
+
+.kd-overlay{position:fixed;inset:0;z-index:99998;background:rgba(5,12,30,.6);opacity:0;visibility:hidden;transition:.3s}
+.kd-overlay.show{opacity:1;visibility:visible}
+.kd-drawer{position:fixed!important;inset:0 auto 0 0!important;z-index:99999!important;display:flex!important;flex-direction:column!important;width:min(86vw,320px)!important;height:100dvh!important;margin:0!important;padding:18px 14px!important;overflow-y:auto;background:var(--card)!important;color:var(--text)!important;border-radius:0 26px 26px 0!important;box-shadow:20px 0 60px rgba(0,0,0,.3)!important;transform:translateX(-105%)!important;visibility:hidden;transition:transform .35s,visibility .35s;font-family:Poppins,sans-serif!important}
+.kd-drawer.open{transform:none!important;visibility:visible}
+.kd-drawer nav,.kd-drawer ul{display:flex!important;flex-direction:column!important;position:static!important;width:100%;margin:0!important;padding:0!important;list-style:none!important;background:none!important;box-shadow:none!important}
+.kd-drawer a,.kd-drawer .kd-logout{display:flex!important;align-items:center;gap:12px;width:100%!important;margin:0 0 4px!important;padding:11px 14px!important;border:0!important;border-radius:14px!important;background:transparent!important;color:var(--text)!important;font:600 14px Poppins,sans-serif!important;text-decoration:none!important;cursor:pointer}
+.kd-drawer a:hover{background:var(--soft)!important}
+.kd-drawer a.active{background:linear-gradient(135deg,#2468d8,#0b3a94)!important;color:#fff!important}
+.kd-drawer .kd-logout{background:var(--soft)!important;color:var(--red)!important}
+.kd-drawer svg{width:20px!important;height:20px!important;flex:none}
+.kd-hide{display:none!important}
+.kd-user{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;padding:14px;border-radius:18px;background:var(--soft);font-weight:700}
+.kd-user button{border:0;background:none;color:var(--text);font-size:18px;cursor:pointer}
+.kd-fab{position:fixed;top:14px;left:14px;z-index:9991;width:44px;height:44px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font-size:22px}
+
+.kd-bottom{display:none;position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:9990;grid-template-columns:repeat(5,1fr);padding:6px;border:1px solid var(--edge);border-radius:22px;background:var(--card);box-shadow:0 12px 34px rgba(5,20,55,.3)}
+.kd-bottom :is(a,button){display:grid;justify-items:center;gap:2px;padding:6px 0;border:0;border-radius:15px;background:none;color:var(--muted);font:600 10px Poppins,sans-serif;text-decoration:none}
+.kd-bottom span{font-size:19px}
+.kd-bottom .on{background:linear-gradient(135deg,#2468d8,#0b3a94);color:#fff}
+
+.kd-3d{opacity:0;transform:perspective(1100px) translateY(55px) rotateX(14deg);transform-origin:50% 100%;transition:opacity .8s,transform .9s cubic-bezier(.2,.8,.2,1)}
+.kd-3d.in{opacity:1;transform:none}
+
+.kd-location-inline{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:6px 0 0!important;font-size:14px;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+.kd-location-inline small:empty{display:none}
+.kd-location-inline small{flex-basis:100%;font-size:11px;opacity:.85}
+.kd-location-inline button{border:0;background:transparent;color:inherit;text-decoration:underline;font-size:11px;cursor:pointer}
+.kd-location-inline button[hidden]{display:none}
+
+@media(max-width:820px){.kd-bottom{display:grid}.kd{padding-bottom:110px}.kd-orders{grid-template-columns:minmax(0,1fr)}.kd-orders>video{max-height:170px}}
+@media(max-width:600px){
+  .kd-main{width:calc(100% - 20px)}
+  .kd-section{margin-top:36px}
+  .kd-hero{min-height:360px;padding:22px;border-radius:24px;align-items:flex-end}
+  .kd-hero::before{background:linear-gradient(0deg,rgba(4,18,55,.96),rgba(5,25,70,.2))}
+  .kd-hero::after{inset:7px;border-radius:18px}
+  .kdx-rail{gap:11px}
+  .kd-card{width:min(47vw,200px);padding:7px;border-radius:20px}
+  .kd .kd-body h3{font-size:14px}
+  .kd-cat{width:88px;font-size:11px}
+  .kd-circle{width:76px;height:76px;padding:8px}
+  .kdx-arrow{display:none}
+  .kd-offer .row{flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){.kd *,.kd-drawer{transition:none!important}}
+</style>
+{% endblock %}
+
+{% block content %}
+{% macro csrf() %}{% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}{% endmacro %}
+
+{% macro card(p, tag) %}
+{% set in_stock = p.stock_quantity is not defined or p.stock_quantity is none or p.stock_quantity|int > 0 %}
+<article class="kd-card" data-tilt>
+  <div class="kd-media">
+    <a href="{{ url_for('product_detail', slug=p.slug) }}" aria-label="View {{ p.name }}">{% if p.image_url %}<img src="{{ p.image_url }}" alt="{{ p.name }}" loading="lazy">{% else %}🥛{% endif %}</a>
+    {% if p.special_offer_badge %}<span class="kd-off" title="{{ p.special_offer_badge.title }}">{{ p.special_offer_badge.label }}</span>{% endif %}
+    {% if current_user and current_user.get('role') == 'customer' %}
+    {% set saved = p.id in (wishlist_product_ids or []) %}
+    <form method="POST" action="{{ url_for('toggle_wishlist', product_id=p.id) }}">{{ csrf() }}<button class="kd-heart" type="submit" aria-label="{{ 'Remove from wishlist' if saved else 'Add to wishlist' }}">{% if saved %}&#9829;{% else %}&#9825;{% endif %}</button></form>
+    {% endif %}
+  </div>
+  <div class="kd-body">
+    <span class="kd-tag">{{ tag }}</span>
+    <h3>{{ p.name }}</h3>
+    <div class="kd-price">&#8377;{{ "%.2f"|format(p.price) }} <small>/ {{ p.unit_label }}</small></div>
+    <form method="POST" action="{{ url_for('add_to_cart', product_id=p.id) }}">{{ csrf() }}<button type="submit" class="btn" {% if not in_stock %}disabled{% endif %}>{{ '🛒 Add to cart' if in_stock else 'Out of stock' }}</button></form>
+    <a class="btn line" href="{{ url_for('product_detail', slug=p.slug) }}">View product</a>
+  </div>
+</article>
+{% endmacro %}
+
+{% macro head(title, href, link) %}
+<div class="kd-head"><h2>{{ title }}</h2><a href="{{ href }}">{{ link }} →</a></div>
+{% endmacro %}
+
+<div class="kd" id="kiyara-dashboard">
+<main class="kd-main">
+  <section class="kd-hero">
+    <video autoplay muted loop playsinline preload="metadata" aria-hidden="true"><source src="{{ url_for('static', filename='vedios/kiyara intro.mp4') }}" type="video/mp4"></video>
+    <div>
+      <p>Welcome back, {{ current_user.full_name.split(' ')[0] if current_user and current_user.full_name else 'Customer' }}! 👋</p>
+      <p class="kd-location-inline" id="kiyara-location-card" aria-live="polite">
+        <span aria-hidden="true">&#128205;</span>
+        <strong id="kiyara-location-name">Detecting your location...</strong>
+        <small id="kiyara-location-status"></small>
+        <button type="button" id="kiyara-location-retry" hidden>Retry</button>
+      </p>
+      <h1>Pure goodness,<br>every single day.</h1>
+      <p>Fresh • Healthy • Nutritious</p>
+      <div class="row"><a class="btn gold" href="{{ url_for('products') }}">Shop Now →</a><a class="btn line" href="{{ url_for('customer_offers') }}">Explore Offers</a></div>
+    </div>
+  </section>
+
+  <section class="kd-section">
+    {{ head('Shop by category', url_for('products'), 'View all') }}
+    <div class="kdx-wrap">
+      <button type="button" class="kdx-arrow prev" data-dir="-1" aria-label="Move left">&#8249;</button>
+      <div class="kdx-rail">
+        {% for c in categories %}
+        <a class="kd-cat" href="{{ url_for('products', category=c.slug) }}">
+          <span class="kd-circle"><img src="{{ url_for('static', filename='images/' ~ c.name|lower ~ '.png') }}" alt="{{ c.name }}" data-fallback="{{ url_for('static', filename='images/' ~ c.slug ~ '.png') }}" data-db-image="{{ c.image_url or '' }}"></span>{{ c.name }}
+        </a>
+        {% else %}<p class="kd-empty">Categories will appear here soon.</p>{% endfor %}
+      </div>
+      <button type="button" class="kdx-arrow next" data-dir="1" aria-label="Move right">&#8250;</button>
+    </div>
+  </section>
+
+  <section class="kd-section">
+    {{ head('Featured products', url_for('products'), 'Shop all') }}
+    <div class="kdx-wrap">
+      <button type="button" class="kdx-arrow prev" data-dir="-1" aria-label="Move left">&#8249;</button>
+      <div class="kdx-rail">
+        {% for p in featured_products[:2] %}{{ card(p, '⭐ Fresh pick') }}{% endfor %}
+        {% for p in best_sellers[:2] %}{{ card(p, '🔥 Best seller') }}{% endfor %}
+        {% for p in customer_favorites[:2] %}{{ card(p, '💙 Customer favorite') }}{% endfor %}
+        {% if not featured_products and not best_sellers and not customer_favorites %}<p class="kd-empty">Featured products will appear here soon.</p>{% endif %}
+      </div>
+      <button type="button" class="kdx-arrow next" data-dir="1" aria-label="Move right">&#8250;</button>
+    </div>
+  </section>
+
+  <section class="kd-section">
+    {{ head('Your orders', url_for('my_orders'), 'View all orders') }}
+    <div class="kd-orders">
+      <video autoplay muted loop playsinline preload="metadata" aria-label="KIYARA delivery video"><source src="{{ url_for('static', filename='vedios/delivery.mp4') }}" type="video/mp4"></video>
+      <div>
+        <div class="kd-stats"><span>Total orders: {{ order_stats.total_orders|default(0,true) }}</span><span>Delivered: {{ order_stats.delivered_orders|default(0,true) }}</span></div>
+        {% for o in (recent_orders or [])[:3] %}
+        {% set s = (o.status or 'pending')|lower %}
+        {% set step = {'pending':1,'placed':1,'confirmed':2,'processing':2,'packed':2,'shipped':3,'out_for_delivery':3,'delivered':4}.get(s,0) %}
+        <article class="kd-order" id="order-{{ o.id }}">
+          <div><small>Order ID</small><b>{{ o.order_number }}</b></div>
+          <div><small>Date</small>{{ o.placed_at.strftime('%d %b %Y') if o.placed_at else '—' }}</div>
+          <div><small>Products</small>{% if o.image_url %}<img src="{{ o.image_url }}" alt="">{% else %}📦 {% endif %}{{ o.product_name or 'Order items' }}</div>
+          <div><small>Total</small><b>₹{{ "%.2f"|format(o.total_amount or 0) }}</b></div>
+          <div class="kd-status {{ s }}">● {{ s|replace('_',' ')|title }}</div>
+          <div class="kd-actions">
+            <button class="btn" type="button" data-track="track-{{ o.id }}">Track order</button>
+            {% if s in ['pending','placed','confirmed'] %}<a class="btn danger" href="{{ url_for('my_order_detail', order_id=o.id) }}">Request Cancellation</a>{% endif %}
+          </div>
+          <div class="kd-track" id="track-{{ o.id }}" hidden>{% for name in ['Placed','Confirmed','On the way','Delivered'] %}<span class="{{ 'done' if loop.index <= step }}">{{ name }}</span>{% endfor %}</div>
+        </article>
+        {% else %}<p class="kd-empty">No orders yet. Your first order will appear here.</p>{% endfor %}
+        <div class="kd-all"><a class="btn gold" href="{{ url_for('my_orders') }}">View all orders →</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="kd-section">
+    {{ head('Fresh arrivals', url_for('products'), 'Explore more') }}
+    <div class="kdx-wrap">
+      <button type="button" class="kdx-arrow prev" data-dir="-1" aria-label="Move left">&#8249;</button>
+      <div class="kdx-rail">{% for p in latest_products[:8] %}{{ card(p, '🌿 New arrival') }}{% else %}<p class="kd-empty">New products will appear here soon.</p>{% endfor %}</div>
+      <button type="button" class="kdx-arrow next" data-dir="1" aria-label="Move right">&#8250;</button>
+    </div>
+  </section>
+
+  <section class="kd-section">
+    {{ head('Combos and special offers', url_for('customer_offers'), 'View all offers') }}
+    <div class="kdx-wrap">
+      <button type="button" class="kdx-arrow prev" data-dir="-1" aria-label="Move left">&#8249;</button>
+      <div class="kdx-rail">
+        {% for f in offers %}
+        <article class="kd-offer" id="offer-{{ f.id }}" data-tilt>
+          <a class="kd-banner" href="{{ url_for('customer_offers') }}#offer-{{ f.id }}">{% if f.image_url %}<img src="{{ f.image_url }}" alt="{{ f.title }}" loading="lazy">{% else %}🎁{% endif %}</a>
+          <h3>{{ f.title }}</h3>
+          <div class="row">
+            <a class="btn line" href="{{ url_for('customer_offers') }}#offer-{{ f.id }}">View offer</a>
+            {% if f.offer_type == 'combo' and f['items'] %}<form method="post" action="{{ url_for('add_combo_to_cart', offer_id=f.id) }}">{{ csrf() }}<button class="btn gold" type="submit">Add combo</button></form>{% endif %}
+          </div>
+        </article>
+        {% else %}<p class="kd-empty">New offers will appear here soon.</p>{% endfor %}
+      </div>
+      <button type="button" class="kdx-arrow next" data-dir="1" aria-label="Move right">&#8250;</button>
+    </div>
+  </section>
+
+  <footer class="kd-footer"><b>Kiyara</b><span>Freshness you can trust,<br>delivered with care.</span><span>🌿 100% Pure &nbsp; ✓ Hygienic &nbsp; ♥ Healthy</span><small style="flex-basis:100%;opacity:.75;font-weight:500">Location data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></small></footer>
+</main>
+</div>
+
+<nav class="kd-bottom" aria-label="Quick navigation">
+  <a href="/user-dashboard" class="on"><span>🏠</span>Home</a>
+  <a href="{{ url_for('products') }}"><span>🛍️</span>Shop</a>
+  <a href="/cart"><span>🛒</span>Cart</a>
+  <a href="{{ url_for('my_orders') }}"><span>📦</span>Orders</a>
+  <button type="button" data-kd-menu><span>☰</span>Menu</button>
+</nav>
+
+<script>
+(() => {
+  const root = document.getElementById('kiyara-dashboard');
+  const USER = {{ (current_user.full_name if current_user and current_user.full_name else 'Customer')|tojson }};
+  const txt = el => (el.textContent || '').replace(/\s+/g, ' ').trim();
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // One-time customer location detection. No continuous tracking or database storage.
+  const locationName = document.getElementById("kiyara-location-name");
+  const locationStatus = document.getElementById("kiyara-location-status");
+  const locationRetry = document.getElementById("kiyara-location-retry");
+
+  const detectCustomerLocation = () => {
+    if (!locationName || !locationStatus) return;
+    locationRetry.hidden = true;
+    locationName.textContent = "Detecting your location...";
+    locationStatus.textContent = "";
+
+    if (!navigator.geolocation) {
+      locationName.textContent = "Location not supported";
+      locationStatus.textContent = "Please use a modern browser with location support.";
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(async position => {
+      try {
+        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        const csrfToken = csrfMeta ? csrfMeta.content : "";
+        if (!csrfToken) throw new Error("Security token unavailable");
+
+        const response = await fetch("/api/customer/location", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {"Content-Type": "application/json", "Accept": "application/json", "X-CSRFToken": csrfToken},
+          body: JSON.stringify({latitude: position.coords.latitude, longitude: position.coords.longitude})
+        });
+        if (!response.ok) throw new Error("Location lookup failed");
+
+        const data = await response.json();
+        if (!data.primary) throw new Error("Address unavailable");
+        locationName.textContent = data.primary;
+
+        locationStatus.textContent = "";
+      } catch (error) {
+        locationName.textContent = "Could not identify your area";
+        locationStatus.textContent = "Check your internet connection and try again.";
+        locationRetry.hidden = false;
+      }
+    }, error => {
+      locationName.textContent = "Location permission needed";
+      if (error.code === 1) locationStatus.textContent = "Allow location access in browser settings, then try again.";
+      else if (error.code === 2) locationStatus.textContent = "Your device could not determine its location. Please try again.";
+      else locationStatus.textContent = "Location request timed out. Please try again.";
+      locationRetry.hidden = false;
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  };
+
+  if (locationRetry) locationRetry.addEventListener("click", detectCustomerLocation);
+  detectCustomerLocation();
+
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-track]');
+    if (!b) return;
+    const t = document.getElementById(b.dataset.track);
+    t.hidden = !t.hidden;
+    b.textContent = t.hidden ? 'Track order' : 'Hide tracking';
+  });
+
+  root.querySelectorAll('img[data-fallback]').forEach(img => {
+    let db = img.dataset.dbImage;
+    if (db && !/^(https?:|\/|data:)/.test(db)) db = '/static/' + db.replace(/^static\//, '');
+    const queue = [img.dataset.fallback, db].filter(Boolean);
+    const next = () => { if (queue.length) img.src = queue.shift(); else img.parentElement.textContent = '🥛'; };
+    img.addEventListener('error', next);
+    if (img.complete && !img.naturalWidth) next();
+  });
+
+  root.querySelectorAll('.kdx-wrap').forEach(wrap => {
+    const rail = wrap.querySelector('.kdx-rail');
+    const [prev, next] = wrap.querySelectorAll('.kdx-arrow');
+    const update = () => {
+      prev.hidden = rail.scrollLeft < 8;
+      next.hidden = rail.scrollLeft + rail.clientWidth > rail.scrollWidth - 8;
+    };
+    [prev, next].forEach(b => b.onclick = () => rail.scrollBy({left: b.dataset.dir * rail.clientWidth * .8}));
+    rail.addEventListener('scroll', update, {passive: true});
+    addEventListener('resize', update);
+    addEventListener('load', update);
+    update();
+  });
+
+  if (!calm && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(list => list.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    }), {threshold: .05});
+    root.querySelectorAll('.kd-section').forEach(el => { el.classList.add('kd-3d'); io.observe(el); });
+  }
+  if (!calm && matchMedia('(hover: hover)').matches) {
+    root.querySelectorAll('[data-tilt]').forEach(c => {
+      c.addEventListener('pointermove', e => {
+        const r = c.getBoundingClientRect();
+        c.style.transform = `perspective(900px) translateY(-6px) rotateX(${(.5 - (e.clientY - r.top) / r.height) * 8}deg) rotateY(${((e.clientX - r.left) / r.width - .5) * 8}deg)`;
+      });
+      c.addEventListener('pointerleave', () => c.style.transform = '');
+    });
+  }
+
+  /* Sidebar drawer: restyles the menu that base.html renders */
+  const links = [...document.querySelectorAll('a,button')].filter(el => !root.contains(el));
+  const orders = links.find(el => /^my orders$/i.test(txt(el)));
+  const logout = links.find(el => /^logout$/i.test(txt(el)));
+  let drawer = orders && orders.parentElement;
+  while (drawer && logout && drawer !== document.body && !drawer.contains(logout)) drawer = drawer.parentElement;
+  if (!drawer || drawer === document.body || drawer.contains(root)) return;
+
+  const overlay = document.body.appendChild(document.createElement('div'));
+  overlay.className = 'kd-overlay';
+  drawer.classList.add('kd-drawer');
+  drawer.removeAttribute('hidden');
+  const setOpen = state => {
+    drawer.classList.toggle('open', state);
+    overlay.classList.toggle('show', state);
+    document.documentElement.style.overflow = state ? 'hidden' : '';
+  };
+
+  drawer.querySelectorAll('*').forEach(el => {
+    if (!el.children.length && /^kiyara dairy$/i.test(txt(el)) && !el.closest('a,button')) el.classList.add('kd-hide');
+  });
+  const user = document.createElement('div');
+  user.className = 'kd-user';
+  user.innerHTML = '<span></span><button type="button" aria-label="Close menu">✕</button>';
+  user.querySelector('span').textContent = '👤 ' + USER;
+  user.querySelector('button').onclick = () => setOpen(false);
+  drawer.prepend(user);
+  drawer.querySelectorAll('a[href]').forEach(a => { if (a.pathname === location.pathname) a.classList.add('active'); });
+  if (logout) logout.classList.add('kd-logout');
+
+  overlay.onclick = () => setOpen(false);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+  drawer.addEventListener('click', e => { if (e.target.closest('a[href]')) setOpen(false); });
+  document.querySelector('[data-kd-menu]').onclick = () => setOpen(true);
+
+  const burger = [...document.querySelectorAll('button,[role="button"]')].find(b => {
+    const meta = [b.id, b.getAttribute('class'), b.getAttribute('aria-label')].join(' ');
+    return !drawer.contains(b) && !root.contains(b) && !b.hasAttribute('data-kd-menu') && /menu|sidebar|burger|drawer/i.test(meta) && !/dark|theme|cart|notif/i.test(meta);
+  });
+  if (burger) {
+    document.addEventListener('click', e => {
+      if (!burger.contains(e.target)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setOpen(!drawer.classList.contains('open'));
+    }, true);
+  } else {
+    const fab = document.body.appendChild(document.createElement('button'));
+    fab.type = 'button';
+    fab.className = 'kd-fab';
+    fab.textContent = '☰';
+    fab.setAttribute('aria-label', 'Open menu');
+    fab.onclick = () => setOpen(true);
+  }
+})();
+</script>
+{% endblock %}

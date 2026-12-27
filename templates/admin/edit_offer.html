@@ -1,0 +1,360 @@
+
+{% extends "base.html" %}
+{% block title %}Edit Offer | KIYARA Dairy{% endblock %}
+
+{% block content %}
+<style>
+.kd-edit-offer {
+    max-width: 1050px;
+    margin: 32px auto;
+    padding: 0 18px 40px;
+    color: #172554;
+}
+.kd-edit-card {
+    background: #fff;
+    border: 1px solid #dbeafe;
+    border-radius: 18px;
+    padding: 24px;
+    margin-top: 20px;
+    box-shadow: 0 8px 28px rgba(15,23,42,.05);
+}
+.kd-edit-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+.kd-edit-card label {
+    display: grid;
+    gap: 7px;
+    font-size: 14px;
+    font-weight: 650;
+}
+.kd-edit-card input,
+.kd-edit-card select,
+.kd-edit-card textarea {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #fff;
+    color: #172554;
+    font: inherit;
+}
+.kd-edit-card textarea {
+    resize: vertical;
+}
+.kd-muted {
+    color: #64748b;
+}
+.kd-product-picker {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+}
+.kd-product-choice {
+    display: flex !important;
+    align-items: center;
+    gap: 10px !important;
+    padding: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+.kd-product-choice img,
+.kd-product-placeholder {
+    width: 54px;
+    height: 54px;
+    flex-shrink: 0;
+    object-fit: cover;
+    border-radius: 9px;
+    background: #f1f5f9;
+}
+.kd-product-placeholder {
+    display: grid;
+    place-items: center;
+}
+.kd-product-info {
+    flex: 1;
+    min-width: 0;
+}
+.kd-product-info small {
+    color: #64748b;
+    font-weight: 400;
+}
+.kd-product-choice input[type="checkbox"] {
+    width: auto;
+}
+.kd-product-choice input[type="number"] {
+    width: 72px;
+    padding: 7px;
+}
+.kd-edit-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+}
+.kd-save-btn,
+.kd-cancel-btn {
+    display: inline-block;
+    padding: 12px 20px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 750;
+    cursor: pointer;
+}
+.kd-save-btn {
+    border: 0;
+    background: #1d4ed8;
+    color: #fff;
+}
+.kd-cancel-btn {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #172554;
+}
+@media(max-width:650px) {
+    .kd-edit-grid {
+        grid-template-columns: 1fr;
+    }
+    .kd-edit-card {
+        padding: 17px;
+    }
+}
+</style>
+
+<div class="kd-edit-offer">
+    <h1>Edit Offer</h1>
+    <p class="kd-muted">
+        Update offer details, validity and combo products.
+    </p>
+
+    <form enctype="multipart/form-data" method="post"
+          action="{{ url_for('admin_edit_offer', offer_id=offer.id) }}"
+          class="kd-edit-card">
+
+        {% if csrf_token is defined %}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% endif %}
+
+        <h2>Offer details</h2>
+
+        <div class="kd-edit-grid">
+            <label>
+                Offer title
+                <input
+                    type="text"
+                    name="title"
+                    maxlength="180"
+                    value="{{ offer.title }}"
+                    required
+                >
+            </label>
+
+            <label>
+                Offer type
+                <select name="offer_type" id="editOfferType" required>
+                    <option value="combo"
+                        {% if offer.offer_type == 'combo' %}selected{% endif %}>
+                        Combo offer
+                    </option>
+                    <option value="special"
+                        {% if offer.offer_type == 'special' %}selected{% endif %}>
+                        Special offer
+                    </option>
+                </select>
+            </label>
+
+            <label>
+                Discount type
+                <select name="discount_type" required>
+                    <option value="percentage"
+                        {% if offer.discount_type == 'percentage' %}selected{% endif %}>
+                        Percentage (%)
+                    </option>
+                    <option value="fixed"
+                        {% if offer.discount_type == 'fixed' %}selected{% endif %}>
+                        Fixed amount (₹)
+                    </option>
+                </select>
+            </label>
+
+            <label>
+                Discount value
+                <input
+                    type="number"
+                    name="discount_value"
+                    min="0.01"
+                    step="0.01"
+                    value="{{ offer.discount_value }}"
+                    required
+                >
+            </label>
+
+            <label>
+                Choose a new offer image (optional)
+                <input type="file" id="editOfferImageFile" name="image_file"
+                       accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                <small class="kd-muted">JPG, JPEG, PNG or WEBP. Maximum 5 MB. Leave empty to keep the current image.</small>
+                <img id="editOfferImagePreview"
+                     {% if offer.image_url %}src="{{ offer.image_url }}"{% endif %}
+                     alt="Offer image preview"
+                     style="display:{% if offer.image_url %}block{% else %}none{% endif %};max-width:220px;max-height:160px;object-fit:cover;border-radius:12px;margin-top:8px;">
+            </label>
+
+            <label>
+                Starts at (optional)
+                <input
+                    type="datetime-local"
+                    name="starts_at"
+                    value="{{ offer.starts_at.strftime('%Y-%m-%dT%H:%M') if offer.starts_at else '' }}"
+                >
+            </label>
+
+            <label>
+                Ends at (optional)
+                <input
+                    type="datetime-local"
+                    name="ends_at"
+                    value="{{ offer.ends_at.strftime('%Y-%m-%dT%H:%M') if offer.ends_at else '' }}"
+                >
+            </label>
+        </div>
+
+        <label style="margin-top:18px">
+            Description
+            <textarea
+                name="description"
+                rows="4"
+                placeholder="Describe this offer"
+            >{{ offer.description or '' }}</textarea>
+        </label>
+
+        <section id="editComboProducts" style="margin-top:24px">
+            <h3 id="editProductPickerTitle">Combo products and quantities</h3>
+            <p class="kd-muted" id="editProductPickerHelp">
+                Select at least two different active products.
+                Update quantities between 1 and 99.
+            </p>
+
+            <div class="kd-product-picker">
+                {% for product in products %}
+                <label class="kd-product-choice">
+                    <input
+                        type="checkbox"
+                        name="product_ids"
+                        value="{{ product.id }}"
+                        {% if product.id in selected_quantities %}checked{% endif %}
+                    >
+
+                    {% if product.image_url %}
+                    <img
+                        src="{{ product.image_url }}"
+                        alt="{{ product.name }}"
+                        loading="lazy"
+                    >
+                    {% else %}
+                    <span class="kd-product-placeholder">🥛</span>
+                    {% endif %}
+
+                    <span class="kd-product-info">
+                        <strong>{{ product.name }}</strong><br>
+                        <small>
+                            ₹{{ '%.2f'|format(product.price) }}
+                            / {{ product.unit_label }}
+                            · Stock {{ product.stock_quantity }}
+                        </small>
+                    </span>
+
+                    <span class="edit-combo-quantity">
+                        <small>Qty</small>
+                        <input
+                            type="number"
+                            name="quantity_{{ product.id }}"
+                            min="1"
+                            max="99"
+                            value="{{ selected_quantities.get(product.id, 1) }}"
+                        >
+                    </span>
+                </label>
+                {% else %}
+                <p class="kd-muted">No active products available.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <div class="kd-edit-actions">
+            <button type="submit" class="kd-save-btn">
+                Save Changes
+            </button>
+
+            <a href="{{ url_for('admin_offers') }}" class="kd-cancel-btn">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+
+<script>
+(function () {
+    const type = document.getElementById("editOfferType");
+    const products = document.getElementById("editComboProducts");
+    const title = document.getElementById("editProductPickerTitle");
+    const help = document.getElementById("editProductPickerHelp");
+
+    if (!type || !products) return;
+
+    function syncComboProducts() {
+        const isCombo = type.value === "combo";
+        const isSpecial = type.value === "special";
+
+        products.hidden = !isCombo && !isSpecial;
+
+        if (title) {
+            title.textContent = isCombo
+                ? "Combo products and quantities"
+                : "Special-offer products";
+        }
+
+        if (help) {
+            help.textContent = isCombo
+                ? "Select at least two different active products. Update quantities between 1 and 99."
+                : "Select at least one active product. The special discount applies automatically to eligible cart quantities.";
+        }
+
+        products.querySelectorAll(".edit-combo-quantity").forEach(function (field) {
+            field.hidden = !isCombo;
+        });
+    }
+
+    type.addEventListener("change", syncComboProducts);
+    syncComboProducts();
+})();
+</script>
+
+<script>
+(function () {
+    const input = document.getElementById("editOfferImageFile");
+    const preview = document.getElementById("editOfferImagePreview");
+    if (!input || !preview) return;
+
+    input.addEventListener("change", function () {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+            alert("Choose a JPG, PNG or WEBP image.");
+            this.value = "";
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            alert("Image must be 5 MB or smaller.");
+            this.value = "";
+            return;
+        }
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = "block";
+    });
+})();
+</script>
+
+{% endblock %}

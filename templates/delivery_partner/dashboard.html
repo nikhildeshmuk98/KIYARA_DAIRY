@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Delivery Partner Dashboard | KIYARA Dairy{% endblock %}
+{% block content %}
+<style>
+.partner-wrap{max-width:1150px;margin:35px auto;padding:0 18px 50px}
+.partner-heading{margin-bottom:22px}
+.partner-heading h1{margin:0 0 8px;color:var(--ink,#172554)}
+.partner-muted{color:var(--muted,#64748b);line-height:1.6}
+.partner-list{display:grid;gap:20px}
+.partner-card{background:var(--white,#fff);border:1px solid var(--line,#ddd);border-radius:18px;padding:22px;box-shadow:var(--shadow,0 5px 20px #0001)}
+.partner-card h2{margin:0 0 12px;font-size:20px;color:var(--ink,#172554)}
+.partner-status{display:inline-block;padding:6px 11px;border-radius:20px;background:#eff6ff;color:#1e40af;font-size:13px;font-weight:700}
+.partner-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px;margin:18px 0}
+.partner-detail{padding:12px;border-radius:10px;background:var(--surface,#f8fafc);overflow-wrap:anywhere}
+.partner-detail strong{display:block;margin-bottom:5px;font-size:12px;color:var(--muted,#64748b)}
+.partner-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.partner-button{border:0;border-radius:10px;padding:11px 16px;background:#1d4ed8;color:white;font-weight:700;cursor:pointer}
+.partner-button:hover{filter:brightness(.94)}
+.partner-timeline{display:flex;gap:12px;flex-wrap:wrap;margin-top:15px;font-size:13px;color:var(--muted,#64748b)}
+.partner-empty{padding:24px;border:1px dashed var(--line,#cbd5e1);border-radius:14px;text-align:center}
+</style>
+
+<main class="partner-wrap">
+  <header class="partner-heading">
+    <h1>Welcome, {{ current_user.full_name|default('Delivery Partner')|e }}</h1>
+    <p class="partner-muted">
+      Your assigned KIYARA Dairy birthday gift deliveries.
+      Update each delivery as you complete the next step.
+    </p>
+  </header>
+
+  {% if deliveries %}
+    <section class="partner-list">
+      {% for delivery in deliveries %}
+        <article class="partner-card">
+          <h2>
+            Birthday Delivery #{{ delivery.id }}
+          </h2>
+
+          <span class="partner-status">
+            {{ delivery.status|replace('_',' ')|title }}
+          </span>
+
+          <div class="partner-details">
+            <div class="partner-detail">
+              <strong>Gift</strong>
+              {{ delivery.product_name_snapshot|e }}
+              (Qty: {{ delivery.gift_quantity }})
+            </div>
+
+            <div class="partner-detail">
+              <strong>Customer</strong>
+              {{ delivery.customer_name|e }}
+            </div>
+
+            <div class="partner-detail">
+              <strong>Recipient</strong>
+              {{ delivery.recipient_name|e }}
+            </div>
+
+            <div class="partner-detail">
+              <strong>Recipient Phone</strong>
+              <a href="tel:{{ delivery.recipient_phone|e }}">
+                {{ delivery.recipient_phone|e }}
+              </a>
+            </div>
+
+            <div class="partner-detail">
+              <strong>Delivery Address</strong>
+              {{ delivery.delivery_address|e }}
+            </div>
+
+            <div class="partner-detail">
+              <strong>Tracking Reference</strong>
+              {{ delivery.tracking_reference|default('Not generated', true)|e }}
+            </div>
+          </div>
+
+          <div class="partner-timeline">
+            {% if delivery.assigned_at %}
+              <span>Assigned: {{ delivery.assigned_at }}</span>
+            {% endif %}
+            {% if delivery.picked_up_at %}
+              <span>Picked up: {{ delivery.picked_up_at }}</span>
+            {% endif %}
+            {% if delivery.out_for_delivery_at %}
+              <span>Out for delivery: {{ delivery.out_for_delivery_at }}</span>
+            {% endif %}
+            {% if delivery.arrived_at %}
+              <span>Arrived: {{ delivery.arrived_at }}</span>
+            {% endif %}
+          </div>
+
+          <div class="partner-actions">
+            {% if delivery.status == 'assigned' %}
+              <form method="POST" action="{{ url_for('delivery_partner_update_claim') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="claim_id" value="{{ delivery.id }}">
+                <input type="hidden" name="status" value="picked_up">
+                <button class="partner-button" type="submit">Confirm Pickup</button>
+              </form>
+
+            {% elif delivery.status == 'picked_up' %}
+              <form method="POST" action="{{ url_for('delivery_partner_update_claim') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="claim_id" value="{{ delivery.id }}">
+                <input type="hidden" name="status" value="out_for_delivery">
+                <button class="partner-button" type="submit">Start Delivery</button>
+              </form>
+
+            {% elif delivery.status == 'out_for_delivery' %}
+              <form method="POST" action="{{ url_for('delivery_partner_update_claim') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="claim_id" value="{{ delivery.id }}">
+                <input type="hidden" name="status" value="arrived">
+                <button class="partner-button" type="submit">Mark Arrived</button>
+              </form>
+
+            {% elif delivery.status == 'arrived' %}
+              <p class="partner-muted">
+                Ask the customer to be present with the gift.
+                Request an OTP and ask the customer to share it with you
+                only after receiving the gift.
+              </p>
+
+              <form method="POST"
+                    action="{{ url_for('delivery_partner_request_handover_otp') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="claim_id" value="{{ delivery.id }}">
+                <button class="partner-button" type="submit">
+                  Request Handover OTP
+                </button>
+              </form>
+
+              <form method="POST"
+                    action="{{ url_for('delivery_partner_verify_handover_otp') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="claim_id" value="{{ delivery.id }}">
+                <label for="handover-otp-{{ delivery.id }}">
+                  Customer's six-digit OTP
+                </label>
+                <input
+                  id="handover-otp-{{ delivery.id }}"
+                  name="otp"
+                  type="text"
+                  inputmode="numeric"
+                  pattern="[0-9]{6}"
+                  minlength="6"
+                  maxlength="6"
+                  autocomplete="one-time-code"
+                  required
+                >
+                <button class="partner-button" type="submit">
+                  Verify OTP &amp; Complete Delivery
+                </button>
+              </form>
+
+            {% elif delivery.status == 'delivered' %}
+              <p class="partner-muted">This delivery is completed.</p>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+  {% else %}
+    <section class="partner-empty">
+      <h2>No deliveries assigned</h2>
+      <p class="partner-muted">
+        New birthday gift assignments will appear here.
+      </p>
+    </section>
+  {% endif %}
+</main>
+{% endblock %}

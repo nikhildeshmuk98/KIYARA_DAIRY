@@ -1,0 +1,669 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Cart | KIYARA Dairy{% endblock %}
+
+{% block content %}
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Manrope:wght@400;600;800&display=swap');
+
+/* Light mode */
+.kc {
+    --bg:#f3f7ff; --card:#ffffff; --soft:#eaf1ff; --text:#0b1f44; --muted:#4f6185;
+    --line:#d8e3f7; --brand:#1d4ed8; --brand2:#0b2f8a; --accent:#1d4ed8;
+    --gold:#c89b3c; --ok:#0f7a4a; --okbg:#eaf8f0; --bad:#b42318; --badbg:#fff0ee;
+    --shadow:0 18px 40px rgba(15,52,128,.10);
+    background:var(--bg); color:var(--text); font-family:'Manrope',system-ui,sans-serif;
+    padding:42px 20px 70px; min-height:70vh;
+}
+
+/* Dark mode */
+[data-theme="dark"] .kc, [data-bs-theme="dark"] .kc, .dark .kc, .dark-mode .kc, .dark-theme .kc {
+    --bg:#071126; --card:#0f1d3a; --soft:#162850; --text:#f4f7ff; --muted:#b4c3e3;
+    --line:#2a3f6e; --brand:#2f62e0; --brand2:#1c43a8; --accent:#9dbbff;
+    --gold:#e8c46b; --ok:#6ee7a8; --okbg:#0d2e2a; --bad:#ffaaa2; --badbg:#3a1a24;
+    --shadow:0 18px 40px rgba(0,0,0,.45);
+}
+
+.kc *, .kc *::before { box-sizing:border-box; }
+
+.kc-wrap { max-width:1180px; margin:0 auto; }
+
+.kc h1, .kc h2 {
+    font-family:'Fraunces',Georgia,serif;
+    color:var(--text);
+}
+
+/* HERO SECTION */
+.kc-head {
+    background:linear-gradient(120deg,#0b2f8a,#1d4ed8);
+    border-radius:26px;
+    padding:25px 32px;
+    margin-bottom:28px;
+    border-bottom:4px solid var(--gold);
+    box-shadow:var(--shadow);
+
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:25px;
+    overflow:hidden;
+    position:relative;
+}
+
+.kc-head-content {
+    flex:1;
+    min-width:0;
+    position:relative;
+    z-index:1;
+}
+
+.kc .kc-head h1 {
+    color:#fff;
+    font-size:clamp(28px,4vw,42px);
+    margin:0 0 8px;
+}
+
+.kc .kc-head p {
+    color:#e3ecff;
+    margin:0;
+    font-size:15px;
+    line-height:1.7;
+}
+
+/* CART GIF */
+.kc-hero-gif-wrap {
+    flex:0 0 155px;
+    width:155px;
+    height:125px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+.kc-hero-gif {
+    width:100%;
+    height:100%;
+    object-fit:contain;
+    display:block;
+    border-radius:16px;
+}
+
+/* CART LAYOUT */
+.kc-layout {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 360px;
+    gap:26px;
+    align-items:start;
+}
+
+.kc-items {
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+}
+
+.kc-item, .kc-summary, .kc-empty {
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:22px;
+    box-shadow:var(--shadow);
+}
+
+.kc-item {
+    display:grid;
+    grid-template-columns:136px minmax(0,1fr) auto;
+    gap:20px;
+    align-items:center;
+    padding:18px;
+    transition:transform .25s,border-color .25s;
+}
+
+.kc-item:hover {
+    transform:translateY(-3px);
+    border-color:var(--gold);
+}
+
+.kc-image {
+    width:136px;
+    height:136px;
+    object-fit:contain;
+    padding:8px;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:16px;
+}
+
+.kc .kc-name {
+    font-size:18px;
+    font-weight:800;
+    margin:0 0 6px;
+}
+
+.kc .kc-name a {
+    color:var(--text);
+    text-decoration:none;
+}
+
+.kc .kc-name a:hover {
+    color:var(--accent);
+}
+
+.kc-meta {
+    color:var(--muted);
+    font-size:13px;
+    margin:3px 0;
+}
+
+.kc-price {
+    color:var(--accent);
+    font-weight:800;
+    margin-top:6px;
+}
+
+.kc-total {
+    font-size:21px;
+    font-weight:800;
+    white-space:nowrap;
+}
+
+/* CART ACTIONS */
+.kc-actions {
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    align-items:center;
+    margin-top:14px;
+}
+
+.kc-actions form {
+    display:flex;
+    gap:8px;
+    align-items:center;
+    margin:0;
+}
+
+.kc-stepper {
+    display:flex;
+    border:1px solid var(--line);
+    border-radius:12px;
+    overflow:hidden;
+    background:var(--soft);
+}
+
+.kc-stepper button {
+    width:36px;
+    border:0;
+    background:transparent;
+    color:var(--text);
+    font-size:19px;
+    cursor:pointer;
+}
+
+.kc .kc-stepper input {
+    width:54px;
+    height:40px;
+    border:0;
+    margin:0;
+    text-align:center;
+    background:var(--card);
+    color:var(--text);
+    font-weight:800;
+    -moz-appearance:textfield;
+}
+
+.kc-stepper input::-webkit-inner-spin-button {
+    -webkit-appearance:none;
+}
+
+.kc-btn {
+    border:1px solid transparent;
+    border-radius:12px;
+    padding:11px 17px;
+    font:800 13px 'Manrope',sans-serif;
+    cursor:pointer;
+}
+
+.kc-update {
+    background:var(--brand);
+    color:#fff;
+}
+
+.kc-remove {
+    background:var(--badbg);
+    color:var(--bad);
+}
+
+/* ORDER SUMMARY */
+.kc-summary {
+    padding:26px;
+    position:sticky;
+    top:20px;
+    border-top:4px solid var(--gold);
+}
+
+.kc .kc-summary h2 {
+    margin:0 0 18px;
+    font-size:24px;
+}
+
+.kc-row {
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    margin:13px 0;
+    font-size:14px;
+    color:var(--muted);
+}
+
+.kc-row strong {
+    color:var(--text);
+    text-align:right;
+}
+
+.kc .kc-save strong {
+    color:var(--ok);
+}
+
+.kc-grand {
+    border-top:2px dashed var(--line);
+    padding-top:18px;
+    align-items:center;
+    font-weight:800;
+    color:var(--text);
+}
+
+.kc-grand strong {
+    font-size:27px;
+}
+
+/* COMBO OFFERS */
+.kc-combo {
+    background:var(--okbg);
+    border:1px solid var(--ok);
+    border-radius:16px;
+    padding:15px;
+    margin:18px 0;
+}
+
+.kc .kc-combo h3 {
+    margin:0;
+    font-size:15px;
+    color:var(--text);
+}
+
+.kc-combo-block {
+    padding:10px 0;
+    border-bottom:1px solid var(--line);
+    color:var(--text);
+}
+
+.kc-combo-block:last-child {
+    border:0;
+    padding-bottom:0;
+}
+
+.kc-combo ul {
+    margin:7px 0;
+    padding-left:18px;
+    color:var(--muted);
+    font-size:13px;
+}
+
+/* CHECKOUT */
+.kc .kc-checkout {
+    display:block;
+    text-align:center;
+    text-decoration:none;
+    color:#fff;
+    background:linear-gradient(120deg,var(--brand),var(--brand2));
+    border:1px solid var(--gold);
+    border-radius:14px;
+    padding:16px 24px;
+    font-weight:800;
+    margin-top:22px;
+    transition:transform .2s,filter .2s;
+}
+
+.kc .kc-checkout:hover {
+    color:#fff;
+    transform:translateY(-2px);
+    filter:brightness(1.12);
+}
+
+.kc .kc-continue {
+    display:block;
+    text-align:center;
+    margin-top:16px;
+    color:var(--accent);
+    font-weight:800;
+    font-size:14px;
+    text-decoration:none;
+}
+
+.kc-note {
+    margin-top:20px;
+    padding:14px;
+    background:var(--soft);
+    border-radius:14px;
+    font-size:12px;
+    line-height:1.7;
+    color:var(--text);
+}
+
+/* EMPTY CART */
+.kc-empty {
+    text-align:center;
+    padding:60px 22px;
+}
+
+.kc-empty-icon {
+    font-size:64px;
+}
+
+.kc-empty p {
+    color:var(--muted);
+}
+
+.kc .kc-empty .kc-checkout {
+    max-width:250px;
+    margin:22px auto 0;
+}
+
+.kc a:focus-visible,
+.kc button:focus-visible,
+.kc input:focus-visible {
+    outline:3px solid var(--gold);
+    outline-offset:2px;
+}
+
+/* TABLET */
+@media (max-width:900px) {
+    .kc-layout {
+        grid-template-columns:1fr;
+    }
+
+    .kc-summary {
+        position:static;
+    }
+}
+
+/* MOBILE */
+@media (max-width:560px) {
+    .kc {
+        padding:22px 12px 50px;
+    }
+
+    .kc-head {
+        padding:20px 18px;
+        gap:10px;
+        border-radius:20px;
+    }
+
+    .kc .kc-head h1 {
+        font-size:26px;
+    }
+
+    .kc .kc-head p {
+        font-size:12px;
+    }
+
+    .kc-hero-gif-wrap {
+        flex:0 0 95px;
+        width:95px;
+        height:90px;
+    }
+
+    .kc-item {
+        grid-template-columns:88px minmax(0,1fr);
+        gap:12px;
+        padding:13px;
+    }
+
+    .kc-image {
+        width:88px;
+        height:88px;
+    }
+
+    .kc-total {
+        grid-column:1 / -1;
+        text-align:right;
+        border-top:1px solid var(--line);
+        padding-top:10px;
+    }
+}
+
+@media (prefers-reduced-motion:reduce) {
+    .kc * {
+        transition:none !important;
+    }
+}
+</style>
+
+<div class="kc">
+<div class="kc-wrap">
+
+    <!-- HERO SECTION WITH CART GIF -->
+    <header class="kc-head">
+
+        <div class="kc-head-content">
+            <h1>My Shopping Cart 🛒</h1>
+            <p>Fresh dairy goodness, ready for your home.</p>
+        </div>
+
+        <div class="kc-hero-gif-wrap">
+            <img
+                class="kc-hero-gif"
+                src="{{ url_for('static', filename='images/gif/loading cart.gif') }}"
+                alt="KIYARA Dairy shopping cart animation"
+                loading="eager"
+                onerror="this.style.display='none';"
+            >
+        </div>
+
+    </header>
+
+    {% if items %}
+    <div class="kc-layout">
+
+        <section class="kc-items">
+            {% for item in items %}
+            <article class="kc-item">
+
+                <img class="kc-image"
+                     src="{{ item.image_url or url_for('static', filename='images/product-placeholder.png') }}"
+                     alt="{{ item.name }}"
+                     onerror="this.onerror=null;this.src='https://placehold.co/300x300?text=KIYARA+Dairy';">
+
+                <div>
+                    <h3 class="kc-name">
+                        <a href="{{ url_for('product_detail', slug=item.slug) }}">{{ item.name }}</a>
+                    </h3>
+
+                    <div class="kc-meta">Unit: {{ item.unit_label or 'piece' }}</div>
+                    <div class="kc-meta">Available stock: {{ item.stock_quantity }}</div>
+                    <div class="kc-price">₹{{ "%.2f"|format(item.price|float) }} each</div>
+
+                    <div class="kc-actions">
+
+                        <form method="POST" action="{{ url_for('update_cart', item_id=item.id) }}">
+                            {% if csrf_token is defined %}
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            {% endif %}
+
+                            <div class="kc-stepper">
+                                <button type="button" aria-label="Decrease quantity"
+                                        onclick="this.parentNode.querySelector('input').stepDown()">−</button>
+
+                                <input type="number" name="quantity" value="{{ item.quantity }}"
+                                       min="1" max="{{ item.stock_quantity }}" required aria-label="Quantity">
+
+                                <button type="button" aria-label="Increase quantity"
+                                        onclick="this.parentNode.querySelector('input').stepUp()">+</button>
+                            </div>
+
+                            <button type="submit" class="kc-btn kc-update">Update</button>
+                        </form>
+
+                        <form method="POST" action="{{ url_for('remove_cart_item', item_id=item.id) }}"
+                              onsubmit="return confirm('Remove this product from your cart?');">
+
+                            {% if csrf_token is defined %}
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            {% endif %}
+
+                            <button type="submit" class="kc-btn kc-remove">Remove</button>
+                        </form>
+
+                    </div>
+                </div>
+
+                <div class="kc-total">
+                    ₹{{ "%.2f"|format(item.line_total|float) }}
+                </div>
+
+            </article>
+            {% endfor %}
+        </section>
+
+        <aside class="kc-summary">
+
+            <h2>Order Summary</h2>
+
+            <div class="kc-row">
+                <span>Items</span>
+                <strong>{{ items|length }}</strong>
+            </div>
+
+            <div class="kc-row">
+                <span>Subtotal</span>
+                <strong>₹{{ "%.2f"|format(subtotal|float) }}</strong>
+            </div>
+
+            <div class="kc-row">
+                <span>Delivery charge</span>
+                <strong>Calculated at checkout</strong>
+            </div>
+
+            {% if combo_applications %}
+            <div class="kc-combo">
+
+                <h3>🎁 Applied combo offers</h3>
+
+                {% for combo in combo_applications %}
+                <div class="kc-combo-block">
+
+                    <strong>{{ combo.title }}</strong>
+
+                    <ul>
+                        {% for combo_item in combo['items'] %}
+                            <li>{{ combo_item.name }} × {{ combo_item.quantity }}</li>
+                        {% endfor %}
+                    </ul>
+
+                    <div class="kc-row">
+                        <span>Combo value</span>
+                        <strong>₹{{ "%.2f"|format(combo.combo_subtotal|float) }}</strong>
+                    </div>
+
+                    <div class="kc-row kc-save">
+                        <span>Combo savings</span>
+                        <strong>−₹{{ "%.2f"|format(combo.discount_amount|float) }}</strong>
+                    </div>
+
+                </div>
+                {% endfor %}
+
+            </div>
+            {% endif %}
+
+            {% if combo_savings > 0 %}
+            <div class="kc-row kc-save">
+                <span>Total combo discount</span>
+                <strong>-&#8377;{{ "%.2f"|format(combo_savings|float) }}</strong>
+            </div>
+            {% endif %}
+
+            {% if special_applications %}
+            <div class="kc-combo">
+                <h3>Special product offers</h3>
+
+                {% for special in special_applications %}
+                <div class="kc-combo-block">
+                    <strong>{{ special.title }}</strong>
+
+                    <ul>
+                        {% for special_item in special['items'] %}
+                        <li>
+                            {{ special_item.product_name }} &times;
+                            {{ special_item.quantity }}
+                            ? Save &#8377;{{ "%.2f"|format(special_item.discount_per_unit|float) }}
+                            per unit
+                        </li>
+                        {% endfor %}
+                    </ul>
+
+                    <div class="kc-row">
+                        <span>Eligible product value</span>
+                        <strong>&#8377;{{ "%.2f"|format(special.eligible_subtotal|float) }}</strong>
+                    </div>
+
+                    <div class="kc-row kc-save">
+                        <span>Special offer savings</span>
+                        <strong>-&#8377;{{ "%.2f"|format(special.discount_amount|float) }}</strong>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="kc-row kc-save">
+                <span>Total special discount</span>
+                <strong>-&#8377;{{ "%.2f"|format(special_savings|float) }}</strong>
+            </div>
+            {% endif %}
+
+            <div class="kc-row kc-grand">
+                <span>Subtotal after all offers</span>
+                <strong>&#8377;{{ "%.2f"|format(payable_subtotal|float) }}</strong>
+            </div>
+
+            <a href="{{ url_for('checkout') }}" class="kc-checkout">
+                Proceed to Checkout →
+            </a>
+
+            <a href="{{ url_for('products') }}" class="kc-continue">
+                ← Continue Shopping
+            </a>
+
+            <div class="kc-note">
+                <strong>Payment options at checkout</strong><br>
+                Cash on Delivery (COD) and Razorpay online payment, subject to backend configuration.<br>
+                🔒 Your payment details are handled securely by the payment provider.
+            </div>
+
+        </aside>
+
+    </div>
+
+    {% else %}
+    <div class="kc-empty">
+
+        <div class="kc-empty-icon">🛒</div>
+
+        <h2>Your cart is empty</h2>
+
+        <p>
+            You haven't added any dairy products yet.
+            Explore our fresh products and add your favourites.
+        </p>
+
+        <a href="{{ url_for('products') }}" class="kc-checkout">
+            Explore Products
+        </a>
+
+    </div>
+    {% endif %}
+
+</div>
+</div>
+{% endblock %}

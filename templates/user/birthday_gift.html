@@ -1,0 +1,695 @@
+﻿
+{% extends "base.html" %}
+
+{% block title %}Birthday Gift | KIYARA Dairy{% endblock %}
+
+{% block content %}
+
+<style>
+.birthday-page {
+    max-width: 1000px;
+    margin: 35px auto;
+    padding: 20px;
+}
+
+.birthday-hero {
+    text-align: center;
+    padding: 48px 25px;
+    border-radius: 24px;
+    background: linear-gradient(135deg, #fff7ed, #fef3c7, #fff1f2);
+    border: 1px solid #fed7aa;
+}
+
+.birthday-icon {
+    font-size: 58px;
+    margin-bottom: 12px;
+}
+
+.birthday-hero h1 {
+    color: #7c2d12;
+    font-size: clamp(28px, 5vw, 42px);
+    margin: 8px 0 14px;
+}
+
+.birthday-hero p {
+    color: #78350f;
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+.birthday-card {
+    margin-top: 22px;
+    padding: 25px;
+    background: var(--card-bg, #ffffff);
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 18px;
+    box-shadow: 0 8px 25px rgba(0,0,0,.05);
+}
+
+.birthday-card h2 {
+    margin-top: 0;
+}
+
+.birthday-status {
+    display: inline-block;
+    padding: 9px 15px;
+    border-radius: 30px;
+    background: #fef3c7;
+    color: #92400e;
+    font-weight: 700;
+}
+
+.birthday-muted {
+    color: var(--muted-text, #64748b);
+    line-height: 1.8;
+}
+
+.birthday-button {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 12px 22px;
+    background: #1d4ed8;
+    color: white !important;
+    text-decoration: none;
+    border: 0;
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.birthday-button:hover {
+    background: #1e40af;
+}
+
+.birthday-claim {
+    border-left: 4px solid #d97706;
+}
+
+.birthday-address-item {
+    padding: 15px;
+    margin: 14px 0;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 12px;
+}
+
+.birthday-form-group {
+    margin: 18px 0;
+}
+
+.birthday-form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 700;
+}
+
+.birthday-form-group select,
+.birthday-form-group input {
+    width: 100%;
+    max-width: 500px;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    font-size: 16px;
+    box-sizing: border-box;
+}
+
+.birthday-warning {
+    padding: 14px;
+    border-radius: 10px;
+    background: #fff7ed;
+    color: #9a3412;
+    line-height: 1.7;
+}
+
+.birthday-success {
+    padding: 14px;
+    border-radius: 10px;
+    background: #ecfdf5;
+    color: #166534;
+    line-height: 1.7;
+}
+
+.birthday-tracking {
+    padding: 16px;
+    margin-top: 15px;
+    border-radius: 12px;
+    border: 1px solid #fed7aa;
+    background: #fff7ed;
+    color: #7c2d12;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.birthday-signature {
+    color: #92400e;
+    line-height: 1.8;
+}
+
+@media(max-width:600px) {
+    .birthday-page {
+        padding: 12px;
+        margin: 18px auto;
+    }
+
+    .birthday-hero {
+        padding: 35px 18px;
+    }
+
+    .birthday-card {
+        padding: 19px;
+    }
+}
+</style>
+
+<div class="birthday-page">
+
+    <!-- Birthday welcome section -->
+    <section class="birthday-hero">
+
+        <div class="birthday-icon">🎂</div>
+
+        <h1>A Special Birthday Celebration</h1>
+
+        <p>
+            Dear {{ customer.full_name|e }},
+            KIYARA Dairy believes every birthday deserves a little extra
+            happiness. We are delighted to celebrate your special day
+            with love, gratitude and warm wishes.
+        </p>
+
+        {% if birthday_today %}
+            <div class="birthday-status">
+                Today is your birthday!
+            </div>
+        {% endif %}
+
+    </section>
+
+    <!-- Customer birthday profile -->
+    <section class="birthday-card">
+
+        <h2>Your Birthday Profile</h2>
+
+        {% if customer.date_of_birth %}
+
+            <p class="birthday-muted">
+                Your birthday is registered with KIYARA Dairy.
+                Your saved date of birth is protected and cannot be
+                changed after registration.
+            </p>
+
+            <p>
+                <strong>Birthday:</strong>
+                {{ customer.date_of_birth.strftime('%d %B') }}
+            </p>
+
+        {% else %}
+
+            <p class="birthday-muted">
+                Your date of birth has not been registered yet.
+                Please save it in your profile to become eligible for
+                future birthday celebrations.
+            </p>
+
+            <a class="birthday-button" href="{{ url_for('profile') }}">
+                Update Profile
+            </a>
+
+        {% endif %}
+
+    </section>
+
+    <!-- Saved delivery addresses -->
+    <section class="birthday-card">
+
+        <h2>Your Saved Delivery Addresses</h2>
+
+        <p class="birthday-muted">
+            Select one of your saved addresses when requesting a birthday gift.
+        </p>
+
+        {% if addresses %}
+
+            {% for address in addresses %}
+
+                <div class="birthday-address-item">
+
+                    <h3>
+                        {{ address.recipient_name|e }}
+
+                        {% if address.is_default %}
+                            <span class="birthday-status">
+                                Default Address
+                            </span>
+                        {% endif %}
+                    </h3>
+
+                    <p class="birthday-muted">
+
+                        {{ address.phone|e }}<br>
+
+                        {{ address.address_line1|e }}
+
+                        {% if address.address_line2 %}
+                            , {{ address.address_line2|e }}
+                        {% endif %}
+
+                        {% if address.landmark %}
+                            <br>Landmark: {{ address.landmark|e }}
+                        {% endif %}
+
+                        <br>
+
+                        {{ address.city|e }},
+                        {{ address.district|e }},
+                        {{ address.state|e }} -
+                        {{ address.postal_code|e }}
+
+                        <br>
+                        {{ address.country|e }}
+
+                    </p>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p class="birthday-muted">
+                You have not saved a delivery address yet.
+            </p>
+
+        {% endif %}
+
+        <a class="birthday-button" href="{{ url_for('profile') }}">
+            Manage My Addresses
+        </a>
+
+    </section>
+
+    <!-- Birthday gift programme -->
+    <section class="birthday-card birthday-claim">
+
+        <h2>KIYARA Birthday Gift Programme</h2>
+
+        {% if not programme_enabled %}
+
+            <div class="birthday-status">
+                Programme currently closed
+            </div>
+
+            <p class="birthday-muted">
+                Our birthday gift programme is being prepared.
+                We will announce its availability when it officially launches.
+                Thank you for being part of KIYARA Dairy.
+            </p>
+
+        {% elif not birthday_today %}
+
+            <div class="birthday-status">
+                Birthday eligibility pending
+            </div>
+
+            <p class="birthday-muted">
+                Birthday gift acceptance is available on your registered
+                birthday only.
+            </p>
+
+        {% elif claim and claim.status == 'otp_pending' %}
+
+            <!-- OTP verification -->
+            <div class="birthday-status">
+                Email verification required
+            </div>
+
+            <p class="birthday-muted">
+                Your gift request has been received.
+                Enter the six-digit verification code sent to your
+                registered email address. The code expires in 10 minutes.
+            </p>
+
+            <form method="POST"
+                  action="{{ url_for('verify_birthday_gift_otp') }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <input type="hidden"
+                       name="claim_id"
+                       value="{{ claim.id }}">
+
+                <div class="birthday-form-group">
+
+                    <label for="birthday_otp">
+                        Six-digit OTP
+                    </label>
+
+                    <input
+                        type="text"
+                        id="birthday_otp"
+                        name="otp"
+                        inputmode="numeric"
+                        pattern="[0-9]{6}"
+                        maxlength="6"
+                        minlength="6"
+                        autocomplete="one-time-code"
+                        placeholder="Enter your 6-digit OTP"
+                        required>
+
+                </div>
+
+                <button type="submit" class="birthday-button">
+                    Verify Birthday Gift
+                </button>
+
+            </form>
+
+            <p class="birthday-muted">
+                You have a maximum of five verification attempts.
+            </p>
+
+        {% elif claim %}
+
+            <!-- Existing claim information -->
+            <p>
+                <strong>Gift:</strong>
+                {{ claim.product_name_snapshot|e }}
+            </p>
+
+            <p>
+                <strong>Quantity:</strong>
+                {{ claim.gift_quantity }}
+            </p>
+
+            <p>
+                <strong>Status:</strong>
+
+                <span class="birthday-status">
+                    {{ claim.status|replace('_', ' ')|title }}
+                </span>
+            </p>
+
+            <p class="birthday-muted">
+                Your birthday gift record for
+                {{ claim.birthday_year }} is available here.
+            </p>
+
+            {% if claim.status == 'offered' %}
+
+                <p class="birthday-warning">
+                    Your previous OTP request could not be completed
+                    or has expired. You can request a new verification code.
+                </p>
+
+                {% if addresses %}
+
+                    <form method="POST"
+                          action="{{ url_for('accept_birthday_gift') }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <div class="birthday-form-group">
+
+                            <label for="retry_birthday_address">
+                                Confirm Delivery Address
+                            </label>
+
+                            <select id="retry_birthday_address"
+                                    name="address_id"
+                                    required>
+
+                                {% for address in addresses %}
+
+                                    <option value="{{ address.id }}"
+                                        {% if address.is_default %}selected{% endif %}>
+
+                                        {{ address.recipient_name|e }} -
+                                        {{ address.city|e }} -
+                                        {{ address.postal_code|e }}
+
+                                        {% if address.is_default %}
+                                            (Default)
+                                        {% endif %}
+
+                                    </option>
+
+                                {% endfor %}
+
+                            </select>
+
+                        </div>
+
+                        <button type="submit" class="birthday-button">
+                            Request New OTP
+                        </button>
+
+                    </form>
+
+                {% else %}
+
+                    <p class="birthday-muted">
+                        Please add a delivery address before requesting
+                        a new OTP.
+                    </p>
+
+                {% endif %}
+
+            {% elif claim.status == 'verified' %}
+
+                <div class="birthday-success">
+                    Your gift has been verified and its stock has been
+                    allocated. Our team will prepare it for delivery.
+                </div>
+
+            {% elif claim.status == 'ready' %}
+
+                <div class="birthday-success">
+                    Your birthday gift is ready for dispatch.
+                </div>
+
+            {% elif claim.status in ['assigned', 'picked_up', 'out_for_delivery', 'arrived'] %}
+
+                <div class="birthday-success">
+                    Your birthday gift is being delivered.
+                    Please keep your registered email accessible for
+                    the handover OTP when the delivery partner arrives.
+                </div>
+
+                <div class="birthday-tracking">
+                    <strong>KIYARA Delivery Reference:</strong><br>
+                    {{ claim.tracking_reference|e }}<br>
+                    <strong>Delivery Person:</strong><br>
+                    {{ claim.delivery_person_name|default('KIYARA Delivery Team', true)|e }}<br>
+
+                    {% if claim.assigned_at %}
+                        <strong>Assigned:</strong><br>
+                        {{ claim.assigned_at }}<br>
+                    {% endif %}
+                    {% if claim.picked_up_at %}
+                        <strong>Picked Up:</strong><br>
+                        {{ claim.picked_up_at }}<br>
+                    {% endif %}
+                    {% if claim.out_for_delivery_at %}
+                        <strong>Out for Delivery:</strong><br>
+                        {{ claim.out_for_delivery_at }}<br>
+                    {% endif %}
+                    {% if claim.arrived_at %}
+                        <strong>Delivery Partner Arrived:</strong><br>
+                        {{ claim.arrived_at }}<br>
+                    {% endif %}
+                </div>
+
+            {% elif claim.status == 'dispatched' %}
+
+                <p class="birthday-muted">
+                    Your birthday gift has been dispatched.
+                </p>
+
+                <div class="birthday-tracking">
+                    <strong>KIYARA Delivery Reference:</strong><br>
+                    {{ claim.tracking_reference|e }}<br>
+                    <strong>Delivery Person:</strong><br>
+                    {{ claim.delivery_person_name|e }}<br>
+                    {% if claim.dispatched_at %}
+                        <strong>Dispatched At:</strong><br>
+                        {{ claim.dispatched_at }}
+                    {% endif %}
+                </div>
+
+            {% elif claim.status == 'delivered' %}
+
+                <div class="birthday-success">
+                    Your birthday gift has been delivered.
+                    We hope you enjoy it!
+                </div>
+
+                <div class="birthday-tracking">
+                    <strong>KIYARA Delivery Reference:</strong><br>
+                    {{ claim.tracking_reference|e }}<br>
+                    <strong>Delivery Person:</strong><br>
+                    {{ claim.delivery_person_name|e }}<br>
+                    {% if claim.dispatched_at %}
+                        <strong>Dispatched At:</strong><br>
+                        {{ claim.dispatched_at }}<br>
+                    {% endif %}
+                    {% if claim.delivered_at %}
+                        <strong>Delivered At:</strong><br>
+                        {{ claim.delivered_at }}
+                    {% endif %}
+                </div>
+
+            {% elif claim.status == 'cancelled' %}
+
+                <p class="birthday-warning">
+                    This birthday gift claim has been cancelled.
+                </p>
+
+            {% elif claim.status == 'expired' %}
+
+                <p class="birthday-warning">
+                    This birthday gift claim has expired.
+                    Please contact KIYARA Dairy support for assistance.
+                </p>
+
+            {% endif %}
+
+            {% if claim_events %}
+
+                <section class="birthday-card">
+                    <h3>Birthday Gift Progress Timeline</h3>
+
+                    <ol class="birthday-event-timeline">
+                        {% for event in claim_events %}
+                            <li>
+                                <strong>
+                                    {{ event.event_type|replace('_', ' ')|title|e }}
+                                </strong>
+                                {% if event.description %}
+                                    <p>{{ event.description|e }}</p>
+                                {% endif %}
+                                <small>{{ event.created_at }}</small>
+                            </li>
+                        {% endfor %}
+                    </ol>
+                </section>
+
+            {% endif %}
+
+            {% if claim.delivery_address %}
+
+                <div class="birthday-card">
+
+                    <h3>Gift Delivery Address</h3>
+
+                    <p class="birthday-muted">
+                        {{ claim.recipient_name|e }}<br>
+                        {{ claim.recipient_phone|e }}<br>
+                        {{ claim.delivery_address|e }}
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+        {% elif addresses %}
+
+            <!-- First-time gift request -->
+            <p class="birthday-muted">
+                Happy Birthday! You may request your eligible KIYARA
+                birthday gift using one of your saved delivery addresses.
+            </p>
+
+            <form method="POST"
+                  action="{{ url_for('accept_birthday_gift') }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <div class="birthday-form-group">
+
+                    <label for="birthday_address">
+                        Select Delivery Address
+                    </label>
+
+                    <select id="birthday_address"
+                            name="address_id"
+                            required>
+
+                        <option value="">
+                            Choose an address
+                        </option>
+
+                        {% for address in addresses %}
+
+                            <option value="{{ address.id }}"
+                                {% if address.is_default %}selected{% endif %}>
+
+                                {{ address.recipient_name|e }} -
+                                {{ address.city|e }} -
+                                {{ address.postal_code|e }}
+
+                                {% if address.is_default %}
+                                    (Default)
+                                {% endif %}
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <button type="submit" class="birthday-button">
+                    Accept Birthday Gift
+                </button>
+
+            </form>
+
+            <p class="birthday-muted">
+                An OTP will be sent to your registered email address
+                for verification. Stock is deducted only after successful
+                verification.
+            </p>
+
+        {% else %}
+
+            <p class="birthday-muted">
+                Please add a delivery address to your profile before
+                requesting a birthday gift.
+            </p>
+
+        {% endif %}
+
+    </section>
+
+    <!-- Brand closing message -->
+    <section class="birthday-card">
+
+        <h2>With Love from KIYARA Dairy</h2>
+
+        <p class="birthday-muted">
+            Thank you for choosing KIYARA Dairy and allowing us to be
+            a part of your family's everyday moments.
+
+            We wish you good health, happiness, beautiful memories
+            and many wonderful celebrations.
+        </p>
+
+        <p class="birthday-signature">
+            <strong>
+                Warm wishes,<br>
+                Team KIYARA Dairy
+            </strong>
+        </p>
+
+    </section>
+
+</div>
+
+{% endblock %}

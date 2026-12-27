@@ -1,0 +1,699 @@
+{% extends "base.html" %}
+{% block title %}Sales Analytics | KIYARA Dairy{% endblock %}
+
+{% block content %}
+<style>
+  .analytics-wrap{max-width:1200px;margin:0 auto;padding:24px 16px 48px;color:#172033}
+  .analytics-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+  .analytics-head h1{margin:0;font-size:clamp(1.5rem,3vw,2rem);font-weight:800}
+  .analytics-muted{color:#64748b;font-size:.92rem}
+  .analytics-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .analytics-btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;border-radius:10px;text-decoration:none;font-weight:700;border:1px solid #166534;background:#166534;color:#fff}
+  .analytics-btn.secondary{background:#fff;color:#166534}
+  .analytics-filter{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr)) auto;gap:12px;align-items:end;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;margin:18px 0}
+  .analytics-filter label{display:block;font-size:.82rem;font-weight:700;margin-bottom:6px;color:#475569}
+  .analytics-filter input,.analytics-filter select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#0f172a}
+  .analytics-filter button{padding:11px 18px;border:0;border-radius:9px;background:#166534;color:#fff;font-weight:800;cursor:pointer}
+  .analytics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
+  .analytics-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:17px;min-width:0}
+  .analytics-card .kicker{font-size:.82rem;color:#64748b;font-weight:700}
+  .analytics-card .value{font-size:clamp(1.25rem,2.5vw,1.8rem);font-weight:850;margin-top:8px;overflow-wrap:anywhere}
+  .analytics-card .note{font-size:.78rem;color:#64748b;margin-top:5px}
+  .analytics-columns{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;margin-top:16px}
+  .analytics-panel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px;min-width:0}
+  .analytics-panel h2{font-size:1.08rem;margin:0 0 14px;font-weight:800}
+  .analytics-table-wrap{overflow-x:auto}
+  .analytics-table{width:100%;border-collapse:collapse;font-size:.9rem}
+  .analytics-table th,.analytics-table td{padding:10px 9px;border-bottom:1px solid #e2e8f0;text-align:left;white-space:nowrap}
+  .analytics-table th{color:#475569;background:#f8fafc;font-size:.8rem}
+  .analytics-table td.num,.analytics-table th.num{text-align:right}
+  .analytics-bars{display:flex;flex-direction:column;gap:12px}
+  .analytics-bar-row{display:grid;grid-template-columns:minmax(90px,125px) 1fr minmax(75px,110px);gap:10px;align-items:center;font-size:.82rem}
+  .analytics-bar-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#475569}
+  .analytics-track{height:12px;background:#e2e8f0;border-radius:99px;overflow:hidden}
+  .analytics-fill{height:100%;background:#16a34a;border-radius:99px;min-width:2px}
+  .analytics-bar-value{text-align:right;font-weight:750;font-variant-numeric:tabular-nums}
+  .analytics-empty{padding:22px;text-align:center;color:#64748b;background:#f8fafc;border-radius:10px}
+  @media(max-width:850px){.analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-columns{grid-template-columns:1fr}.analytics-filter{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:520px){.analytics-wrap{padding:18px 11px 35px}.analytics-grid{grid-template-columns:1fr 1fr;gap:9px}.analytics-card{padding:13px}.analytics-filter{grid-template-columns:1fr}.analytics-bar-row{grid-template-columns:82px 1fr 75px;gap:7px}}
+</style>
+
+<div class="analytics-wrap">
+  <div class="analytics-head">
+    <div>
+      <h1>Sales Analytics</h1>
+      <p class="analytics-muted">Live database report · Updated whenever this page is loaded or filtered.</p>
+    </div>
+    <div class="analytics-actions">
+      <a class="analytics-btn secondary" href="{{ url_for('admin_dashboard') }}">Back to Dashboard</a>
+      <a class="analytics-btn" href="{{ url_for('admin_analytics_pdf', start_date=start_date, end_date=end_date, period=period) }}">Download PDF Report</a>
+    </div>
+  </div>
+
+  <form class="analytics-filter" method="get" action="{{ url_for('admin_analytics') }}">
+    <div>
+      <label for="start_date">From date</label>
+      <input type="date" id="start_date" name="start_date" value="{{ start_date }}" required>
+    </div>
+    <div>
+      <label for="end_date">To date</label>
+      <input type="date" id="end_date" name="end_date" value="{{ end_date }}" required>
+    </div>
+    <div>
+      <label for="period">Sales grouping</label>
+      <select id="period" name="period">
+        <option value="daily" {% if period == 'daily' %}selected{% endif %}>Daily</option>
+        <option value="weekly" {% if period == 'weekly' %}selected{% endif %}>Weekly</option>
+        <option value="monthly" {% if period == 'monthly' %}selected{% endif %}>Monthly</option>
+        <option value="yearly" {% if period == 'yearly' %}selected{% endif %}>Yearly</option>
+      </select>
+    </div>
+    <button type="submit">Apply Filters</button>
+  </form>
+
+
+  <section id="kiyara-live-dashboard" aria-label="Live business intelligence">
+    <style>
+      #kiyara-live-dashboard{margin:22px 0;color:#172033}
+      #kiyara-live-dashboard .live-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+      #kiyara-live-dashboard h2{font-size:1.3rem;font-weight:850;margin:0}
+      #kiyara-live-dashboard .live-muted{font-size:.82rem;color:#64748b}
+      #kiyara-live-dashboard .live-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+      #kiyara-live-dashboard .live-kpi,#kiyara-live-dashboard .live-panel,#kiyara-live-dashboard .live-quality{background:#fff;border:1px solid #e2e8f0;border-radius:13px;padding:15px;min-width:0}
+      #kiyara-live-dashboard .live-kpi small{display:block;color:#64748b;font-weight:700;font-size:.78rem}
+      #kiyara-live-dashboard .live-kpi strong{display:block;font-size:1.45rem;margin-top:7px;overflow-wrap:anywhere}
+      #kiyara-live-dashboard .live-kpi em{display:block;color:#64748b;font-size:.72rem;font-style:normal;margin-top:4px}
+      #kiyara-live-dashboard .live-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:15px}
+      #kiyara-live-dashboard .live-panel h3,#kiyara-live-dashboard .live-quality h3{font-size:1rem;font-weight:800;margin:0 0 12px}
+      #kiyara-live-dashboard .live-canvas{height:245px;position:relative}
+      #kiyara-live-dashboard .live-panel.wide{grid-column:1/-1}
+      #kiyara-live-dashboard .live-panel.wide .live-canvas{height:280px}
+      #kiyara-live-dashboard .live-quality{margin-top:15px}
+      #kiyara-live-dashboard .live-quality ul{padding-left:20px;margin:0;color:#475569;font-size:.86rem}
+      #kiyara-live-dashboard .live-quality li{margin:6px 0}
+      #kiyara-live-dashboard .live-error{color:#b91c1c;font-size:.85rem;margin-top:8px}
+      @media(max-width:850px){ #kiyara-live-dashboard .live-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#kiyara-live-dashboard .live-charts{grid-template-columns:1fr}#kiyara-live-dashboard .live-panel.wide{grid-column:auto}}
+      @media(max-width:480px){ #kiyara-live-dashboard .live-kpi{padding:11px}#kiyara-live-dashboard .live-canvas{height:220px}}
+    </style>
+
+    <div class="live-head">
+      <div>
+        <h2>Live Business Intelligence</h2>
+        <div class="live-muted"><span id="liveStatus">Connecting...</span></div>
+      </div>
+      <div class="live-muted">Auto refresh: 10 seconds ? Updated: <span id="liveUpdated">Waiting...</span></div>
+    </div>
+
+    <div class="live-grid">
+      <article class="live-kpi"><small>Valid collections</small><strong id="liveCollected">Loading...</strong><em>Captured payments excluding cancelled/refunded orders</em></article>
+      <article class="live-kpi"><small>Refunded amount</small><strong id="liveRefunded">Loading...</strong><em>Payments marked refunded</em></article>
+      <article class="live-kpi"><small>Net collected</small><strong id="liveNet">Loading...</strong><em>After recorded refunds</em></article>
+      <article class="live-kpi"><small>Collected orders</small><strong id="liveCollectedOrders">Loading...</strong><em>Captured collections</em></article>
+      <article class="live-kpi"><small>Total orders</small><strong id="liveAllOrders">Loading...</strong><em>Selected date range</em></article>
+      <article class="live-kpi"><small>Pending orders</small><strong id="livePending">Loading...</strong><em>Awaiting completion</em></article>
+      <article class="live-kpi"><small>Delivered orders</small><strong id="liveDelivered">Loading...</strong><em>Delivery status</em></article>
+      <article class="live-kpi"><small>Cancelled orders</small><strong id="liveCancelled">Loading...</strong><em>Cancelled orders</em></article>
+      <article class="live-kpi"><small>Pending COD</small><strong id="livePendingCod">Loading...</strong><em>Not counted as collections</em></article>
+      <article class="live-kpi"><small>Total customers</small><strong id="liveCustomers">Loading...</strong><em>Customer accounts</em></article>
+      <article class="live-kpi"><small>Active customers</small><strong id="liveActiveCustomers">Loading...</strong><em>Active accounts</em></article>
+    </div>
+
+    <div class="live-charts">
+      <article class="live-panel wide"><h3>Sales trend</h3><div class="live-canvas"><canvas id="liveSalesChart"></canvas></div></article>
+      <article class="live-panel"><h3>Order status</h3><div class="live-canvas"><canvas id="liveOrderStatusChart"></canvas></div></article>
+      <article class="live-panel"><h3>Payment methods</h3><div class="live-canvas"><canvas id="livePaymentChart"></canvas></div></article>
+      <article class="live-panel"><h3>Top products</h3><div class="live-canvas"><canvas id="liveProductsChart"></canvas></div></article>
+      <article class="live-panel"><h3>Category performance</h3><div class="live-canvas"><canvas id="liveCategoriesChart"></canvas></div></article>
+      <article class="live-panel"><h3>Customer growth</h3><div class="live-canvas"><canvas id="liveCustomerGrowthChart"></canvas></div></article>
+      <article class="live-panel"><h3>Inventory health</h3><div class="live-canvas"><canvas id="liveInventoryChart"></canvas></div></article>
+      <article class="live-panel"><h3>Website ratings</h3><div class="live-canvas"><canvas id="liveRatingsChart"></canvas></div></article>
+      <article class="live-panel"><h3>Customer sentiment</h3><div class="live-canvas"><canvas id="liveSentimentChart"></canvas></div></article>
+      <article class="live-panel"><h3>Subscription status</h3><div class="live-canvas"><canvas id="liveSubscriptionsChart"></canvas></div></article>
+      <article class="live-panel"><h3>Subscription deliveries</h3><div class="live-canvas"><canvas id="liveDeliveriesChart"></canvas></div></article>
+    </div>
+
+    <section class="live-quality">
+      <h3>Data quality & exceptions</h3>
+      <ul id="liveQualityList"><li>Checking data quality...</li></ul>
+      <p class="live-muted">Pandas and NumPy analytics normalization runs in memory only. Original database records are not modified.</p>
+      <div id="liveError" class="live-error" role="status"></div>
+    </section>
+  </section>
+
+
+  <section id="advanced-bi-dashboard" aria-label="Advanced business intelligence">
+    <style>
+      #advanced-bi-dashboard{margin:22px 0;color:inherit}
+      #advanced-bi-dashboard .abi-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+      #advanced-bi-dashboard .abi-heading h2{margin:0;font-size:1.35rem}
+      #advanced-bi-dashboard .abi-muted{color:#64748b;font-size:.84rem}
+      #advanced-bi-dashboard .abi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}
+      #advanced-bi-dashboard .abi-card{background:var(--card-bg,#fff);border:1px solid var(--border-color,#e2e8f0);border-radius:14px;padding:15px;min-width:0;box-shadow:0 2px 9px rgba(15,23,42,.035)}
+      #advanced-bi-dashboard .abi-card h3{font-size:.96rem;margin:0 0 12px}
+      #advanced-bi-dashboard .abi-label{font-size:.76rem;color:#64748b}
+      #advanced-bi-dashboard .abi-value{font-size:1.35rem;font-weight:750;margin:5px 0;overflow-wrap:anywhere}
+      #advanced-bi-dashboard .abi-note{font-size:.78rem;color:#64748b;line-height:1.5}
+      #advanced-bi-dashboard .abi-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+      #advanced-bi-dashboard .abi-list{list-style:none;padding:0;margin:0}
+      #advanced-bi-dashboard .abi-list li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border-color,#e2e8f0);font-size:.85rem}
+      #advanced-bi-dashboard .abi-list li:last-child{border-bottom:0}
+      #advanced-bi-dashboard .abi-list span:last-child{font-weight:650;text-align:right;overflow-wrap:anywhere}
+      #advanced-bi-dashboard .abi-status{font-size:.8rem;color:#64748b}
+      #advanced-bi-dashboard .abi-warning{color:#b45309}
+      #advanced-bi-dashboard .abi-good{color:#15803d}
+      #advanced-bi-dashboard .abi-error{color:#b91c1c}
+      #advanced-bi-dashboard .abi-insight{padding:10px 12px;border-radius:9px;background:rgba(100,116,139,.08);margin:8px 0;font-size:.85rem;line-height:1.5}
+      #advanced-bi-dashboard .abi-refresh{font-size:.78rem;color:#64748b}
+      @media(max-width:900px){ #advanced-bi-dashboard .abi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      @media(max-width:600px){ #advanced-bi-dashboard .abi-grid,#advanced-bi-dashboard .abi-columns{grid-template-columns:1fr}#advanced-bi-dashboard .abi-value{font-size:1.2rem}}
+    </style>
+
+    <div class="abi-heading">
+      <div>
+        <h2>Advanced Business Intelligence</h2>
+        <div class="abi-muted">Sales trends ? Customer intelligence ? Inventory ? Subscriptions ? Business checks</div>
+      </div>
+      <div class="abi-refresh">
+        Auto refresh: 30 seconds ? <span id="abiUpdated">Loading...</span>
+      </div>
+    </div>
+
+    <div class="abi-grid">
+      <article class="abi-card">
+        <div class="abi-label">Current-period collections</div>
+        <div class="abi-value" id="abiCurrentCollected">Loading...</div>
+        <div class="abi-note" id="abiCurrentOrders">Orders: ?</div>
+      </article>
+      <article class="abi-card">
+        <div class="abi-label">Previous equal-length period</div>
+        <div class="abi-value" id="abiPreviousCollected">Loading...</div>
+        <div class="abi-note" id="abiPreviousOrders">Orders: ?</div>
+      </article>
+      <article class="abi-card">
+        <div class="abi-label">Collection change</div>
+        <div class="abi-value" id="abiSalesChange">Loading...</div>
+        <div class="abi-note">Compared with the previous equal-length period</div>
+      </article>
+      <article class="abi-card">
+        <div class="abi-label">Indicative next-month baseline</div>
+        <div class="abi-value" id="abiForecast">Loading...</div>
+        <div class="abi-note" id="abiForecastNote">Checking available monthly history...</div>
+      </article>
+    </div>
+
+    <div class="abi-columns">
+      <article class="abi-card">
+        <h3>Customer segmentation</h3>
+        <div class="abi-value" id="abiRepeatRate">Loading...</div>
+        <div class="abi-note">Repeat and loyal customers as a share of customers with orders</div>
+        <ul class="abi-list" id="abiSegments">
+          <li>Loading customer segments...</li>
+        </ul>
+      </article>
+
+      <article class="abi-card">
+        <h3>Inventory alerts</h3>
+        <div class="abi-value" id="abiLowStockCount">Loading...</div>
+        <div class="abi-note">Active products at or below their configured low-stock threshold</div>
+        <ul class="abi-list" id="abiInventory">
+          <li>Loading inventory...</li>
+        </ul>
+      </article>
+
+      <article class="abi-card">
+        <h3>Subscription intelligence</h3>
+        <div class="abi-label">Subscriptions</div>
+        <ul class="abi-list" id="abiSubscriptions"><li>Loading...</li></ul>
+        <div class="abi-label">Subscription plans</div>
+        <ul class="abi-list" id="abiPlans"><li>Loading...</li></ul>
+      </article>
+
+      <article class="abi-card">
+        <h3>Subscription deliveries</h3>
+        <ul class="abi-list" id="abiDeliveries"><li>Loading...</li></ul>
+      </article>
+
+      <article class="abi-card">
+        <h3>Data-quality checks</h3>
+        <ul class="abi-list" id="abiAnomalies"><li>Loading...</li></ul>
+      </article>
+
+      <article class="abi-card">
+        <h3>Monthly collection history</h3>
+        <ul class="abi-list" id="abiMonthly"><li>Loading...</li></ul>
+      </article>
+    </div>
+
+    <article class="abi-card" style="margin-top:12px">
+      <h3>Management insights</h3>
+      <div id="abiInsights"><div class="abi-insight">Loading business insights...</div></div>
+    </article>
+
+    <article class="abi-card" style="margin-top:12px">
+      <h3>Profitability analysis</h3>
+      <div class="abi-status" id="abiProfitability">
+        Checking whether product purchase-cost data is available...
+      </div>
+    </article>
+
+    <div class="abi-status" id="abiError" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="analytics-grid">
+    <article class="analytics-card">
+      <div class="kicker">Gross money received</div>
+      <div class="value">₹{{ "%.2f"|format(summary.gross_received or 0) }}</div>
+      <div class="note">Captured payments plus payments later refunded</div>
+    </article>
+    <article class="analytics-card">
+      <div class="kicker">Refunded amount</div>
+      <div class="value">₹{{ "%.2f"|format(summary.refunded_amount or 0) }}</div>
+      <div class="note">Payments currently marked refunded</div>
+    </article>
+    <article class="analytics-card">
+      <div class="kicker">Net revenue</div>
+      <div class="value">₹{{ "%.2f"|format(summary.net_revenue or 0) }}</div>
+      <div class="note">Money retained after recorded refunds</div>
+    </article>
+    <article class="analytics-card">
+      <div class="kicker">Paid orders</div>
+      <div class="value">{{ summary.paid_orders or 0 }}</div>
+      <div class="note">Orders with recorded payment collection</div>
+    </article>
+  </section>
+
+  <section class="analytics-grid">
+    <article class="analytics-card">
+      <div class="kicker">All orders in date range</div>
+      <div class="value">{{ summary.all_orders or 0 }}</div>
+    </article>
+    <article class="analytics-card">
+      <div class="kicker">Pending orders</div>
+      <div class="value">{{ status_summary.pending_orders or 0 }}</div>
+    </article>
+    <article class="analytics-card">
+      <div class="kicker">Cancelled orders</div>
+      <div class="value">{{ status_summary.cancelled_orders or 0 }}</div>
+    </article>
+    <article class="analytics-card">
+      <div class="kicker">Refunded orders</div>
+      <div class="value">{{ status_summary.refunded_orders or 0 }}</div>
+    </article>
+  </section>
+
+  <section class="analytics-columns">
+    <div class="analytics-panel">
+      <h2>{{ period|title }} sales</h2>
+      {% if sales_rows %}
+        {% set max_sales = (sales_rows|map(attribute='sales_amount')|max)|float %}
+        <div class="analytics-bars">
+          {% for row in sales_rows %}
+            {% set amount = row.sales_amount|float %}
+            <div class="analytics-bar-row">
+              <div class="analytics-bar-label" title="{{ row.period_key }}">{{ row.period_key }}</div>
+              <div class="analytics-track"><div class="analytics-fill" style="width: {{ (amount / max_sales * 100) if max_sales else 0 }}%"></div></div>
+              <div class="analytics-bar-value">₹{{ "%.0f"|format(amount) }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="analytics-empty">No captured sales found for these dates.</div>
+      {% endif %}
+    </div>
+
+    <div class="analytics-panel">
+      <h2>Revenue calculation</h2>
+      <p class="analytics-muted">Only payments recorded as captured or refunded are included in gross collections. Pending COD orders are not counted as received money.</p>
+      <div class="analytics-table-wrap">
+        <table class="analytics-table">
+          <tbody>
+            <tr><td>Gross money received</td><td class="num">₹{{ "%.2f"|format(summary.gross_received or 0) }}</td></tr>
+            <tr><td>Less: recorded refunds</td><td class="num">− ₹{{ "%.2f"|format(summary.refunded_amount or 0) }}</td></tr>
+            <tr><th>Net revenue</th><th class="num">₹{{ "%.2f"|format(summary.net_revenue or 0) }}</th></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="analytics-panel" style="margin-top:16px">
+    <h2>Product-wise sales</h2>
+    <div class="analytics-table-wrap">
+      <table class="analytics-table">
+        <thead>
+          <tr><th>Product</th><th class="num">Quantity sold</th><th class="num">Orders</th><th class="num">Product revenue</th></tr>
+        </thead>
+        <tbody>
+          {% for product in product_rows %}
+          <tr>
+            <td>{{ product.product_name }}</td>
+            <td class="num">{{ product.quantity_sold }}</td>
+            <td class="num">{{ product.order_count }}</td>
+            <td class="num">₹{{ "%.2f"|format(product.product_revenue or 0) }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4"><div class="analytics-empty">No paid product sales found for these dates.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <p class="analytics-muted" style="margin-top:14px">Note: Product-wise sales include captured, non-cancelled and non-refunded orders. Refund figures are based on payment records marked refunded in the database.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+(function(){
+  "use strict";
+  const apiUrl = {{ url_for('admin_analytics_live_api')|tojson }};
+  const chartInstances = {};
+  let busy = false;
+  let timer = null;
+  const colors = ["#16a34a","#2563eb","#f59e0b","#dc2626","#7c3aed","#0891b2","#db2777","#65a30d"];
+
+  const definitions = [
+    ["sales","liveSalesChart","line","Sales"],
+    ["order_status","liveOrderStatusChart","doughnut","Orders"],
+    ["payment_methods","livePaymentChart","doughnut","Payments"],
+    ["products","liveProductsChart","bar","Products"],
+    ["categories","liveCategoriesChart","bar","Categories"],
+    ["customer_growth","liveCustomerGrowthChart","line","Customers"],
+    ["inventory","liveInventoryChart","doughnut","Inventory"],
+    ["ratings","liveRatingsChart","bar","Ratings"],
+    ["sentiment","liveSentimentChart","doughnut","Sentiment"],
+    ["subscriptions","liveSubscriptionsChart","doughnut","Subscriptions"],
+    ["deliveries","liveDeliveriesChart","doughnut","Deliveries"]
+  ];
+
+  const fmtNumber = v => new Intl.NumberFormat("en-IN").format(Number(v)||0);
+  const fmtMoney = v => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(Number(v)||0);
+  const put = (id,value) => {const el=document.getElementById(id);if(el)el.textContent=value;};
+
+  function updateKpis(k){
+    const values={
+      liveCollected:fmtMoney(k.collected),
+      liveRefunded:fmtMoney(k.refunded),
+      liveNet:fmtMoney(k.net_collected),
+      liveCollectedOrders:fmtNumber(k.collected_orders),
+      liveAllOrders:fmtNumber(k.all_orders),
+      livePending:fmtNumber(k.pending_orders),
+      liveDelivered:fmtNumber(k.delivered_orders),
+      liveCancelled:fmtNumber(k.cancelled_orders),
+      livePendingCod:fmtNumber(k.pending_cod),
+      liveCustomers:fmtNumber(k.customers),
+      liveActiveCustomers:fmtNumber(k.active_customers)
+    };
+    Object.entries(values).forEach(([id,value])=>put(id,value));
+  }
+
+  function updateChart(def,rows){
+    const canvas=document.getElementById(def[1]);
+    if(!canvas||!window.Chart)return;
+    const data=Array.isArray(rows)?rows:[];
+    const labels=data.map(r=>String(r.label??"Unknown"));
+    const values=data.map(r=>Number.isFinite(Number(r.value))?Number(r.value):0);
+    const circular=def[2]==="doughnut";
+    if(chartInstances[def[0]]){
+      const chart=chartInstances[def[0]];
+      chart.data.labels=labels;
+      chart.data.datasets[0].data=values;
+      chart.data.datasets[0].backgroundColor=circular?labels.map((_,i)=>colors[i%colors.length]):"#16a34a";
+      chart.update("none");
+      return;
+    }
+    chartInstances[def[0]]=new Chart(canvas,{
+      type:def[2],
+      data:{labels,datasets:[{
+        label:def[3],data:values,
+        backgroundColor:circular?labels.map((_,i)=>colors[i%colors.length]):"#16a34a",
+        borderColor:circular?"#ffffff":"#15803d",
+        borderWidth:circular?2:1,
+        borderRadius:def[2]==="bar"?5:0,
+        tension:.3,fill:def[2]==="line"
+      }]},
+      options:{
+        responsive:true,maintainAspectRatio:false,animation:false,
+        plugins:{legend:{display:circular,position:"bottom"}},
+        scales:circular?{}:{
+          x:{grid:{display:false}},
+          y:{beginAtZero:true}
+        }
+      }
+    });
+  }
+
+  function updateQuality(q){
+    const list=document.getElementById("liveQualityList");
+    list.replaceChildren();
+    const checks=[
+      ["Cancelled orders with captured COD payment",q.cancelled_paid_cod_orders],
+      ["Cancelled paid COD exception amount",fmtMoney(q.cancelled_paid_cod_amount)],
+      ["Delivered Razorpay orders without captured payment",q.delivered_unpaid_razorpay],
+      ["Unapproved product reviews",q.unapproved_product_reviews]
+    ];
+    let warnings=0;
+    checks.forEach(([label,value],index)=>{
+      const li=document.createElement("li");
+      li.textContent=label+": "+(index===1?value:fmtNumber(value));
+      if(index!==1)warnings+=Number(value)||0;
+      list.appendChild(li);
+    });
+    if(!warnings){
+      const li=document.createElement("li");
+      li.textContent="No exceptions reported by current data-quality checks.";
+      list.appendChild(li);
+    }
+  }
+
+  async function refresh(){
+    if(busy||document.hidden)return;
+    busy=true;
+    put("liveStatus","Refreshing live data...");
+    try{
+      const params=new URLSearchParams();
+      ["start_date","end_date","period"].forEach(id=>{
+        const el=document.getElementById(id);
+        if(el&&el.value)params.set(id,el.value);
+      });
+      const response=await fetch(apiUrl+(params.toString()?"?"+params.toString():""),{
+        method:"GET",credentials:"same-origin",cache:"no-store",
+        headers:{"Accept":"application/json"}
+      });
+      if(!response.ok)throw new Error("HTTP "+response.status);
+      const data=await response.json();
+      if(!data.kpis||!data.charts)throw new Error("Invalid analytics response");
+      updateKpis(data.kpis);
+      definitions.forEach(def=>updateChart(def,data.charts[def[0]]));
+      updateQuality(data.data_quality||{});
+      put("liveStatus","? Live ? Connected");
+      put("liveUpdated",data.updated_at?new Date(data.updated_at).toLocaleTimeString("en-IN"):"Just now");
+      put("liveError","");
+    }catch(error){
+      put("liveStatus","Live data temporarily unavailable");
+      put("liveError","Refresh issue: "+error.message+". Previous chart values are retained.");
+    }finally{busy=false;}
+  }
+
+  function start(){
+    refresh();
+    timer=setInterval(refresh,10000);
+  }
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
+  const form=document.querySelector(".analytics-filter");
+  if(form)form.addEventListener("submit",()=>{if(timer)clearInterval(timer);});
+  if(window.Chart)start();
+  else{
+    put("liveStatus","Chart library unavailable");
+    put("liveError","Chart.js could not load. Check internet/CDN access and reload.");
+    refresh();
+  }
+})();
+</script>
+
+
+<script>
+(function(){
+  "use strict";
+
+  const apiUrl = {{ url_for('admin_analytics_advanced_api')|tojson }};
+  const root = document.getElementById("advanced-bi-dashboard");
+  if (!root) return;
+
+  let busy = false;
+  let timer = null;
+
+  const byId = id => document.getElementById(id);
+  const put = (id, value) => {
+    const node = byId(id);
+    if (node) node.textContent = value;
+  };
+  const number = value => new Intl.NumberFormat("en-IN").format(Number(value) || 0);
+  const money = value => new Intl.NumberFormat("en-IN", {
+    style:"currency", currency:"INR", maximumFractionDigits:2
+  }).format(Number(value) || 0);
+
+  function renderList(id, rows, formatter, emptyText){
+    const node = byId(id);
+    if (!node) return;
+    node.replaceChildren();
+
+    if (!Array.isArray(rows) || rows.length === 0){
+      const li = document.createElement("li");
+      li.textContent = emptyText || "No records found.";
+      node.appendChild(li);
+      return;
+    }
+
+    rows.forEach(row => {
+      const li = document.createElement("li");
+      const left = document.createElement("span");
+      const right = document.createElement("span");
+      const values = formatter(row);
+      left.textContent = String(values[0]);
+      right.textContent = String(values[1]);
+      li.append(left, right);
+      node.appendChild(li);
+    });
+  }
+
+  function renderInsights(rows){
+    const node = byId("abiInsights");
+    if (!node) return;
+    node.replaceChildren();
+
+    (Array.isArray(rows) ? rows : []).forEach(message => {
+      const item = document.createElement("div");
+      item.className = "abi-insight";
+      item.textContent = String(message);
+      node.appendChild(item);
+    });
+
+    if (!node.childElementCount){
+      const item = document.createElement("div");
+      item.className = "abi-insight";
+      item.textContent = "No additional insights are available.";
+      node.appendChild(item);
+    }
+  }
+
+  async function refresh(){
+    if (busy || document.hidden) return;
+    busy = true;
+    put("abiError", "");
+
+    try{
+      const url = new URL(apiUrl, window.location.origin);
+      const start = byId("start_date");
+      const end = byId("end_date");
+
+      if (start && start.value) url.searchParams.set("start_date", start.value);
+      if (end && end.value) url.searchParams.set("end_date", end.value);
+
+      const response = await fetch(url.toString(), {
+        method:"GET",
+        credentials:"same-origin",
+        cache:"no-store",
+        headers:{"Accept":"application/json"}
+      });
+
+      const data = await response.json();
+      if (!response.ok || !data.success){
+        throw new Error(data.error || ("Request failed: " + response.status));
+      }
+
+      const sales = data.sales_comparison || {};
+      const current = sales.current || {};
+      const previous = sales.previous_equal_length_period || {};
+      const forecast = data.forecast || {};
+      const customers = data.customer_intelligence || {};
+      const inventory = data.inventory_intelligence || {};
+      const subscriptions = data.subscription_intelligence || {};
+      const anomalies = data.anomalies || {};
+      const profitability = data.profitability || {};
+
+      put("abiCurrentCollected", money(current.collected));
+      put("abiCurrentOrders", "Orders: " + number(current.orders));
+      put("abiPreviousCollected", money(previous.collected));
+      put("abiPreviousOrders", "Orders: " + number(previous.orders));
+
+      const change = sales.collected_change_percent;
+      put("abiSalesChange", change === null || change === undefined
+        ? "Not available"
+        : (Number(change) > 0 ? "+" : "") + number(change) + "%");
+
+      put("abiForecast", forecast.available && forecast.next_month_baseline !== null
+        ? money(forecast.next_month_baseline)
+        : "Insufficient history");
+      put("abiForecastNote", forecast.note || "Forecast information unavailable.");
+
+      put("abiRepeatRate", number(customers.repeat_customer_rate_percent) + "%");
+      renderList("abiSegments", customers.segments, row => [
+        row.segment || "Unknown",
+        number(row.customers)
+      ], "No customer segments found.");
+
+      const lowStock = inventory.low_stock_products || [];
+      put("abiLowStockCount", number(inventory.low_stock_count) + " alert(s)");
+      renderList("abiInventory", lowStock, row => [
+        row.name || "Unknown product",
+        "Stock " + number(row.stock) + " / threshold " + number(row.threshold)
+      ], "No active products are below their configured threshold.");
+
+      renderList("abiSubscriptions", subscriptions.subscriptions, row => [
+        row.status || "Unknown",
+        number(row.total)
+      ], "No subscription records.");
+
+      renderList("abiPlans", subscriptions.plans, row => [
+        (row.status || "Unknown") + " ? " + number(row.total),
+        "Due " + money(row.amount_due)
+      ], "No subscription plans.");
+
+      renderList("abiDeliveries", subscriptions.deliveries, row => [
+        row.status || "Unknown",
+        number(row.total)
+      ], "No subscription deliveries.");
+
+      renderList("abiAnomalies", [
+        {label:"Cancelled COD orders with captured payment", value:anomalies.cancelled_cod_with_captured_payment},
+        {label:"Delivered Razorpay orders without paid status", value:anomalies.delivered_razorpay_without_paid_status},
+        {label:"Unapproved product reviews", value:anomalies.unapproved_product_reviews}
+      ], row => [row.label, number(row.value)], "No anomaly checks.");
+
+      renderList("abiMonthly", data.monthly_sales, row => [
+        row.month || "Unknown month",
+        money(row.collected) + " ? " + number(row.orders) + " orders"
+      ], "No monthly sales history in the selected date range.");
+
+      renderInsights(data.insights);
+
+      put("abiProfitability", profitability.available
+        ? "Purchase-cost data is available. " + (profitability.note || "")
+        : (profitability.note || "Unavailable: product purchase-cost data was not found. Profit and margin are not calculated."));
+
+      put("abiUpdated", data.updated_at
+        ? "Updated " + new Date(data.updated_at).toLocaleTimeString("en-IN")
+        : "Updated just now");
+
+    }catch(error){
+      put("abiError", "Advanced BI could not refresh: " + (error.message || "Unknown error"));
+    }finally{
+      busy = false;
+    }
+  }
+
+  ["start_date","end_date"].forEach(id => {
+    const field = byId(id);
+    if (field) field.addEventListener("change", refresh);
+  });
+
+  refresh();
+  timer = window.setInterval(refresh, 30000);
+
+  document.addEventListener("visibilitychange", function(){
+    if (!document.hidden) refresh();
+  });
+})();
+</script>
+
+{% endblock %}

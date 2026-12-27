@@ -1,0 +1,40 @@
+﻿{% extends "base.html" %}
+{% block title %}Subscription {{ plan.subscription_number }} | KIYARA Dairy{% endblock %}
+{% block content %}
+<div class="container" style="max-width:1100px;margin:30px auto;padding:0 16px">
+  <p><a href="{{ url_for('admin_subscriptions') }}">â† All subscriptions</a></p>
+  <h1>{{ plan.subscription_number }}</h1>
+  <p>{{ plan.customer_name }} Â· {{ plan.customer_email }} Â· {{ plan.status|replace('_',' ')|title }}</p>
+  <p>{{ plan.start_date }} to {{ plan.end_date }} Â· {{ plan.frequency|replace('_',' ')|title }} Â· {{ plan.payment_method|upper }}</p>
+  <p>Subtotal â‚¹{{ '%.2f'|format(plan.subtotal) }} Â· Fixed Subscription Charge â‚¹{{ '%.2f'|format(plan.fixed_subscription_charge) }} Â· Tax â‚¹{{ '%.2f'|format(plan.tax_amount) }} Â· Total â‚¹{{ '%.2f'|format(plan.total_amount) }}</p>
+  <h2>Products</h2><ul>{% for i in items %}<li>{{ i.product_name }} â€” {{ i.requested_quantity }} {{ i.requested_unit }} / delivery Â· â‚¹{{ '%.2f'|format(i.per_delivery_amount) }} per delivery Â· {{ i.planned_delivery_count }} deliveries</li>{% endfor %}</ul>
+  {% if plan.status == 'pending_approval' %}
+    <form method="post" action="{{ url_for('admin_approve_subscription',subscription_id=plan.id) }}">{% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}<button type="submit">Approve subscription</button></form>
+    <form method="post" action="{{ url_for('admin_reject_subscription',subscription_id=plan.id) }}">{% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}<input name="admin_note" placeholder="Reason (optional)"><button type="submit">Reject</button></form>
+  {% endif %}
+  <h2>Delivery schedule</h2>
+  {% for d in deliveries %}
+    <section style="border:1px solid #ddd;border-radius:12px;padding:14px;margin:12px 0">
+      <strong>{{ d.scheduled_date }} Â· {{ d.status|replace('_',' ')|title }}</strong>
+      <p>Planned subtotal â‚¹{{ '%.2f'|format(d.product_subtotal) }} Â· Fixed charge â‚¹{{ '%.2f'|format(d.fixed_subscription_charge) }} Â· Actual â‚¹{{ '%.2f'|format(d.actual_total) }}</p>
+      {% if plan.status == 'active' and d.status not in ['delivered','cancelled'] %}
+        <form method="post" action="{{ url_for('admin_update_subscription_delivery',delivery_id=d.id) }}">
+          {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+          {% for di in d['items'] %}
+            <label style="display:block;margin:8px 0">Actual {{ di.product_name }} quantity (planned {{ di.planned_quantity }} {{ di.unit }})
+              <input type="number" name="actual_quantity_{{ di.id }}" min="0" max="{{ di.planned_quantity }}" step="0.001" value="{{ di.planned_quantity }}"> {{ di.unit }}
+            </label>
+          {% endfor %}
+          <label>Status<select name="status"><option value="processing">Processing</option><option value="out_for_delivery">Out for delivery</option><option value="delivered">Delivered</option><option value="skipped">Skipped</option><option value="failed">Failed</option></select></label>
+          <label>Delivery note<input name="delivery_note" maxlength="500"></label>
+          <button type="submit">Update delivery</button>
+        </form>
+      {% endif %}
+      {% if d.status == 'delivered' and d.cod_collection_status == 'pending' %}
+        <form method="post" action="{{ url_for('admin_collect_subscription_cod',delivery_id=d.id) }}">{% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}<button type="submit">Record COD collection â‚¹{{ '%.2f'|format(d.actual_total) }}</button></form>
+      {% endif %}
+    </section>
+  {% endfor %}
+</div>
+{% endblock %}
+

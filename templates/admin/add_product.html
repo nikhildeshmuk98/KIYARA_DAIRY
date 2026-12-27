@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Product' if is_edit|default(false) else 'Add New Product' }} | KIYARA Dairy{% endblock %}
+{% block meta_description %}Create and update KIYARA Dairy product details, ingredients, package sizes, images and videos.{% endblock %}
+
+{% block head %}
+<style>
+.product-admin{width:min(1050px,94%);margin:32px auto 60px;color:#0f172a}
+.page-heading{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:22px}
+.page-heading h1{font-size:clamp(25px,4vw,34px);font-weight:850;margin:0}
+.page-heading p{color:#64748b;margin:7px 0 0;font-size:14px}
+.back-link,.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:800;border:0;cursor:pointer}
+.back-link{background:white;border:1px solid #e2e8f0;color:#1d4ed8}
+.product-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;box-shadow:0 8px 25px rgba(15,23,42,.045)}
+.card-heading{padding:22px 26px;border-bottom:1px solid #e2e8f0}
+.card-heading h2{margin:0;font-size:19px}.card-heading p{margin:6px 0 0;color:#64748b;font-size:13px}
+.product-form{padding:26px}
+.section-title{font-size:16px;font-weight:850;margin:4px 0 18px;color:#1e3a8a}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.field{min-width:0;margin-bottom:18px}.full{grid-column:1/-1}
+.field label{display:block;font-size:13px;font-weight:750;margin-bottom:8px;color:#334155}
+.control{box-sizing:border-box;width:100%;min-height:46px;padding:11px 13px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-size:14px;background:#fff}
+textarea.control{min-height:110px;resize:vertical}
+.help{display:block;color:#64748b;font-size:11px;margin-top:6px;line-height:1.5}
+.divider{border:0;border-top:1px solid #e2e8f0;margin:10px 0 24px}
+.ingredient-row{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end;padding:13px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:10px}
+.ingredient-row .field{margin:0}.remove-row{height:44px;padding:0 13px;border:0;border-radius:9px;background:#fee2e2;color:#b91c1c;font-weight:800;cursor:pointer}
+.add-row{border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;padding:10px 14px;border-radius:9px;font-weight:800;cursor:pointer}
+.upload-box{padding:18px;border:2px dashed #cbd5e1;background:#f8fafc;border-radius:13px}
+.preview{display:block;max-width:220px;max-height:170px;object-fit:contain;margin-top:12px;border-radius:10px}
+.existing-media{max-width:240px;max-height:160px;display:block;margin:10px 0;border-radius:10px}
+.actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:22px;padding-top:20px;border-top:1px solid #e2e8f0}
+.btn-primary{background:#1d4ed8;color:white}.btn-secondary{background:#f1f5f9;color:#334155}
+@media(max-width:650px){.grid{grid-template-columns:1fr;gap:0}.full{grid-column:auto}.product-form{padding:18px}.ingredient-row{grid-template-columns:1fr 1fr}.ingredient-row .name-field{grid-column:1/-1}.remove-row{height:42px}}
+</style>
+{% endblock %}
+
+{% block content %}
+{% set editing = is_edit|default(false) %}
+{% set p = product|default({}, true) %}
+{% set selected_package = request.form.get('package_type', p.package_type|default('bottle', true)) %}
+{% set selected_measure = request.form.get('package_measure', p.package_measure|default('ml', true)) %}
+<main class="product-admin">
+  <header class="page-heading">
+    <div>
+      <h1>{{ 'Edit Product' if editing else 'Add New Product' }}</h1>
+      <p>{{ 'Update the product information and save your changes.' if editing else 'Create a product listing for KIYARA Dairy customers.' }}</p>
+    </div>
+    <a class="back-link" href="{{ url_for('admin_products') }}">← Back to Products</a>
+  </header>
+
+  <section class="product-card">
+    <div class="card-heading">
+      <h2>Product Information</h2>
+      <p>Fields marked * are required. Product benefits should be accurate and admin-verified.</p>
+    </div>
+
+    <form class="product-form" method="POST"
+          action="{{ url_for('edit_product', product_id=p.id) if editing else url_for('admin_products') }}"
+          enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <h3 class="section-title">1. Basic Product Details</h3>
+      <div class="grid">
+        <div class="field">
+          <label for="name">Product Name *</label>
+          <input class="control" id="name" name="name" maxlength="180" required
+                 value="{{ request.form.get('name', p.name|default('', true)) }}" placeholder="Example: Kiyara Fresh Milk">
+        </div>
+        <div class="field">
+          <label for="category_id">Product Category *</label>
+          <select class="control" id="category_id" name="category_id" required>
+            <option value="">Select category</option>
+            {% for category in categories %}
+            <option value="{{ category.id }}"
+              {% if request.form.get('category_id', p.category_id|default('', true))|string == category.id|string %}selected{% endif %}>
+              {{ category.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field full">
+          <label for="description">Product Description</label>
+          <textarea class="control" id="description" name="description" maxlength="5000"
+                    placeholder="Describe the product, freshness, storage and other verified details.">{{ request.form.get('description', p.description|default('', true)) }}</textarea>
+        </div>
+        <div class="field full">
+          <label for="benefits">Product Benefits / Key Features</label>
+          <textarea class="control" id="benefits" name="benefits" maxlength="5000"
+                    placeholder="Enter accurate product information. Avoid unsupported medical or health claims.">{{ request.form.get('benefits', p.benefits|default('', true)) }}</textarea>
+        </div>
+      </div>
+
+      <hr class="divider">
+      <h3 class="section-title">2. Ingredients</h3>
+      <p class="help">Add each ingredient with its quantity and measurement unit. Ingredient rows are optional.</p>
+      <div id="ingredientsContainer">
+        {% set rows = request.form.getlist('ingredient_name[]') if request.method == 'POST' else [] %}
+        {% if rows %}
+          {% for name in rows %}
+          <div class="ingredient-row">
+            <div class="field name-field"><label>Ingredient Name</label><input class="control" name="ingredient_name[]" maxlength="180" value="{{ name }}" placeholder="Ingredient"></div>
+            <div class="field"><label>Quantity</label><input class="control" type="number" name="ingredient_quantity[]" min="0.001" step="0.001" value="{{ request.form.getlist('ingredient_quantity[]')[loop.index0] if request.form.getlist('ingredient_quantity[]')|length >= loop.index else '' }}" placeholder="Quantity"></div>
+            <div class="field"><label>Unit</label><select class="control" name="ingredient_unit[]"><option value="">Unit</option>{% for u in ['mg','g','kg','ml','l','piece','tbsp','tsp'] %}<option value="{{ u }}" {% if request.form.getlist('ingredient_unit[]')|length >= loop.index and request.form.getlist('ingredient_unit[]')[loop.index0] == u %}selected{% endif %}>{{ u }}</option>{% endfor %}</select></div>
+            <button type="button" class="remove-row" aria-label="Remove ingredient">Remove</button>
+          </div>
+          {% endfor %}
+        {% elif ingredients %}
+          {% for ingredient in ingredients %}
+          <div class="ingredient-row">
+            <div class="field name-field"><label>Ingredient Name</label><input class="control" name="ingredient_name[]" maxlength="180" value="{{ ingredient.ingredient_name }}" placeholder="Ingredient"></div>
+            <div class="field"><label>Quantity</label><input class="control" type="number" name="ingredient_quantity[]" min="0.001" step="0.001" value="{{ ingredient.quantity }}" placeholder="Quantity"></div>
+            <div class="field"><label>Unit</label><select class="control" name="ingredient_unit[]"><option value="">Unit</option>{% for u in ['mg','g','kg','ml','l','piece','tbsp','tsp'] %}<option value="{{ u }}" {% if ingredient.unit == u %}selected{% endif %}>{{ u }}</option>{% endfor %}</select></div>
+            <button type="button" class="remove-row" aria-label="Remove ingredient">Remove</button>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="ingredient-row">
+            <div class="field name-field"><label>Ingredient Name</label><input class="control" name="ingredient_name[]" maxlength="180" placeholder="Example: Milk"></div>
+            <div class="field"><label>Quantity</label><input class="control" type="number" name="ingredient_quantity[]" min="0.001" step="0.001" placeholder="Quantity"></div>
+            <div class="field"><label>Unit</label><select class="control" name="ingredient_unit[]"><option value="">Unit</option>{% for u in ['mg','g','kg','ml','l','piece','tbsp','tsp'] %}<option value="{{ u }}">{{ u }}</option>{% endfor %}</select></div>
+            <button type="button" class="remove-row" aria-label="Remove ingredient">Remove</button>
+          </div>
+        {% endif %}
+      </div>
+      <button type="button" class="add-row" id="addIngredient">+ Add Another Ingredient</button>
+
+      <hr class="divider">
+      <h3 class="section-title">3. Package, Price and Stock</h3>
+      <div class="grid">
+        <div class="field">
+          <label for="package_type">Selling Package Type *</label>
+          <select class="control" id="package_type" name="package_type" required>
+            {% for val, label in [('packet','Packet'),('bottle','Bottle'),('box','Box')] %}
+            <option value="{{ val }}" {% if selected_package == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="package_quantity">Package Quantity *</label>
+          <select class="control" id="package_quantity" name="package_quantity" required>
+            {% for q in [250,500,1000] %}
+            <option value="{{ q }}" {% if request.form.get('package_quantity', p.package_quantity|default(1000, true))|string == q|string %}selected{% endif %}>{{ q }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="package_measure">Measurement *</label>
+          <select class="control" id="package_measure" name="package_measure" required>
+            <option value="ml" {% if selected_measure == 'ml' %}selected{% endif %}>Millilitres (ml)</option>
+            <option value="g" {% if selected_measure == 'g' %}selected{% endif %}>Grams (g)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="price">Product Price (₹) *</label>
+          <input class="control" type="number" id="price" name="price" min="0.01" max="99999999.99" step="0.01" required
+                 value="{{ request.form.get('price', p.price|default('', true)) }}" placeholder="Example: 40.00">
+        </div>
+        <div class="field">
+          <label for="stock_quantity">Available Stock *</label>
+          <input class="control" type="number" id="stock_quantity" name="stock_quantity" min="0" step="1" required
+                 value="{{ request.form.get('stock_quantity', p.stock_quantity|default('', true)) }}" placeholder="Example: 100">
+        </div>
+      </div>
+
+      <hr class="divider">
+      <h3 class="section-title">4. Product Image</h3>
+      {% if editing and p.image_url %}<p class="help">Current image:</p><img class="existing-media" src="{{ p.image_url }}" alt="Current {{ p.name }} image">{% endif %}
+      <div class="field">
+        <label for="image">Upload Product Image {% if not editing %}(optional){% endif %}</label>
+        <div class="upload-box">
+          <input class="control" type="file" id="image" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+          <img id="imagePreview" class="preview" alt="Selected product image preview" hidden>
+        </div>
+        <span class="help">JPG, JPEG, PNG or WEBP. Maximum 5 MB. {% if editing %}Leave empty to keep the current image.{% endif %}</span>
+      </div>
+
+      <hr class="divider">
+      <h3 class="section-title">5. Optional Product Video</h3>
+      {% if editing and p.video_url %}<p class="help">Current video:</p><video class="existing-media" controls src="{{ p.video_url }}"></video>{% endif %}
+      <div class="field">
+        <label for="video">Upload Product Video</label>
+        <div class="upload-box"><input class="control" type="file" id="video" name="video" accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime"></div>
+        <span class="help">MP4, WEBM or MOV. Maximum 50 MB. {% if editing %}Leave empty to keep the current video.{% endif %}</span>
+      </div>
+
+      <div class="actions">
+        <a class="btn btn-secondary" href="{{ url_for('admin_products') }}">Cancel</a>
+        <button class="btn btn-secondary" type="reset">Reset Form</button>
+        <button class="btn btn-primary" type="submit">{{ 'Save Changes' if editing else 'Add Product' }}</button>
+      </div>
+    </form>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const container = document.getElementById("ingredientsContainer");
+  const addButton = document.getElementById("addIngredient");
+  function bindRemove(button) {
+    button.addEventListener("click", function () {
+      const rows = container.querySelectorAll(".ingredient-row");
+      if (rows.length > 1) button.closest(".ingredient-row").remove();
+      else button.closest(".ingredient-row").querySelectorAll("input").forEach(input => input.value = "");
+    });
+  }
+  container.querySelectorAll(".remove-row").forEach(bindRemove);
+  addButton.addEventListener("click", function () {
+    const row = document.createElement("div");
+    row.className = "ingredient-row";
+    row.innerHTML = `
+      <div class="field name-field"><label>Ingredient Name</label><input class="control" name="ingredient_name[]" maxlength="180" placeholder="Ingredient"></div>
+      <div class="field"><label>Quantity</label><input class="control" type="number" name="ingredient_quantity[]" min="0.001" step="0.001" placeholder="Quantity"></div>
+      <div class="field"><label>Unit</label><select class="control" name="ingredient_unit[]"><option value="">Unit</option><option>mg</option><option>g</option><option>kg</option><option>ml</option><option>l</option><option>piece</option><option>tbsp</option><option>tsp</option></select></div>
+      <button type="button" class="remove-row" aria-label="Remove ingredient">Remove</button>`;
+    container.appendChild(row);
+    bindRemove(row.querySelector(".remove-row"));
+  });
+
+  const imageInput = document.getElementById("image");
+  const preview = document.getElementById("imagePreview");
+  imageInput.addEventListener("change", function () {
+    const file = this.files && this.files[0];
+    if (!file) { preview.hidden = true; preview.removeAttribute("src"); return; }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      alert("Choose a JPG, PNG or WEBP image of 5 MB or less.");
+      this.value = ""; preview.hidden = true; return;
+    }
+    preview.src = URL.createObjectURL(file);
+    preview.hidden = false;
+  });
+  document.getElementById("video").addEventListener("change", function () {
+    const file = this.files && this.files[0];
+    if (!file) return;
+    if (!["video/mp4", "video/webm", "video/quicktime"].includes(file.type) || file.size > 50 * 1024 * 1024) {
+      alert("Choose an MP4, WEBM or MOV video of 50 MB or less.");
+      this.value = "";
+    }
+  });
+})();
+</script>
+{% endblock %}

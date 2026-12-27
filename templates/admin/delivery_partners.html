@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Delivery Partners | KIYARA Dairy{% endblock %}
+{% block content %}
+<style>
+.dp-wrap{max-width:1150px;margin:30px auto;padding:0 16px 50px}
+.dp-card{background:var(--white,#fff);border:1px solid var(--line,#ddd);border-radius:16px;padding:22px;margin-bottom:22px;box-shadow:var(--shadow,0 5px 20px #0001)}
+.dp-card h1,.dp-card h2{margin-top:0;color:var(--ink,#172554)}
+.dp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.dp-field label{display:block;font-weight:700;margin-bottom:6px}
+.dp-field input{width:100%;padding:12px;border:1px solid var(--line,#ccd4df);border-radius:9px}
+.dp-field.full{grid-column:1/-1}
+.dp-btn{border:0;border-radius:9px;padding:11px 17px;background:#1d4ed8;color:#fff;font-weight:700;cursor:pointer}
+.dp-btn.secondary{background:#475569}
+.dp-table-wrap{overflow-x:auto}
+.dp-table{width:100%;border-collapse:collapse;min-width:650px}
+.dp-table th,.dp-table td{padding:12px;text-align:left;border-bottom:1px solid var(--line,#ddd)}
+.dp-status{font-weight:800}
+.dp-active{color:#15803d}.dp-inactive{color:#b91c1c}
+.dp-actions{display:flex;gap:8px;align-items:center}
+@media(max-width:650px){.dp-grid{grid-template-columns:1fr}.dp-field.full{grid-column:auto}.dp-card{padding:16px}}
+</style>
+
+<main class="dp-wrap">
+  <section class="dp-card">
+    <h1>Delivery Partner Management</h1>
+    <p>Create a secure login for a KIYARA delivery partner. Partner registration is not public.</p>
+
+    <form method="POST" class="dp-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="dp-field">
+        <label for="full_name">Partner full name</label>
+        <input id="full_name" name="full_name" maxlength="120" required autocomplete="name">
+      </div>
+
+      <div class="dp-field">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" maxlength="190" required autocomplete="email">
+      </div>
+
+      <div class="dp-field">
+        <label for="phone">Phone number</label>
+        <input id="phone" name="phone" type="tel" inputmode="numeric" minlength="10" maxlength="15" pattern="[0-9]{10,15}" required>
+      </div>
+
+      <div class="dp-field">
+        <label for="password">Temporary password (minimum 12 characters)</label>
+        <input id="password" name="password" type="password" minlength="12" required autocomplete="new-password">
+      </div>
+
+      <div class="dp-field full">
+        <button class="dp-btn" type="submit">Create Delivery Partner</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="dp-card">
+    <h2>Registered Delivery Partners</h2>
+    {% if partners %}
+      <div class="dp-table-wrap">
+        <table class="dp-table">
+          <thead>
+            <tr><th>Partner</th><th>Contact</th><th>Account</th><th>Last login</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {% for partner in partners %}
+              <tr>
+                <td><strong>{{ partner.full_name|e }}</strong><br><small>ID: {{ partner.id }}</small></td>
+                <td>{{ partner.email|e }}<br>{{ partner.phone|e }}</td>
+                <td>
+                  {% if partner.is_active %}
+                    <span class="dp-status dp-active">Active</span>
+                  {% else %}
+                    <span class="dp-status dp-inactive">Inactive</span>
+                  {% endif %}
+                </td>
+                <td>{{ partner.last_login_at or 'Never logged in' }}</td>
+                <td>
+                  <form method="POST" action="{{ url_for('admin_toggle_delivery_partner', partner_id=partner.id) }}" class="dp-actions">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% if partner.is_active %}
+                      <input type="hidden" name="is_active" value="0">
+                      <button class="dp-btn secondary" type="submit">Deactivate</button>
+                    {% else %}
+                      <input type="hidden" name="is_active" value="1">
+                      <button class="dp-btn" type="submit">Activate</button>
+                    {% endif %}
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p>No delivery partner accounts have been created yet.</p>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

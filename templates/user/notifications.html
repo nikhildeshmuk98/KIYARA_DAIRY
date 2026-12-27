@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Notifications | KIYARA Dairy{% endblock %}
+{% block content %}
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+.kyn{--bg:#f3f7fd;--card:#fff;--soft:#eef4ff;--ink:#0c1c3d;--mut:#5b6b8c;--line:#d8e3f6;--blue:#2563eb;--gold:#b98a2e;--shadow:0 16px 38px -22px rgba(20,55,130,.4);
+  background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif;min-height:80vh;padding:28px 16px 60px;transition:background .3s,color .3s}
+html[data-theme="dark"] .kyn{--bg:#061026;--card:#0d1b38;--soft:#12244a;--ink:#eef4ff;--mut:#9db0d6;--line:#22386a;--blue:#60a5fa;--gold:#e5bd6a;--shadow:0 20px 45px -22px rgba(0,0,0,.85);color-scheme:dark}
+.kyn *{box-sizing:border-box}
+.kyn .wrap{max-width:860px;margin:auto}
+.kyn .hero{position:relative;overflow:hidden;border-radius:28px;padding:34px 30px 54px;color:#fff;background:linear-gradient(125deg,#0a1f55,#1d4ed8 65%,#4f8ff7);box-shadow:var(--shadow)}
+.kyn h1{font:600 clamp(2rem,5vw,3rem)/1.1 Fraunces,Georgia,serif;color:#fff;margin:0}
+.kyn .hero p{color:#dbe8ff;margin:10px 0 0}
+.kyn .hero svg{position:absolute;left:0;bottom:-1px;width:100%;height:32px;fill:var(--bg)}
+.kyn .mode{float:right;margin:-14px -8px 8px 12px}
+.kyn .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:22px 0}
+.kyn .bar form,.kyn .item form{margin:0}
+.kyn .tabs{display:flex;gap:4px;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:999px}
+.kyn button,.kyn .open{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 20px;border-radius:999px;border:1.5px solid transparent;font:800 .88rem Manrope,sans-serif;cursor:pointer;text-decoration:none;transition:transform .2s,filter .2s,box-shadow .2s}
+.kyn .tab{background:transparent;color:var(--mut);min-height:38px}
+.kyn .tab[aria-pressed="true"],.kyn .primary,.kyn .open{color:#fff;background:linear-gradient(135deg,#1746c9,#3b82f6);box-shadow:0 12px 22px -12px #2563eb}
+.kyn .ghost{color:var(--blue);background:var(--soft);border-color:var(--line)}
+.kyn .mode{color:#fff;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4);min-height:40px}
+.kyn button:hover,.kyn .open:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.kyn button:active{transform:scale(.97)}
+.kyn button:focus-visible,.kyn a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.kyn .item{display:flex;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:14px;box-shadow:var(--shadow)}
+.kyn .item.unread{border-color:var(--blue);border-left-width:5px}
+.kyn .icon{flex:0 0 48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:1.35rem;background:var(--soft)}
+.kyn .body{flex:1;min-width:0;overflow-wrap:anywhere}
+.kyn .head{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.kyn .head strong{font:600 1.12rem Fraunces,Georgia,serif}
+.kyn .new{font-size:.72rem;font-weight:800;color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:3px 11px}
+.kyn .body p{margin:8px 0;color:var(--mut);line-height:1.65}
+.kyn small{color:var(--mut)}
+.kyn .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.kyn .empty{text-align:center;padding:52px 20px;background:var(--card);border:1.5px dashed var(--line);border-radius:22px}
+.kyn .empty b{display:block;font-size:2.6rem;margin-bottom:8px}
+.kyn [hidden]{display:none!important}
+@media(max-width:600px){.kyn{padding:14px 10px 40px}.kyn .hero{padding:28px 18px 48px}.kyn .item{padding:15px;gap:11px}.kyn .icon{flex-basis:38px;height:38px;font-size:1.05rem}}
+@media(prefers-reduced-motion:reduce){.kyn *{transition:none!important}}
+</style>
+
+{% set unread = notifications|rejectattr('is_read')|list|length %}
+<div class="kyn"><div class="wrap">
+  <header class="hero">
+    <button type="button" class="mode" id="themeBtn">Dark mode</button>
+    <h1>Notifications</h1>
+    <p>{% if unread %}You have {{ unread }} unread notification{{ 's' if unread != 1 }}.{% else %}You're all caught up.{% endif %}</p>
+    <svg viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22C200 48 380 0 620 18S1010 44 1200 12V40H0Z"/></svg>
+  </header>
+
+  <div class="bar">
+    <div class="tabs">
+      <button type="button" class="tab" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" class="tab" data-filter="unread" aria-pressed="false">Unread ({{ unread }})</button>
+    </div>
+    {% if unread %}
+    <form method="post" action="{{ url_for('mark_all_notifications_read') }}">
+      {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+      <button type="submit" class="primary">✓ Mark all as read</button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% for n in notifications %}
+  <article class="item {{ 'unread' if not n.is_read }}">
+    <div class="icon" aria-hidden="true">{{ '🔔' if not n.is_read else '🥛' }}</div>
+    <div class="body">
+      <div class="head"><strong>{{ n.title }}</strong>{% if not n.is_read %}<span class="new">New</span>{% endif %}</div>
+      <p>{{ n.message }}</p>
+      <small>{{ n.created_at }}</small>
+      {% if n.link_url or not n.is_read %}
+      <div class="acts">
+        {% if n.link_url %}<a class="open" href="{{ n.link_url }}">Open</a>{% endif %}
+        {% if not n.is_read %}
+        <form method="post" action="{{ url_for('mark_notification_read',notification_id=n.id) }}">
+          {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+          <button type="submit" class="ghost">Mark as read</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </article>
+  {% else %}
+  <div class="empty"><b>🔔</b>No notifications yet. Order and subscription updates will show up here.</div>
+  {% endfor %}
+  <div class="empty" id="noUnread" hidden><b>✅</b>No unread notifications.</div>
+</div></div>
+
+<script>
+(() => {
+  const root = document.documentElement, themeBtn = document.getElementById('themeBtn');
+  const label = () => themeBtn.textContent = root.dataset.theme === 'dark' ? '☀️ Light mode' : '🌙 Dark mode';
+  let saved; try { saved = localStorage.getItem('kiyara-theme'); } catch (e) {}
+  if (saved) root.dataset.theme = saved;
+  label();
+  themeBtn.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('kiyara-theme', root.dataset.theme); } catch (e) {}
+    label();
+  });
+
+  const tabs = document.querySelectorAll('.kyn .tab');
+  const items = document.querySelectorAll('.kyn .item');
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    const onlyUnread = tab.dataset.filter === 'unread';
+    tabs.forEach(t => t.setAttribute('aria-pressed', String(t === tab)));
+    items.forEach(i => i.hidden = onlyUnread && !i.classList.contains('unread'));
+    document.getElementById('noUnread').hidden = !(onlyUnread && items.length && !document.querySelector('.kyn .item.unread'));
+  }));
+})();
+</script>
+{% endblock %}

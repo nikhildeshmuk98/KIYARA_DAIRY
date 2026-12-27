@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Subscription Payment | KIYARA Dairy{% endblock %}
+{% block content %}
+<div class="container" style="max-width:650px;margin:35px auto;padding:20px">
+  <h1>Complete Subscription Advance Payment</h1>
+  <p>{{ plan.subscription_number }}</p><h2>₹{{ '%.2f'|format(plan.total_amount) }}</h2>
+  <p>Your subscription is approved. Pay the full amount to activate the delivery schedule.</p>
+  <button id="paySubscription">Pay with Razorpay</button>
+</div>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+(() => {
+  const button=document.getElementById('paySubscription');
+  button.addEventListener('click',()=>{
+    const options={key:{{ razorpay_key_id|tojson }},amount:{{ (plan.total_amount * 100)|int }},currency:'INR',name:'KIYARA Dairy',description:'Subscription {{ plan.subscription_number }}',order_id:{{ plan.provider_order_id|tojson }},handler:function(response){
+      const form=document.createElement('form');form.method='POST';form.action={{ url_for('subscription_payment_verify',subscription_id=plan.id)|tojson }};
+      const values={razorpay_payment_id:response.razorpay_payment_id,razorpay_order_id:response.razorpay_order_id,razorpay_signature:response.razorpay_signature};
+      Object.entries(values).forEach(([k,v])=>{const i=document.createElement('input');i.type='hidden';i.name=k;i.value=v;form.appendChild(i)});
+      const csrf={{ (csrf_token() if csrf_token is defined else '')|tojson }};if(csrf){const i=document.createElement('input');i.type='hidden';i.name='csrf_token';i.value=csrf;form.appendChild(i)}document.body.appendChild(form);form.submit();
+    }};new Razorpay(options).open();
+  });
+})();
+</script>
+{% endblock %}
