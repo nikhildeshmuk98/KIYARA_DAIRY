@@ -1784,12 +1784,24 @@ def _send_order_emails(order_id, event_type="placed"):
         port = int(os.getenv("MAIL_PORT", "587"))
         username = (os.getenv("MAIL_USERNAME") or "").strip()
         password = (os.getenv("MAIL_PASSWORD") or "").strip()
-        sender = (os.getenv("MAIL_DEFAULT_SENDER") or username).strip()
+        bridge_url = (os.getenv("KIYARA_EMAIL_WEB_APP_URL") or "").strip()
+        bridge_token = (os.getenv("KIYARA_API_TOKEN") or "").strip()
+        sender = (
+            os.getenv("MAIL_DEFAULT_SENDER") or username
+            or "kiyaratonemilk@gmail.com"
+        ).strip()
         use_ssl = (
             os.getenv("MAIL_USE_SSL", "0").strip() == "1" or port == 465
         )
+        use_https_bridge = bool(bridge_url and bridge_token)
 
-        if not username or not password or not sender:
+        if bool(bridge_url) != bool(bridge_token):
+            raise RuntimeError(
+                "KIYARA HTTPS email bridge configuration is incomplete. "
+                "Check KIYARA_EMAIL_WEB_APP_URL and KIYARA_API_TOKEN."
+            )
+
+        if not use_https_bridge and (not username or not password or not sender):
             raise RuntimeError(
                 "Order email SMTP configuration is incomplete. "
                 "Check MAIL_USERNAME, MAIL_PASSWORD and MAIL_DEFAULT_SENDER."
@@ -1844,6 +1856,64 @@ def _send_order_emails(order_id, event_type="placed"):
         context = ssl.create_default_context()
 
         def send_message(message, recipient_label):
+            if use_https_bridge:
+                body_part = (
+                    message.get_body(preferencelist=("plain",))
+                    if message.is_multipart()
+                    else message
+                )
+                if body_part is None:
+                    raise RuntimeError("Email plain-text body is missing.")
+
+                payload = {
+                    "token": bridge_token,
+                    "to": str(message["To"]),
+                    "subject": str(message["Subject"]),
+                    "body": body_part.get_content(),
+                }
+
+                for part in message.iter_attachments():
+                    filename = part.get_filename()
+                    attachment_bytes = part.get_payload(decode=True)
+                    if filename and attachment_bytes is not None:
+                        import base64
+                        payload["pdf_base64"] = base64.b64encode(
+                            attachment_bytes
+                        ).decode("ascii")
+                        payload["pdf_filename"] = filename
+                        break
+
+                api_request = Request(
+                    bridge_url,
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+
+                with urlopen(api_request, timeout=45) as response:
+                    response_text = response.read().decode("utf-8")
+
+                try:
+                    result = json.loads(response_text)
+                except json.JSONDecodeError as exc:
+                    raise RuntimeError(
+                        "Email bridge returned an unexpected response."
+                    ) from exc
+
+                if result.get("success") is not True:
+                    raise RuntimeError(
+                        "Email bridge rejected the message: "
+                        + str(result.get("error", "Unknown error"))
+                    )
+
+                current_app.logger.info(
+                    "Order email accepted by HTTPS bridge: "
+                    "order=%s recipient_type=%s",
+                    order_number,
+                    recipient_label
+                )
+                return
+
             if use_ssl:
                 with smtplib.SMTP_SSL(
                     host, port, context=context, timeout=25
