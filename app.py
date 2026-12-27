@@ -11551,7 +11551,64 @@ def admin_update_order_status(order_id):
 
 
 def _send_cod_cash_otp_email(email, customer_name, order_number, otp):
-    """Send a short-lived cash collection verification code to the customer."""
+    """Send COD cash verification OTP using HTTPS bridge or local SMTP."""
+    bridge_url = (os.getenv("KIYARA_EMAIL_WEB_APP_URL") or "").strip()
+    bridge_token = (os.getenv("KIYARA_API_TOKEN") or "").strip()
+
+    if bool(bridge_url) != bool(bridge_token):
+        raise RuntimeError(
+            "KIYARA HTTPS email bridge configuration is incomplete."
+        )
+
+    message = EmailMessage()
+    message["Subject"] = f"KIYARA Dairy - Cash payment OTP for {order_number}"
+    message["To"] = email
+    message.set_content(
+        f"Hello {customer_name or 'Customer'},\n\n"
+        f"Your verification code for confirming cash received for order "
+        f"{order_number} is: {otp}\n\n"
+        "This code expires in 5 minutes and can be used only once. "
+        "Do not share this code with anyone.\n\nKIYARA Dairy"
+    )
+
+    if bridge_url and bridge_token:
+        payload = {
+            "token": bridge_token,
+            "to": str(email),
+            "subject": str(message["Subject"]),
+            "body": message.get_content(),
+        }
+
+        api_request = Request(
+            bridge_url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+
+        with urlopen(api_request, timeout=45) as response:
+            response_text = response.read().decode("utf-8")
+
+        try:
+            result = json.loads(response_text)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(
+                "Email bridge returned an unexpected response."
+            ) from exc
+
+        if result.get("success") is not True:
+            raise RuntimeError(
+                "Email bridge rejected COD OTP: "
+                + str(result.get("error", "Unknown error"))
+            )
+
+        current_app.logger.info(
+            "COD cash OTP email accepted by HTTPS bridge: order=%s",
+            order_number
+        )
+        return
+
+    # SMTP fallback for local environments without the HTTPS bridge.
     host = (os.getenv("MAIL_SERVER") or "smtp.gmail.com").strip()
     port = int(os.getenv("MAIL_PORT", "587"))
     username = (os.getenv("MAIL_USERNAME") or "").strip()
@@ -11562,18 +11619,9 @@ def _send_cod_cash_otp_email(email, customer_name, order_number, otp):
     if not all([username, password, sender]):
         raise RuntimeError("SMTP settings are incomplete; cash OTP email cannot be sent.")
 
-    message = EmailMessage()
-    message["Subject"] = f"KIYARA Dairy - Cash payment OTP for {order_number}"
     message["From"] = sender
-    message["To"] = email
-    message.set_content(
-        f"Hello {customer_name or 'Customer'},\n\n"
-        f"Your verification code for confirming cash received for order {order_number} is: {otp}\n\n"
-        "This code expires in 5 minutes and can be used only once. "
-        "Do not share this code with anyone.\n\nKIYARA Dairy"
-    )
-
     context = ssl.create_default_context()
+
     if use_ssl:
         with smtplib.SMTP_SSL(host, port, context=context, timeout=25) as server:
             server.login(username, password)
@@ -11585,6 +11633,7 @@ def _send_cod_cash_otp_email(email, customer_name, order_number, otp):
             server.ehlo()
             server.login(username, password)
             refused = server.send_message(message)
+
     if refused:
         raise RuntimeError("SMTP refused the customer cash OTP email.")
 
