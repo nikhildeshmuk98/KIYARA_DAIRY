@@ -11312,6 +11312,7 @@ def admin_update_order_status(order_id):
         return redirect(url_for("admin_orders"))
 
     # Send detailed email with PDF invoice after successful commit.
+    email_sent = False
     try:
         customer = query_one(
             """
@@ -11323,54 +11324,35 @@ def admin_update_order_status(order_id):
         )
 
         if customer and customer.get("email"):
-
             customer_email = customer["email"].strip()
             customer_name = customer.get("full_name") or "Customer"
 
-            # Generate PDF invoice for EVERY order status.
-            invoice_pdf, invoice_order = _build_order_invoice_pdf(
-                order_id
-            )
-
+            invoice_pdf, invoice_order = _build_order_invoice_pdf(order_id)
             order_number = invoice_order["order_number"]
-
-            readable_status = new_status.replace(
-                "_", " "
-            ).title()
+            readable_status = new_status.replace("_", " ").title()
 
             payment_method = str(
                 invoice_order.get("payment_method") or "Not available"
             ).upper()
-
             payment_status = str(
                 invoice_order.get("payment_status") or "Pending"
             ).upper()
 
-            subtotal = Decimal(
-                str(invoice_order.get("subtotal") or 0)
-            )
-
+            subtotal = Decimal(str(invoice_order.get("subtotal") or 0))
             delivery_charge = Decimal(
                 str(invoice_order.get("delivery_charge") or 0)
             )
-
             discount_amount = Decimal(
                 str(invoice_order.get("discount_amount") or 0)
             )
-
             total_amount = Decimal(
                 str(invoice_order.get("total_amount") or 0)
             )
 
-            # Get product details for the email body.
             invoice_items = query_all(
                 """
-                SELECT
-                    product_name,
-                    quantity,
-                    unit_label,
-                    unit_price,
-                    line_total
+                SELECT product_name, quantity, unit_label,
+                       unit_price, line_total
                 FROM order_items
                 WHERE order_id=%s
                 ORDER BY id
@@ -11379,17 +11361,15 @@ def admin_update_order_status(order_id):
             )
 
             product_lines = []
-
             for item in invoice_items:
-                product_name = item.get("product_name") or "Product"
-                quantity = item.get("quantity") or 0
-                unit_label = item.get("unit_label") or ""
-
                 product_lines.append(
-                    f"- {product_name} | "
-                    f"Quantity: {quantity} {unit_label} | "
-                    f"Unit Price: Rs. {Decimal(str(item['unit_price'])):.2f} | "
-                    f"Total: Rs. {Decimal(str(item['line_total'])):.2f}"
+                    f"- {item.get('product_name') or 'Product'} | "
+                    f"Quantity: {item.get('quantity') or 0} "
+                    f"{item.get('unit_label') or ''} | "
+                    f"Unit Price: Rs. "
+                    f"{Decimal(str(item['unit_price'])):.2f} | "
+                    f"Total: Rs. "
+                    f"{Decimal(str(item['line_total'])):.2f}"
                 )
 
             products_text = (
@@ -11425,28 +11405,24 @@ def admin_update_order_status(order_id):
             )
 
             email_message = EmailMessage()
-
             email_message["Subject"] = (
                 f"KIYARA Dairy - Order {order_number} - {readable_status}"
             )
 
-            sender = os.getenv(
-                "MAIL_DEFAULT_SENDER",
-                os.getenv("MAIL_USERNAME", "")
-            )
+            sender = (
+                os.getenv("MAIL_DEFAULT_SENDER")
+                or os.getenv("MAIL_USERNAME")
+                or "kiyaratonemilk@gmail.com"
+            ).strip()
 
             email_message["From"] = sender
             email_message["To"] = customer_email
 
-            # Send a copy to the business email, without duplicate recipients.
             business_email = "kiyaratonemilk@gmail.com"
-
             if customer_email.lower() != business_email.lower():
                 email_message["Cc"] = business_email
 
             email_message.set_content(email_body)
-
-            # Attach invoice for ALL statuses, not just Delivered.
             email_message.add_attachment(
                 invoice_pdf,
                 maintype="application",
@@ -11454,87 +11430,136 @@ def admin_update_order_status(order_id):
                 filename=f"KIYARA-Invoice-{order_number}.pdf"
             )
 
-            host = os.getenv(
-                "MAIL_SERVER",
-                "smtp.gmail.com"
-            )
+            bridge_url = (
+                os.getenv("KIYARA_EMAIL_WEB_APP_URL") or ""
+            ).strip()
+            bridge_token = (
+                os.getenv("KIYARA_API_TOKEN") or ""
+            ).strip()
 
-            port = int(
-                os.getenv("MAIL_PORT", "587")
-            )
+            if bool(bridge_url) != bool(bridge_token):
+                raise RuntimeError(
+                    "KIYARA HTTPS email bridge configuration is incomplete."
+                )
 
-            username = os.getenv(
-                "MAIL_USERNAME", ""
-            )
+            if bridge_url and bridge_token:
+                import base64
 
-            password = os.getenv(
-                "MAIL_PASSWORD", ""
-            )
+                body_part = email_message.get_body(
+                    preferencelist=("plain",)
+                )
+                if body_part is None:
+                    raise RuntimeError("Order email body is missing.")
 
-            use_ssl = (
-                os.getenv("MAIL_USE_SSL", "0") == "1"
-                or port == 465
-            )
+                payload = {
+                    "token": bridge_token,
+                    "to": customer_email,
+                    "subject": str(email_message["Subject"]),
+                    "body": body_part.get_content(),
+                }
 
-            if username and password:
+                if email_message.get("Cc"):
+                    payload["cc"] = str(email_message["Cc"])
+
+                for part in email_message.iter_attachments():
+                    filename = part.get_filename()
+                    attachment_bytes = part.get_payload(decode=True)
+
+                    if filename and attachment_bytes is not None:
+                        payload["pdf_base64"] = base64.b64encode(
+                            attachment_bytes
+                        ).decode("ascii")
+                        payload["pdf_filename"] = filename
+                        break
+
+                if "pdf_base64" not in payload:
+                    raise RuntimeError(
+                        "Order invoice PDF attachment is missing."
+                    )
+
+                api_request = Request(
+                    bridge_url,
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST"
+                )
+
+                with urlopen(api_request, timeout=45) as response:
+                    response_text = response.read().decode("utf-8")
+
+                try:
+                    bridge_result = json.loads(response_text)
+                except json.JSONDecodeError as exc:
+                    raise RuntimeError(
+                        "Order email bridge returned an invalid response."
+                    ) from exc
+
+                if bridge_result.get("success") is not True:
+                    raise RuntimeError(
+                        "Order email bridge rejected the message: "
+                        + str(bridge_result.get("error", "Unknown error"))
+                    )
+
+                email_sent = True
+                current_app.logger.info(
+                    "Order status email with PDF accepted by HTTPS bridge: "
+                    "order=%s status=%s",
+                    order_number,
+                    new_status
+                )
+
+            else:
+                host = (
+                    os.getenv("MAIL_SERVER") or "smtp.gmail.com"
+                ).strip()
+                port = int(os.getenv("MAIL_PORT", "587"))
+                username = (os.getenv("MAIL_USERNAME") or "").strip()
+                password = (os.getenv("MAIL_PASSWORD") or "").strip()
+                use_ssl = (
+                    os.getenv("MAIL_USE_SSL", "0").strip() == "1"
+                    or port == 465
+                )
+
+                if not all([username, password, sender]):
+                    raise RuntimeError(
+                        "SMTP settings are incomplete; order email not sent."
+                    )
 
                 context = ssl.create_default_context()
 
                 if use_ssl:
                     with smtplib.SMTP_SSL(
-                        host,
-                        port,
-                        context=context,
-                        timeout=25
+                        host, port, context=context, timeout=25
                     ) as server:
-
                         server.login(username, password)
-
-                        refused = server.send_message(
-                            email_message
-                        )
-
+                        refused = server.send_message(email_message)
                 else:
                     with smtplib.SMTP(
-                        host,
-                        port,
-                        timeout=25
+                        host, port, timeout=25
                     ) as server:
-
                         server.ehlo()
                         server.starttls(context=context)
                         server.ehlo()
-
                         server.login(username, password)
-
-                        refused = server.send_message(
-                            email_message
-                        )
+                        refused = server.send_message(email_message)
 
                 if refused:
-                    current_app.logger.error(
-                        "Some order email recipients were refused: order=%s",
-                        order_number
-                    )
-                else:
-                    current_app.logger.info(
-                        "Order status email with PDF accepted by SMTP: "
-                        "order=%s status=%s",
-                        order_number,
-                        new_status
+                    raise RuntimeError(
+                        "SMTP refused one or more order email recipients."
                     )
 
-            else:
-                current_app.logger.warning(
-                    "SMTP credentials missing. "
-                    "Order email not sent: %s",
-                    order_number
+                email_sent = True
+                current_app.logger.info(
+                    "Order status email with PDF accepted by SMTP: "
+                    "order=%s status=%s",
+                    order_number,
+                    new_status
                 )
 
         else:
-            current_app.logger.warning(
-                "Customer email missing for order %s",
-                order["order_number"]
+            raise RuntimeError(
+                "Customer email missing for order "
+                + str(order["order_number"])
             )
 
     except Exception:
@@ -11543,10 +11568,18 @@ def admin_update_order_status(order_id):
             order["order_number"]
         )
 
-    flash(
-        "Order status updated. Email and invoice sending process completed.",
-        "success"
-    )
+    if email_sent:
+        flash(
+            "Order status updated. Customer email with PDF invoice "
+            "was accepted by the email service.",
+            "success"
+        )
+    else:
+        flash(
+            "Order status updated, but customer email/PDF could not be sent. "
+            "Please check server logs.",
+            "warning"
+        )
 
     return redirect(url_for("admin_orders"))
 
