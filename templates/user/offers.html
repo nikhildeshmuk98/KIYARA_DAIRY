@@ -121,7 +121,7 @@ html[data-theme="dark"] .kx,body[data-theme="dark"] .kx,html.dark .kx,body.dark 
         {% for offer in offers %}
         {% set items = offer['items'] %}
         {% set words = (offer.title ~ ' ' ~ (offer.description or ''))|lower %}
-        {% set festive = 'diwali' in words or 'festiv' in words or 'new year' in words or 'sankranti' in words or 'ugadi' in words or 'dasara' in words or 'christmas' in words %}
+     {% set festive = 'diwali' in words or 'festiv' in words or 'new year' in words or 'sankranti' in words or 'sankranthi' in words or 'sankranthi' in words or 'ugadi' in words or 'dasara' in words or 'christmas' in words %}
         {% set seasonal = 'season' in words or 'summer' in words or 'winter' in words or 'monsoon' in words %}
         <article class="kx-card{% if loop.index0 % 2 %} warm{% endif %}" id="offer-{{ offer.id }}" data-tags="all {{ offer.offer_type }}{% if festive %} festive{% endif %}{% if seasonal %} seasonal{% endif %}">
           <div class="kx-banner">
