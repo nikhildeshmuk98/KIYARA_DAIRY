@@ -229,11 +229,12 @@ html[data-kd-theme="dark"]{--bg:#07101f;--card:#111e39;--soft:#1a2b4d;--text:#f4
     <div class="kdx-wrap">
       <button type="button" class="kdx-arrow prev" data-dir="-1" aria-label="Move left">&#8249;</button>
       <div class="kdx-rail">
-        {% for c in categories %}
-        <a class="kd-cat" href="{{ url_for('products', category=c.slug) }}">
-          <span class="kd-circle"><img src="{{ url_for('static', filename='images/' ~ c.name|lower ~ '.png') }}" alt="{{ c.name }}" data-fallback="{{ url_for('static', filename='images/' ~ c.slug ~ '.png') }}" data-db-image="{{ c.image_url or '' }}"></span>{{ c.name }}
-        </a>
-        {% else %}<p class="kd-empty">Categories will appear here soon.</p>{% endfor %}
+     {% for c in categories %}
+{% set image_file = {'milk':'milk.png','curd-yogurt':'curd & yogurt.png','paneer':'Paneer.png','ghee':'Ghee.png','butter':'Butter.png','cheese':'cheese.png','buttermilk':'buttermilk.png','sweets':'sweets.png'}.get(c.slug, 'milk.png') %}
+<a class="kd-cat" href="{{ url_for('products', category=c.slug) }}">
+  <span class="kd-circle"><img src="{{ c.image_url or url_for('static', filename='images/' ~ image_file) }}" alt="{{ c.name }}" data-fallback="{{ url_for('static', filename='images/' ~ image_file) }}" data-db-image="{{ c.image_url or '' }}"></span>{{ c.name }}
+</a>
+{% else %}<p class="kd-empty">Categories will appear here soon.</p>{% endfor %}
       </div>
       <button type="button" class="kdx-arrow next" data-dir="1" aria-label="Move right">&#8250;</button>
     </div>

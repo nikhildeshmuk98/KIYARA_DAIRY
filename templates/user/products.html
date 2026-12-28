@@ -131,9 +131,10 @@ html[data-theme="dark"] .kd-shop{--card:#101d38;--soft:#182a4d;--text:#eef4ff;--
   </div>
   <nav class="kd-cats">
     <a class="kd-cat {% if not selected_category %}active{% endif %}" href="{{ url_for('products') }}"><i><svg class="ic"><use href="#p-grid"/></svg></i>All Products</a>
-    {% for category in categories %}
+       {% for category in categories %}
+    {% set image_file = {'milk':'milk.png','curd-yogurt':'curd & yogurt.png','paneer':'Paneer.png','ghee':'Ghee.png','butter':'Butter.png','cheese':'cheese.png','buttermilk':'buttermilk.png','sweets':'sweets.png'}.get(category.slug, 'milk.png') %}
     <a class="kd-cat {% if selected_category == category.slug %}active{% endif %}" href="{{ url_for('products', category=category.slug) }}">
-      <i><img src="{{ category.image_url or url_for('static', filename='images/' ~ category.slug ~ '.png') }}" alt="" loading="lazy" onerror="this.replaceWith('🥛')"></i>{{ category.name }}
+      <i><img src="{{ category.image_url or url_for('static', filename='images/' ~ image_file) }}" alt="{{ category.name }}" loading="lazy" onerror="this.replaceWith('🥛')"></i>{{ category.name }}
     </a>
     {% endfor %}
   </nav>
