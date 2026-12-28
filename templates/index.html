@@ -1,4 +1,4 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block title %}KIYARA Dairy | Fresh Goodness for Every Family{% endblock %}
 {% block content %}
 {% set login_url = url_for('login', next=url_for('products')) %}
@@ -182,8 +182,8 @@ html[data-theme="dark"] .kd-home,body[data-theme="dark"] .kd-home,html.dark .kd-
       <div class="track" id="kh-cats">
         {% for name, file, slug in [
           ('Milk','milk.png','milk'),('Curd & Yogurt','curd & yogurt.png','curd-yogurt'),
-          ('Paneer','paneer.png','paneer'),('Ghee','ghee.png','ghee'),
-          ('Butter','butter.png','butter'),('Cheese','cheese.png','cheese'),
+          ('Paneer','Paneer.png','paneer'),('Ghee','Ghee.png','ghee'),
+          ('Butter','Butter.png','butter'),('Cheese','cheese.png','cheese'),
           ('Buttermilk','buttermilk.png','buttermilk'),('Sweets','sweets.png','sweets')] %}
         <div class="slide cat rv" style="--d:{{ loop.index0 * 0.07 }}s">
           <a class="card3d" href="{{ url_for('login', next=url_for('products', category=slug)) }}">
