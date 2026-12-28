@@ -2827,36 +2827,126 @@ def register():
 # ============================================================
 
 def _send_password_reset_email(email, subject, body):
-    host = os.getenv("MAIL_SERVER", "smtp.gmail.com")
-    port = int(os.getenv("MAIL_PORT", "587"))
-    username = os.getenv("MAIL_USERNAME", "")
-    password = os.getenv("MAIL_PASSWORD", "")
-    sender = os.getenv("MAIL_DEFAULT_SENDER", username)
-    use_ssl = os.getenv("MAIL_USE_SSL", "0") == "1"
+    """Send password reset email through HTTPS bridge, with local SMTP fallback."""
 
-    if not all([username, password, sender]):
-        raise RuntimeError("Password reset email service is not configured.")
+    bridge_url = (os.getenv("KIYARA_EMAIL_WEB_APP_URL") or "").strip()
+    bridge_token = (os.getenv("KIYARA_API_TOKEN") or "").strip()
+
+    if bool(bridge_url) != bool(bridge_token):
+        raise RuntimeError(
+            "KIYARA HTTPS email bridge configuration is incomplete."
+        )
 
     message = EmailMessage()
     message["Subject"] = subject
-    message["From"] = sender
     message["To"] = email
     message.set_content(body)
 
+    if bridge_url and bridge_token:
+        payload = {
+            "token": bridge_token,
+            "to": email,
+            "subject": subject,
+            "body": body,
+        }
+
+        api_request = Request(
+            bridge_url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+
+        try:
+            with urlopen(api_request, timeout=45) as response:
+                response_text = response.read().decode("utf-8")
+
+            result = json.loads(response_text)
+
+        except HTTPError as exc:
+            current_app.logger.error(
+                "Password reset email bridge HTTP error: status=%s",
+                exc.code,
+            )
+            raise RuntimeError(
+                "Password reset email bridge request failed."
+            ) from exc
+
+        except (URLError, TimeoutError, OSError) as exc:
+            current_app.logger.error(
+                "Password reset email bridge connection failed: %s",
+                type(exc).__name__,
+            )
+            raise RuntimeError(
+                "Password reset email bridge is unreachable."
+            ) from exc
+
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(
+                "Password reset email bridge returned an invalid response."
+            ) from exc
+
+        if not isinstance(result, dict) or result.get("success") is not True:
+            error_message = (
+                result.get("error", "Unknown bridge error")
+                if isinstance(result, dict)
+                else "Invalid bridge response"
+            )
+            raise RuntimeError(
+                "Password reset email bridge rejected the message: "
+                + str(error_message)
+            )
+
+        current_app.logger.info(
+            "Password reset OTP email accepted by HTTPS bridge."
+        )
+        return True
+
+    # Local development fallback: retain the existing SMTP behavior.
+    host = (os.getenv("MAIL_SERVER") or "smtp.gmail.com").strip()
+    port = int(os.getenv("MAIL_PORT", "587"))
+    username = (os.getenv("MAIL_USERNAME") or "").strip()
+    password = (os.getenv("MAIL_PASSWORD") or "").strip()
+    sender = (
+        os.getenv("MAIL_DEFAULT_SENDER") or username
+    ).strip()
+
+    if not all([username, password, sender]):
+        raise RuntimeError(
+            "Password reset email service is not configured."
+        )
+
+    message["From"] = sender
+
     context = ssl.create_default_context()
+    use_ssl = (
+        os.getenv("MAIL_USE_SSL", "0").strip() == "1"
+        or port == 465
+    )
 
     if use_ssl:
-        with smtplib.SMTP_SSL(host, port, context=context, timeout=20) as server:
+        with smtplib.SMTP_SSL(
+            host, port, context=context, timeout=20
+        ) as server:
             server.login(username, password)
-            server.send_message(message)
+            refused = server.send_message(message)
     else:
         with smtplib.SMTP(host, port, timeout=20) as server:
             server.ehlo()
             server.starttls(context=context)
             server.ehlo()
             server.login(username, password)
-            server.send_message(message)
+            refused = server.send_message(message)
 
+    if refused:
+        raise RuntimeError(
+            "SMTP refused the password reset email recipient."
+        )
+
+    current_app.logger.info(
+        "Password reset OTP email accepted by local SMTP."
+    )
+    return True
 
 def _password_reset_serializer():
     return URLSafeTimedSerializer(
