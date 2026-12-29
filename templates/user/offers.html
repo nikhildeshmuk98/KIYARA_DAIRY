@@ -56,6 +56,9 @@ html[data-theme="dark"] .kx,body[data-theme="dark"] .kx,html.dark .kx,body.dark 
 .kx-items li{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border:1px solid var(--line);border-radius:12px;font-size:12px;font-weight:600}
 .kx-items img{width:40px;height:40px;object-fit:contain;border-radius:8px;background:#fff}
 .kx-items small{display:block;color:var(--muted);font-weight:500}
+.kx-qty{display:block;color:var(--blue);font-size:13px;font-weight:700}
+html[data-theme="dark"] .kx-qty,body[data-theme="dark"] .kx-qty,.dark .kx-qty,.dark-mode .kx-qty{color:#8ab4ff}
+.kx-total{margin:0 0 10px;font-size:13px;font-weight:700}
 .kx-prices{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:10px}
 .kx-prices s{color:var(--muted)}
 .kx-prices b{font-size:26px}
@@ -67,7 +70,7 @@ html[data-theme="dark"] .kx,body[data-theme="dark"] .kx,html.dark .kx,body.dark 
 /* Coupons */
 .kx-coupons{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:18px;margin-bottom:28px}
 .kx-coupon{padding:20px;border:2px dashed var(--blue);border-radius:18px;background:var(--card);text-align:center;box-shadow:var(--shadow)}
-.kx-coupon strong{display:block;font-size:24px;letter-spacing:2px;overflow-wrap:anywhere}
+.kx-coupon strong{display:block;font-size:24px;letter-spacing:2px;overflow-wrap:anywhere;user-select:all}
 .kx-coupon b{font-size:20px;color:#d3232e}
 .kx-coupon p{color:var(--muted);font-size:13px}
 .kx-none{grid-column:1/-1;text-align:center;color:var(--muted)}
@@ -77,6 +80,7 @@ html[data-theme="dark"] .kx,body[data-theme="dark"] .kx,html.dark .kx,body.dark 
 .kx-veil.open{opacity:1;visibility:visible}
 .kx-pop{display:grid;gap:12px;width:min(380px,100%);max-height:100%;overflow:auto;padding:24px;border-radius:24px;background:var(--card);text-align:center}
 .kx-pop img{width:100%;height:180px;object-fit:contain}
+.kx-popqty{margin:0;color:var(--muted);font-size:13px}
 .kx-close{min-height:44px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--text);font-weight:700;cursor:pointer}
 
 @media(max-width:900px){.kx-grid{grid-template-columns:1fr}}
@@ -121,7 +125,7 @@ html[data-theme="dark"] .kx,body[data-theme="dark"] .kx,html.dark .kx,body.dark 
         {% for offer in offers %}
         {% set items = offer['items'] %}
         {% set words = (offer.title ~ ' ' ~ (offer.description or ''))|lower %}
-     {% set festive = 'diwali' in words or 'festiv' in words or 'new year' in words or 'sankranti' in words or 'sankranthi' in words or 'sankranthi' in words or 'ugadi' in words or 'dasara' in words or 'christmas' in words %}
+        {% set festive = 'diwali' in words or 'festiv' in words or 'new year' in words or 'sankranti' in words or 'sankranthi' in words or 'ugadi' in words or 'dasara' in words or 'christmas' in words %}
         {% set seasonal = 'season' in words or 'summer' in words or 'winter' in words or 'monsoon' in words %}
         <article class="kx-card{% if loop.index0 % 2 %} warm{% endif %}" id="offer-{{ offer.id }}" data-tags="all {{ offer.offer_type }}{% if festive %} festive{% endif %}{% if seasonal %} seasonal{% endif %}">
           <div class="kx-banner">
@@ -141,12 +145,22 @@ html[data-theme="dark"] .kx,body[data-theme="dark"] .kx,html.dark .kx,body.dark 
             {% if (offer.offer_type == 'combo' and items|length >= 2) or (offer.offer_type == 'special' and items|length > 0) %}
             <ul class="kx-items">
               {% for item in items %}
-              <li>{% if item.image_url %}<img src="{{ item.image_url }}" alt="">{% endif %}<span>{{ item.name }}{% if offer.offer_type == 'combo' %} × {{ item.quantity }}{% endif %}<small>{{ item.unit_label }}</small></span></li>
+              <li>
+                {% if item.image_url %}<img src="{{ item.image_url }}" alt="">{% endif %}
+                <span>{{ item.name }}
+                  {% if offer.offer_type == 'combo' %}
+                  <span class="kx-qty">Qty: {{ item.quantity }}{% if item.unit_label %} × {{ item.unit_label }}{% endif %}</span>
+                  {% elif item.unit_label %}
+                  <span class="kx-qty">Pack: {{ item.unit_label }}</span>
+                  {% endif %}
+                </span>
+              </li>
               {% endfor %}
             </ul>
               {% if offer.offer_type == 'combo' %}
+              <p class="kx-total">📦 Total packs in this combo: {{ items|map(attribute='quantity')|map('int')|sum }}</p>
               <div class="kx-prices"><s>₹{{ '%.2f'|format(offer.combo_subtotal) }}</s><b>₹{{ '%.2f'|format(offer.combo_price) }}</b></div>
-              <form class="kx-add" method="post" action="{{ url_for('add_combo_to_cart', offer_id=offer.id) }}" data-title="{{ offer.title }}" data-image="{{ offer.image_url or '' }}">
+              <form class="kx-add" method="post" action="{{ url_for('add_combo_to_cart', offer_id=offer.id) }}" data-title="{{ offer.title }}" data-image="{{ offer.image_url or '' }}" data-qty="{% for item in items %}{{ item.name }}: {{ item.quantity }}{% if item.unit_label %} × {{ item.unit_label }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}">
                 {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
                 <button class="kx-btn" type="submit">🛒 Add Combo to Cart</button>
               </form>
@@ -182,10 +196,11 @@ html[data-theme="dark"] .kx,body[data-theme="dark"] .kx,html.dark .kx,body.dark 
   </div>
 
   <div class="kx-veil">
-    <div class="kx-pop" role="dialog" aria-label="Combo added to cart">
+    <div class="kx-pop" role="dialog" aria-modal="true" aria-label="Combo added to cart">
       <h2>Added to cart ✓</h2>
       <img alt="">
       <h3></h3>
+      <p class="kx-popqty"></p>
       <a class="kx-btn" href="{{ url_for('cart') }}">View Cart</a>
       <button class="kx-close" type="button">Continue Shopping</button>
     </div>
@@ -218,36 +233,56 @@ html[data-theme="dark"] .kx,body[data-theme="dark"] .kx,html.dark .kx,body.dark 
     page.querySelector(".kx-grid .kx-none").hidden = count > 0;
   }));
 
+  // Add combo to cart
   page.querySelectorAll(".kx-add").forEach(form => form.addEventListener("submit", async e => {
     e.preventDefault();
     const button = form.querySelector("button"), label = button.textContent;
     button.disabled = true;
     button.textContent = "Adding...";
     try {
-      const res = await fetch(form.action, {method: "POST", body: new FormData(form), credentials: "same-origin"});
+      const res = await fetch(form.getAttribute("action"), {method: "POST", body: new FormData(form), credentials: "same-origin"});
       if (res.url.includes("/login")) { location.href = res.url; return; }
-      const reply = new DOMParser().parseFromString(await res.text(), "text/html");
-      const error = reply.querySelector(".flash.error, .flash.danger, .flash.warning");
-      if (error || !res.ok) { alert(error ? error.textContent.trim() : "Could not add this combo. Please try again."); return; }
+      let message = "";
+      if ((res.headers.get("content-type") || "").includes("application/json")) {
+        const data = await res.json();
+        if (!res.ok || data.success === false || data.error) message = data.error || data.message || "Could not add this combo.";
+      } else {
+        const reply = new DOMParser().parseFromString(await res.text(), "text/html");
+        const error = reply.querySelector(".flash.error, .flash.danger, .flash.warning, .alert-danger, .alert-warning");
+        if (error) message = error.textContent.trim();
+        else if (!res.ok) message = "Could not add this combo. Please try again.";
+      }
+      if (message) { alert(message); return; }
       picture.hidden = !form.dataset.image;
       if (form.dataset.image) picture.src = form.dataset.image;
       veil.querySelector("h3").textContent = form.dataset.title;
+      veil.querySelector(".kx-popqty").textContent = form.dataset.qty;
       veil.classList.add("open");
     } catch {
-      alert("Network problem. Please try again.");
+      alert("Network problem. Please check your cart before trying again.");
     } finally {
       button.disabled = false;
       button.textContent = label;
     }
   }));
 
-  page.querySelectorAll(".kx-copycode").forEach(button => button.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(button.dataset.code);
-      button.textContent = "Copied ✓";
-    } catch {
-      button.textContent = "Select the code to copy";
+  // Copy coupon code (works on HTTP too)
+  const copyText = async text => {
+    if (navigator.clipboard && window.isSecureContext) {
+      try { await navigator.clipboard.writeText(text); return true; } catch {}
     }
+    const box = document.createElement("textarea");
+    box.value = text;
+    box.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(box);
+    box.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch {}
+    box.remove();
+    return ok;
+  };
+  page.querySelectorAll(".kx-copycode").forEach(button => button.addEventListener("click", async () => {
+    button.textContent = await copyText(button.dataset.code) ? "Copied ✓" : "Select the code to copy";
     setTimeout(() => button.textContent = "Copy code", 2000);
   }));
 })();
