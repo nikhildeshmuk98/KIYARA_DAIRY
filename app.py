@@ -117,6 +117,7 @@ app.session_interface = KiyaraSessionInterface()
 
 RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID")
 RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET")
+RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET")
 
 razorpay_client = razorpay.Client(
     auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET)
@@ -193,6 +194,532 @@ if CLOUDINARY_ENABLED:
 
 
 # ============================================================
+
+
+# ============================================================
+# RAZORPAY REFUND WEBHOOK
+# ============================================================
+
+
+def _submit_razorpay_refund(refund_id):
+    """Submit one previously committed full-refund request to Razorpay."""
+    db = get_db()
+
+    try:
+        with db.cursor() as cur:
+            cur.execute(
+                """
+                SELECT r.id, r.payment_id, r.requested_amount,
+                       r.idempotency_key, r.status,
+                       p.provider_payment_id, p.status AS payment_status
+                FROM razorpay_refunds r
+                JOIN payments p ON p.id = r.payment_id
+                WHERE r.id=%s
+                """,
+                (refund_id,)
+            )
+            record = cur.fetchone()
+
+            if not record or record["status"] != "requested":
+                return False
+
+            if (
+                record["payment_status"] != "captured"
+                or not record["provider_payment_id"]
+            ):
+                cur.execute(
+                    """
+                    UPDATE razorpay_refunds
+                    SET status='requires_review',
+                        failure_reason=%s
+                    WHERE id=%s AND status='requested'
+                    """,
+                    (
+                        "Payment is not captured or gateway payment ID is missing.",
+                        refund_id
+                    )
+                )
+                db.commit()
+                return False
+
+            amount_paise = int(
+                Decimal(str(record["requested_amount"])) * 100
+            )
+
+            if amount_paise <= 0:
+                cur.execute(
+                    """
+                    UPDATE razorpay_refunds
+                    SET status='requires_review',
+                        failure_reason=%s
+                    WHERE id=%s
+                    """,
+                    ("Invalid refund amount.", refund_id)
+                )
+                db.commit()
+                return False
+
+            cur.execute(
+                """
+                UPDATE razorpay_refunds
+                SET status='processing'
+                WHERE id=%s AND status='requested'
+                """,
+                (refund_id,)
+            )
+
+            if cur.rowcount != 1:
+                db.rollback()
+                return False
+
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        current_app.logger.exception(
+            "Could not prepare Razorpay refund record %s", refund_id
+        )
+        return False
+
+    try:
+        gateway_response = razorpay_client.payment.refund(
+            record["provider_payment_id"],
+            {"amount": amount_paise},
+            headers={
+                "X-Refund-Idempotency": record["idempotency_key"]
+            }
+        )
+
+        gateway_refund_id = str(
+            gateway_response.get("id") or ""
+        ).strip()
+
+        gateway_status = str(
+            gateway_response.get("status") or ""
+        ).strip()
+
+        if not gateway_refund_id:
+            raise RuntimeError(
+                "Razorpay response did not contain a refund ID."
+            )
+
+        response_json = json.dumps(
+            gateway_response,
+            ensure_ascii=False,
+            default=str
+        )
+
+        with db.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE razorpay_refunds
+                SET gateway_refund_id=%s,
+                    gateway_status=%s,
+                    response_payload=%s,
+                    status=CASE
+                        WHEN %s='failed' THEN 'failed'
+                        ELSE 'processing'
+                    END,
+                    failure_reason=CASE
+                        WHEN %s='failed'
+                        THEN 'Razorpay returned a failed refund response.'
+                        ELSE NULL
+                    END
+                WHERE id=%s
+                  AND status='processing'
+                """,
+                (
+                    gateway_refund_id,
+                    gateway_status or None,
+                    response_json,
+                    gateway_status,
+                    gateway_status,
+                    refund_id
+                )
+            )
+
+        db.commit()
+        return gateway_status != "failed"
+
+    except Exception:
+        db.rollback()
+        current_app.logger.exception(
+            "Razorpay refund submission failed or response was uncertain. "
+            "Refund record ID: %s",
+            refund_id
+        )
+
+        try:
+            with db.cursor() as cur:
+                cur.execute(
+                    """
+                    UPDATE razorpay_refunds
+                    SET status='requires_review',
+                        failure_reason=%s
+                    WHERE id=%s
+                      AND status='processing'
+                """,
+                    (
+                        "Gateway response was uncertain. Reconcile with Razorpay "
+                        "before any retry.",
+                        refund_id
+                    )
+                )
+            db.commit()
+        except Exception:
+            db.rollback()
+            current_app.logger.exception(
+                "Could not save refund reconciliation status for record %s",
+                refund_id
+            )
+
+        return False
+
+
+@app.post("/webhooks/razorpay/refunds")
+def razorpay_refund_webhook():
+    webhook_secret = (RAZORPAY_WEBHOOK_SECRET or "").strip()
+    if not webhook_secret:
+        current_app.logger.error(
+            "Razorpay refund webhook rejected: webhook secret is not configured."
+        )
+        return "Webhook is not configured.", 503
+
+    raw_body = request.get_data(cache=True)
+    received_signature = (
+        request.headers.get("X-Razorpay-Signature") or ""
+    ).strip()
+
+    expected_signature = hmac.new(
+        webhook_secret.encode("utf-8"),
+        raw_body,
+        hashlib.sha256
+    ).hexdigest()
+
+    if not received_signature or not hmac.compare_digest(
+        expected_signature, received_signature
+    ):
+        current_app.logger.warning(
+            "Razorpay refund webhook rejected: invalid signature."
+        )
+        return "Invalid webhook signature.", 400
+
+    try:
+        payload = json.loads(raw_body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return "Invalid JSON payload.", 400
+
+    # Reject valid JSON values that are not JSON objects.
+    if not isinstance(payload, dict):
+        return "Invalid webhook payload structure.", 400
+
+    event_type = str(payload.get("event") or "").strip()
+    supported_events = {
+        "refund.created",
+        "refund.processed",
+        "refund.failed",
+        "refund.speed_changed",
+    }
+
+    # Validate supported refund event structure before database access.
+    if event_type in supported_events:
+        event_payload = payload.get("payload")
+        if not isinstance(event_payload, dict):
+            return "Invalid refund event structure.", 400
+
+        refund_data = event_payload.get("refund")
+        if not isinstance(refund_data, dict):
+            return "Invalid refund event structure.", 400
+
+        refund_entity = refund_data.get("entity")
+        if not isinstance(refund_entity, dict):
+            return "Invalid refund event structure.", 400
+
+        if not str(refund_entity.get("id") or "").strip():
+            return "Refund event is missing its refund ID.", 400
+
+        if not str(refund_entity.get("payment_id") or "").strip():
+            return "Refund event is missing its payment ID.", 400
+
+    event_id = (
+        request.headers.get("x-razorpay-event-id") or ""
+    ).strip()
+
+    if not event_id:
+        event_id = hashlib.sha256(raw_body).hexdigest()
+
+    if len(event_id) > 150:
+        return "Invalid event ID.", 400
+
+    db = get_db()
+
+    try:
+        with db.cursor() as cur:
+            cur.execute(
+                """
+                INSERT IGNORE INTO razorpay_webhook_events
+                    (event_id, event_type, processing_status, payload)
+                VALUES (%s, %s, 'received', %s)
+                """,
+                (
+                    event_id,
+                    event_type or "unknown",
+                    raw_body.decode("utf-8")
+                )
+            )
+
+            if cur.rowcount == 0:
+                db.commit()
+                return "Duplicate event acknowledged.", 200
+
+            if event_type not in supported_events:
+                cur.execute(
+                    """
+                    UPDATE razorpay_webhook_events
+                    SET processing_status='processed',
+                        processed_at=NOW()
+                    WHERE event_id=%s
+                    """,
+                    (event_id,)
+                )
+                db.commit()
+                return "Event ignored.", 200
+
+            gateway_refund_id = str(
+                refund_entity.get("id") or ""
+            ).strip()
+
+            gateway_payment_id = str(
+                refund_entity.get("payment_id") or ""
+            ).strip()
+
+            gateway_status = str(
+                refund_entity.get("status") or ""
+            ).strip()
+
+            if not gateway_payment_id or not gateway_refund_id:
+                raise ValueError("Refund event is missing gateway identifiers.")
+
+            cur.execute(
+                """
+                SELECT id
+                FROM payments
+                WHERE provider='razorpay'
+                  AND provider_payment_id=%s
+                ORDER BY id DESC
+                LIMIT 1
+                FOR UPDATE
+                """,
+                (gateway_payment_id,)
+            )
+            payment_record = cur.fetchone()
+
+            if not payment_record:
+                raise RuntimeError(
+                    "No matching Razorpay payment record exists."
+                )
+
+            cur.execute(
+                """
+                SELECT id, order_id, payment_id, requested_amount,
+                       currency, status, gateway_refund_id,
+                       failure_reason
+                FROM razorpay_refunds
+                WHERE payment_id=%s
+                FOR UPDATE
+                """,
+                (payment_record["id"],)
+            )
+            refund_record = cur.fetchone()
+
+            if not refund_record:
+                raise RuntimeError(
+                    "No matching local refund request exists for this gateway payment."
+                )
+
+            existing_gateway_refund_id = (
+                refund_record.get("gateway_refund_id") or ""
+            )
+
+            if (
+                existing_gateway_refund_id
+                and existing_gateway_refund_id != gateway_refund_id
+            ):
+                cur.execute(
+                    """
+                    UPDATE razorpay_refunds
+                    SET status='requires_review',
+                        failure_reason=%s,
+                        gateway_status=%s,
+                        processed_at=NULL
+                    WHERE id=%s
+                    """,
+                    (
+                        "Gateway refund ID does not match the stored refund.",
+                        gateway_status,
+                        refund_record["id"]
+                    )
+                )
+                cur.execute(
+                    """
+                    UPDATE razorpay_webhook_events
+                    SET processing_status='processed',
+                        processed_at=NOW()
+                    WHERE event_id=%s
+                    """,
+                    (event_id,)
+                )
+                db.commit()
+                current_app.logger.error(
+                    "Refund ID mismatch requires manual review. Event ID: %s",
+                    event_id
+                )
+                return "Refund requires manual review.", 200
+
+            response_payload = json.dumps(
+                refund_entity,
+                ensure_ascii=False,
+                separators=(",", ":")
+            )
+
+            current_refund_status = refund_record["status"]
+
+            # Manual review and completed states are protected from delayed events.
+            if current_refund_status == "requires_review":
+                new_status = "requires_review"
+            elif current_refund_status == "processed":
+                new_status = "processed"
+            elif event_type == "refund.processed":
+                new_status = "processed"
+            elif event_type == "refund.failed":
+                new_status = "failed"
+            elif event_type == "refund.created":
+                new_status = (
+                    "processing"
+                    if current_refund_status in {"requested", "processing"}
+                    else current_refund_status
+                )
+            else:
+                new_status = current_refund_status
+
+            failure_reason = (
+                refund_record.get("failure_reason")
+                if current_refund_status == "requires_review"
+                else None
+            )
+
+            if event_type == "refund.failed" and new_status == "failed":
+                failure_reason = (
+                    refund_entity.get("error_description")
+                    or refund_entity.get("error_reason")
+                    or "Razorpay reported that the refund failed."
+                )
+                failure_reason = str(failure_reason)[:1000]
+
+            cur.execute(
+                """
+                UPDATE razorpay_refunds
+                SET status=%s,
+                    gateway_refund_id=%s,
+                    gateway_status=%s,
+                    response_payload=%s,
+                    failure_reason=%s,
+                    processed_at=CASE
+                        WHEN %s='processed' THEN NOW()
+                        ELSE processed_at
+                    END
+                WHERE id=%s
+                """,
+                (
+                    new_status,
+                    gateway_refund_id,
+                    gateway_status or None,
+                    response_payload,
+                    failure_reason,
+                    new_status,
+                    refund_record["id"]
+                )
+            )
+
+            if event_type == "refund.processed":
+                gateway_amount = int(refund_entity.get("amount") or 0)
+                requested_paise = int(
+                    Decimal(str(refund_record["requested_amount"])) * 100
+                )
+
+                gateway_currency = str(
+                    refund_entity.get("currency") or ""
+                ).strip().upper()
+
+                requested_currency = str(
+                    refund_record.get("currency") or ""
+                ).strip().upper()
+
+                if (
+                    gateway_amount != requested_paise
+                    or not gateway_currency
+                    or gateway_currency != requested_currency
+                ):
+                    mismatch_reason = (
+                        "Gateway refund amount or currency does not match "
+                        "the requested full refund."
+                    )
+                    cur.execute(
+                        """
+                        UPDATE razorpay_refunds
+                        SET status='requires_review',
+                            failure_reason=%s,
+                            processed_at=NULL
+                        WHERE id=%s
+                        """,
+                        (mismatch_reason, refund_record["id"])
+                    )
+                elif current_refund_status != "requires_review":
+                    cur.execute(
+                        """
+                        UPDATE payments
+                        SET status='refunded'
+                        WHERE id=%s
+                          AND provider='razorpay'
+                        """,
+                        (refund_record["payment_id"],)
+                    )
+
+                    cur.execute(
+                        """
+                        UPDATE orders
+                        SET payment_status='refunded'
+                        WHERE id=%s
+                        """,
+                        (refund_record["order_id"],)
+                    )
+
+            cur.execute(
+                """
+                UPDATE razorpay_webhook_events
+                SET processing_status='processed',
+                    processed_at=NOW()
+                WHERE event_id=%s
+                """,
+                (event_id,)
+            )
+
+        db.commit()
+        return "Webhook processed.", 200
+
+    except Exception:
+        db.rollback()
+        current_app.logger.exception(
+            "Razorpay refund webhook processing failed. Event ID: %s",
+            event_id
+        )
+        return "Webhook processing failed; retry may be attempted.", 500
+
+
+if csrf is not None:
+    csrf.exempt(razorpay_refund_webhook)
+
+
 # DATABASE CONNECTION
 # ============================================================
 
@@ -10797,6 +11324,7 @@ def admin_review_order_cancellation(request_id):
         return redirect(url_for("admin_orders"))
 
     db = get_db()
+    refund_to_submit = None
 
     try:
         with db.cursor() as cur:
@@ -10845,6 +11373,100 @@ def admin_review_order_cancellation(request_id):
                         "warning"
                     )
                     return redirect(url_for("admin_orders"))
+
+                refund_to_submit = None
+
+                if (
+                    order["payment_method"] == "razorpay"
+                    and order["payment_status"] == "paid"
+                ):
+                    cur.execute(
+                        """
+                        SELECT id, provider_payment_id, amount,
+                               currency, status
+                        FROM payments
+                        WHERE order_id=%s
+                          AND provider='razorpay'
+                        ORDER BY id DESC
+                        LIMIT 1
+                        FOR UPDATE
+                        """,
+                        (order["id"],)
+                    )
+                    captured_payment = cur.fetchone()
+
+                    if (
+                        not captured_payment
+                        or captured_payment["status"] != "captured"
+                        or not captured_payment["provider_payment_id"]
+                    ):
+                        db.rollback()
+                        flash(
+                            "Captured Razorpay payment details could not be verified. "
+                            "Cancellation approval was stopped for safety.",
+                            "danger"
+                        )
+                        return redirect(url_for("admin_orders"))
+
+                    refund_amount = Decimal(
+                        str(captured_payment["amount"])
+                    ).quantize(Decimal("0.01"))
+
+                    if refund_amount <= Decimal("0.00"):
+                        db.rollback()
+                        flash(
+                            "Invalid payment amount. Refund was not requested.",
+                            "danger"
+                        )
+                        return redirect(url_for("admin_orders"))
+
+                    cur.execute(
+                        """
+                        SELECT id, status
+                        FROM razorpay_refunds
+                        WHERE payment_id=%s
+                        FOR UPDATE
+                        """,
+                        (captured_payment["id"],)
+                    )
+                    existing_refund = cur.fetchone()
+
+                    if existing_refund:
+                        db.rollback()
+                        flash(
+                            "A refund record already exists for this payment. "
+                            "Please reconcile it before approving another refund.",
+                            "warning"
+                        )
+                        return redirect(url_for("admin_orders"))
+
+                    refund_key = uuid.uuid4().hex
+
+                    cur.execute(
+                        """
+                        INSERT INTO razorpay_refunds
+                        (
+                            order_id, payment_id, requested_by,
+                            requested_amount, currency, status,
+                            idempotency_key, request_payload
+                        )
+                        VALUES (%s, %s, %s, %s, %s, 'requested', %s, %s)
+                        """,
+                        (
+                            order["id"],
+                            captured_payment["id"],
+                            g.user["id"],
+                            refund_amount,
+                            captured_payment["currency"] or "INR",
+                            refund_key,
+                            json.dumps({
+                                "amount_paise": int(refund_amount * 100),
+                                "currency": captured_payment["currency"] or "INR"
+                            })
+                        )
+                    )
+                    refund_to_submit = cur.lastrowid
+
 
                 if (
                     order["payment_method"] != "razorpay"
@@ -10967,6 +11589,15 @@ def admin_review_order_cancellation(request_id):
 
         db.commit()
 
+        if refund_to_submit is not None:
+            refund_submitted = _submit_razorpay_refund(refund_to_submit)
+            if not refund_submitted:
+                current_app.logger.error(
+                    "Refund submission needs reconciliation. Refund record ID: %s",
+                    refund_to_submit
+                )
+
+
         # Send the PDF email only after an approved cancellation is committed.
         # The helper catches its own errors; email failure cannot undo the order.
         if new_request_status == "approved":
@@ -10986,7 +11617,7 @@ def admin_review_order_cancellation(request_id):
         current_app.logger.exception(
             "Admin cancellation review failed for request %s", request_id
         )
-        flash("Could not process this cancellation request. No changes were committed.", "danger")
+        flash("Could not complete the cancellation review. Please refresh the orders page and verify the current request and order status before retrying.", "danger")
 
     return redirect(url_for("admin_orders"))
 
@@ -11192,8 +11823,7 @@ def admin_update_order_status(order_id):
         "packed",
         "out_for_delivery",
         "delivered",
-        "cancelled",
-        "refunded"
+        "cancelled"
     }
 
     if new_status not in allowed:
@@ -11228,7 +11858,7 @@ def admin_update_order_status(order_id):
         "delivered",
     ]
     current_status = order["status"]
-    is_terminal_action = new_status in {"cancelled", "refunded"}
+    is_terminal_action = new_status == "cancelled"
 
     if not is_terminal_action:
         try:
@@ -11259,7 +11889,7 @@ def admin_update_order_status(order_id):
 
             # Restore stock when an eligible order is cancelled/refunded.
             if (
-                new_status in {"cancelled", "refunded"}
+                new_status == "cancelled"
                 and order["status"] not in {"cancelled", "refunded"}
                 and (
                     order["payment_method"] != "razorpay"
@@ -11355,17 +11985,6 @@ def admin_update_order_status(order_id):
                     order_id
                 )
             )
-
-            # Update payment record when refunded.
-            if new_status == "refunded":
-                cur.execute(
-                    """
-                    UPDATE payments
-                    SET status='refunded'
-                    WHERE order_id=%s
-                    """,
-                    (order_id,)
-                )
 
             # Create customer notification.
             cur.execute(

@@ -211,14 +211,6 @@
                                 </form>
                             {% endif %}
 
-                            {% if o.status not in ['cancelled','refunded'] and o.payment_status == 'paid' %}
-                                <form method="post" action="{{ url_for('admin_update_order_status', order_id=o.id) }}"
-                                      onsubmit="return confirm('Mark order {{ o.order_number }} as refunded? Confirm refund is actually processed first.');">
-                                    {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
-                                    <input type="hidden" name="status" value="refunded">
-                                    <button class="btn btn-muted" type="submit">Mark Refunded</button>
-                                </form>
-                            {% endif %}
 
                             {% if o.payment_method == 'cod' and o.status == 'delivered' and o.payment_status == 'pending' %}
                                 <hr class="divider">
