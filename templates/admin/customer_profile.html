@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Customer Profile | KIYARA Dairy{% endblock %}
+{% block content %}
+<style>
+.customer-profile-wrap{max-width:1200px;margin:30px auto;padding:0 18px}
+.customer-profile-card{background:white;border:1px solid #e2e8f0;border-radius:14px;padding:20px;margin:18px 0}
+.customer-profile-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.customer-profile-photo{width:90px;height:90px;border-radius:50%;object-fit:cover;background:#e2e8f0}
+.customer-profile-initial{width:90px;height:90px;border-radius:50%;display:grid;place-items:center;background:#dcfce7;color:#166534;font-size:30px;font-weight:700}
+.customer-profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.customer-profile-stat{background:#f8fafc;border-radius:10px;padding:15px}
+.customer-profile-stat strong{display:block;font-size:22px;margin-top:5px}
+.customer-profile-muted{color:#64748b}
+.customer-profile-table-wrap{overflow-x:auto}
+.customer-profile-table{width:100%;border-collapse:collapse;min-width:680px}
+.customer-profile-table th,.customer-profile-table td{padding:12px;text-align:left;border-bottom:1px solid #e2e8f0;vertical-align:top}
+.customer-profile-table th{background:#f8fafc}
+.customer-profile-product{display:flex;align-items:center;gap:10px;margin:8px 0}
+.customer-profile-product img{width:42px;height:42px;object-fit:cover;border-radius:7px}
+.customer-profile-badge{display:inline-block;padding:4px 8px;border-radius:20px;background:#f1f5f9}
+</style>
+
+<div class="customer-profile-wrap">
+    <p><a href="{{ url_for('admin_registered_customers') }}">Back to Registered Customers</a></p>
+
+    <section class="customer-profile-card customer-profile-head">
+        {% if customer.profile_image_url %}
+            <img class="customer-profile-photo"
+                 src="{{ customer.profile_image_url }}"
+                 alt="{{ customer.full_name }}">
+        {% else %}
+            <span class="customer-profile-initial">
+                {{ (customer.full_name or 'C')[:1]|upper }}
+            </span>
+        {% endif %}
+        <div>
+            <h1>{{ customer.full_name }}</h1>
+            <p>{{ customer.email }}</p>
+            <p class="customer-profile-muted">
+                Customer ID: {{ customer.id }} ?
+                {% if customer.is_active %}Active account{% else %}Inactive account{% endif %}
+            </p>
+        </div>
+    </section>
+
+    <section class="customer-profile-card">
+        <h2>Customer Details</h2>
+        <div class="customer-profile-grid">
+            <div><strong>Phone</strong><p>{{ customer.phone or '?' }}</p></div>
+            <div><strong>Date of Birth</strong><p>{{ customer.date_of_birth or '?' }}</p></div>
+            <div><strong>Village</strong><p>{{ customer.village or '?' }}</p></div>
+            <div><strong>Mandal</strong><p>{{ customer.mandal or '?' }}</p></div>
+            <div><strong>Registered</strong><p>{{ customer.created_at or '?' }}</p></div>
+            <div><strong>Last Login</strong><p>{{ customer.last_login_at or '?' }}</p></div>
+            <div><strong>Email Verified</strong><p>{{ customer.email_verified_at or 'Not verified' }}</p></div>
+        </div>
+    </section>
+
+    <section class="customer-profile-card">
+        <h2>Order Summary</h2>
+        <div class="customer-profile-grid">
+            <div class="customer-profile-stat">Total Orders<strong>{{ summary.total_orders or 0 }}</strong></div>
+            <div class="customer-profile-stat">Delivered<strong>{{ summary.delivered_orders or 0 }}</strong></div>
+            <div class="customer-profile-stat">Cancelled<strong>{{ summary.cancelled_orders or 0 }}</strong></div>
+            <div class="customer-profile-stat">Refunded Status<strong>{{ summary.refunded_orders or 0 }}</strong></div>
+            <div class="customer-profile-stat">Active / In Progress<strong>{{ summary.active_orders or 0 }}</strong></div>
+            <div class="customer-profile-stat">Total Order Value<strong>₹{{ '%.2f'|format(summary.total_order_value or 0) }}</strong></div>
+        </div>
+    </section>
+
+    <section class="customer-profile-card">
+        <h2>Actual Payment Summary</h2>
+        <p class="customer-profile-muted">
+            Based on successful payment records and processed refund records.
+            Order totals are shown separately above.
+        </p>
+        <div class="customer-profile-grid">
+            <div class="customer-profile-stat">Gross Collected<strong>₹{{ '%.2f'|format(gross_collected) }}</strong></div>
+            <div class="customer-profile-stat">Processed Refunds<strong>₹{{ '%.2f'|format(processed_refunds) }}</strong></div>
+            <div class="customer-profile-stat">Net Received<strong>₹{{ '%.2f'|format(net_received) }}</strong></div>
+        </div>
+    </section>
+
+    <section class="customer-profile-card">
+        <h2>Saved Addresses ({{ addresses|length }})</h2>
+        {% for address in addresses %}
+            <div class="customer-profile-card">
+                <strong>{{ address.recipient_name or customer.full_name }}</strong>
+                {% if address.is_default %}<span class="customer-profile-badge">Default</span>{% endif %}
+                <p>{{ address.phone or '' }}</p>
+                <p>
+                    {{ address.address_line1 or '' }}
+                    {{ address.address_line2 or '' }}
+                    {{ address.landmark or '' }}
+                </p>
+                <p>
+                    {{ address.city or '' }}, {{ address.district or '' }},
+                    {{ address.state or '' }} - {{ address.postal_code or '' }},
+                    {{ address.country or '' }}
+                </p>
+                <p class="customer-profile-muted">{{ address.address_type or '' }}</p>
+            </div>
+        {% else %}
+            <p>No saved addresses.</p>
+        {% endfor %}
+    </section>
+
+    <section class="customer-profile-card">
+        <h2>All Orders ({{ orders|length }})</h2>
+        <div class="customer-profile-table-wrap">
+            <table class="customer-profile-table">
+                <thead>
+                    <tr>
+                        <th>Order</th><th>Date</th><th>Status</th>
+                        <th>Payment</th><th>Products / Quantity</th><th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for order in orders %}
+                    <tr>
+                        <td>
+                            <strong>{{ order.order_number }}</strong>
+                            <div class="customer-profile-muted">ID: {{ order.id }}</div>
+                        </td>
+                        <td>{{ order.placed_at or '?' }}</td>
+                        <td><span class="customer-profile-badge">{{ order.status }}</span></td>
+                        <td>
+                            {{ order.payment_method or '?' }}<br>
+                            {{ order.payment_status or '?' }}
+                        </td>
+                        <td>
+                            {% for item in order["items"] %}
+                                <div class="customer-profile-product">
+                                    {% if item.product_image_url %}
+                                    <img src="{{ item.product_image_url }}" alt="{{ item.product_name }}">
+                                    {% endif %}
+                                    <span>
+                                        {{ item.product_name }}<br>
+                                        Qty: {{ item.quantity }} {{ item.unit_label or '' }}<br>
+                                        ₹{{ '%.2f'|format(item.line_total or 0) }}
+                                    </span>
+                                </div>
+                            {% else %}
+                                <span class="customer-profile-muted">No item details</span>
+                            {% endfor %}
+                        </td>
+                        <td>₹{{ '%.2f'|format(order.total_amount or 0) }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6">No orders found.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="customer-profile-card">
+        <h2>Payment and Refund Records</h2>
+        <div class="customer-profile-table-wrap">
+            <table class="customer-profile-table">
+                <thead>
+                    <tr>
+                        <th>Order</th><th>Provider</th><th>Payment ID</th>
+                        <th>Amount</th><th>Payment Status</th>
+                        <th>Refund Amount</th><th>Refund Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for payment in payments %}
+                    <tr>
+                        <td>{{ payment.order_number }}</td>
+                        <td>{{ payment.provider or '?' }}</td>
+                        <td>{{ payment.provider_payment_id or '?' }}</td>
+                        <td>₹{{ '%.2f'|format(payment.amount or 0) }}</td>
+                        <td>{{ payment.payment_status }}</td>
+                        <td>
+                            {% if payment.refund_amount is not none %}
+                                ₹{{ '%.2f'|format(payment.refund_amount) }}
+                            {% else %}?{% endif %}
+                        </td>
+                        <td>{{ payment.refund_status or '?' }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7">No payment records found.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

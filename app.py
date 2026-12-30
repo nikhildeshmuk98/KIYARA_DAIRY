@@ -9991,6 +9991,236 @@ def admin_dashboard():
 
 
 
+
+# ============================================================
+# ADMIN REGISTERED CUSTOMERS
+# Read-only customer and financial reporting
+# ============================================================
+
+@app.get("/admin/registered-customers")
+@admin_required
+def admin_registered_customers():
+    search_text = request.args.get("q", "").strip()[:100]
+    page = request.args.get("page", 1, type=int) or 1
+    page = max(1, min(page, 100000))
+    per_page = 25
+    offset = (page - 1) * per_page
+
+    where_sql = "WHERE u.role='customer'"
+    params = []
+
+    if search_text:
+        where_sql += """
+            AND (
+                u.full_name LIKE %s
+                OR u.email LIKE %s
+                OR u.phone LIKE %s
+            )
+        """
+        pattern = "%" + search_text + "%"
+        params.extend([pattern, pattern, pattern])
+
+    count_row = query_one(
+        f"SELECT COUNT(*) AS total FROM users u {where_sql}",
+        tuple(params)
+    ) or {}
+    total_customers = int(count_row.get("total") or 0)
+
+    customers = query_all(
+        f"""
+        SELECT
+            u.id,
+            u.full_name,
+            u.email,
+            u.phone,
+            u.profile_image_url,
+            u.created_at,
+            (
+                SELECT COUNT(*)
+                FROM orders o
+                WHERE o.user_id=u.id
+            ) AS total_orders,
+            (
+                SELECT COUNT(*)
+                FROM orders o
+                WHERE o.user_id=u.id
+                  AND o.status='delivered'
+            ) AS delivered_orders
+        FROM users u
+        {where_sql}
+        ORDER BY u.created_at DESC, u.id DESC
+        LIMIT %s OFFSET %s
+        """,
+        tuple(params + [per_page, offset])
+    )
+
+    total_pages = max(1, (total_customers + per_page - 1) // per_page)
+
+    return render_template(
+        "admin/registercustomer.html",
+        customers=customers,
+        search_text=search_text,
+        page=page,
+        total_pages=total_pages,
+        total_customers=total_customers
+    )
+
+
+@app.get("/admin/registered-customers/<int:user_id>")
+@admin_required
+def admin_registered_customer_profile(user_id):
+    customer = query_one(
+        """
+        SELECT
+            id, full_name, email, phone, date_of_birth,
+            village, mandal, profile_image_url,
+            is_active, email_verified_at, last_login_at,
+            created_at
+        FROM users
+        WHERE id=%s AND role='customer'
+        """,
+        (user_id,)
+    )
+
+    if not customer:
+        abort(404)
+
+    addresses = query_all(
+        """
+        SELECT
+            id, recipient_name, phone,
+            address_line1, address_line2, landmark,
+            city, district, state, postal_code, country,
+            address_type, is_default
+        FROM addresses
+        WHERE user_id=%s
+        ORDER BY is_default DESC, id DESC
+        """,
+        (user_id,)
+    )
+
+    summary = query_one(
+        """
+        SELECT
+            COUNT(*) AS total_orders,
+            COALESCE(SUM(status='delivered'), 0) AS delivered_orders,
+            COALESCE(SUM(status='cancelled'), 0) AS cancelled_orders,
+            COALESCE(SUM(status='refunded'), 0) AS refunded_orders,
+            COALESCE(SUM(
+                status IN (
+                    'pending','confirmed','processing',
+                    'packed','out_for_delivery'
+                )
+            ), 0) AS active_orders,
+            COALESCE(SUM(total_amount), 0) AS total_order_value
+        FROM orders
+        WHERE user_id=%s
+        """,
+        (user_id,)
+    ) or {}
+
+    # Payment collection is calculated independently from order totals.
+    # A refunded payment record represents an amount previously collected.
+    payment_summary = query_one(
+        """
+        SELECT COALESCE(SUM(p.amount), 0) AS gross_collected
+        FROM payments p
+        INNER JOIN orders o ON o.id=p.order_id
+        WHERE o.user_id=%s
+          AND p.status IN ('captured','refunded')
+        """,
+        (user_id,)
+    ) or {}
+
+    refund_summary = query_one(
+        """
+        SELECT COALESCE(SUM(r.requested_amount), 0) AS processed_refunds
+        FROM razorpay_refunds r
+        INNER JOIN orders o ON o.id=r.order_id
+        WHERE o.user_id=%s
+          AND r.status='processed'
+        """,
+        (user_id,)
+    ) or {}
+
+    payments = query_all(
+        """
+        SELECT
+            p.id AS payment_id,
+            p.order_id,
+            o.order_number,
+            p.provider,
+            p.provider_payment_id,
+            p.amount,
+            p.currency,
+            p.status AS payment_status,
+            p.paid_at,
+            r.requested_amount AS refund_amount,
+            r.status AS refund_status,
+            r.gateway_refund_id,
+            r.processed_at AS refund_processed_at
+        FROM payments p
+        INNER JOIN orders o ON o.id=p.order_id
+        LEFT JOIN razorpay_refunds r ON r.payment_id=p.id
+        WHERE o.user_id=%s
+        ORDER BY p.created_at DESC, p.id DESC
+        """,
+        (user_id,)
+    )
+
+    orders = query_all(
+        """
+        SELECT
+            id, order_number, status, payment_status,
+            payment_method, subtotal, delivery_charge,
+            discount_amount, tax_amount, total_amount,
+            placed_at, delivered_at, cancelled_at
+        FROM orders
+        WHERE user_id=%s
+        ORDER BY placed_at DESC, id DESC
+        """,
+        (user_id,)
+    )
+
+    order_items = query_all(
+        """
+        SELECT
+            oi.id, oi.order_id, oi.product_name,
+            oi.product_sku, oi.product_image_url,
+            oi.unit_price, oi.unit_label,
+            oi.quantity, oi.line_total
+        FROM order_items oi
+        INNER JOIN orders o ON o.id=oi.order_id
+        WHERE o.user_id=%s
+        ORDER BY o.placed_at DESC, oi.id ASC
+        """,
+        (user_id,)
+    )
+
+    items_by_order = {}
+    for item in order_items:
+        items_by_order.setdefault(item["order_id"], []).append(item)
+
+    for order in orders:
+        order["items"] = items_by_order.get(order["id"], [])
+
+    gross_collected = payment_summary.get("gross_collected") or 0
+    processed_refunds = refund_summary.get("processed_refunds") or 0
+    net_received = gross_collected - processed_refunds
+
+    return render_template(
+        "admin/customer_profile.html",
+        customer=customer,
+        addresses=addresses,
+        summary=summary,
+        payments=payments,
+        orders=orders,
+        gross_collected=gross_collected,
+        processed_refunds=processed_refunds,
+        net_received=net_received
+    )
+
+
 # ============================================================
 # CUSTOMER PERSONAL ANALYTICS
 # ============================================================

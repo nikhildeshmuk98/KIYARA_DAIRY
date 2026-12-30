@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Registered Customers | KIYARA Dairy{% endblock %}
+{% block content %}
+<style>
+.customer-admin-wrap{max-width:1200px;margin:30px auto;padding:0 18px}
+.customer-admin-wrap h1{margin-bottom:8px}
+.customer-admin-muted{color:#64748b}
+.customer-admin-search{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
+.customer-admin-search input{padding:11px 13px;border:1px solid #cbd5e1;border-radius:9px;min-width:240px}
+.customer-admin-search button,.customer-admin-btn{padding:10px 15px;border:0;border-radius:9px;background:#15803d;color:white;text-decoration:none;cursor:pointer}
+.customer-admin-table-wrap{overflow-x:auto;background:white;border:1px solid #e2e8f0;border-radius:14px}
+.customer-admin-table{width:100%;border-collapse:collapse;min-width:700px}
+.customer-admin-table th,.customer-admin-table td{padding:14px;text-align:left;border-bottom:1px solid #e2e8f0}
+.customer-admin-table th{background:#f8fafc;color:#334155}
+.customer-admin-person{display:flex;align-items:center;gap:12px}
+.customer-admin-avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#e2e8f0}
+.customer-admin-initial{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#dcfce7;color:#166534;font-weight:700}
+.customer-admin-pages{display:flex;gap:12px;align-items:center;margin:20px 0}
+</style>
+
+<div class="customer-admin-wrap">
+    <p><a href="{{ url_for('admin_dashboard') }}">Back to Admin Dashboard</a></p>
+    <h1>Registered Customers</h1>
+    <p class="customer-admin-muted">Customer accounts: {{ total_customers }}</p>
+
+    <form method="get" class="customer-admin-search">
+        <input type="search" name="q" value="{{ search_text }}"
+               placeholder="Search name, email or phone">
+        <button type="submit">Search</button>
+        {% if search_text %}
+        <a class="customer-admin-btn"
+           href="{{ url_for('admin_registered_customers') }}">Clear</a>
+        {% endif %}
+    </form>
+
+    <div class="customer-admin-table-wrap">
+        <table class="customer-admin-table">
+            <thead>
+                <tr>
+                    <th>Customer</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Orders</th>
+                    <th>Delivered</th>
+                    <th>Profile</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for customer in customers %}
+                <tr>
+                    <td>
+                        <div class="customer-admin-person">
+                            {% if customer.profile_image_url %}
+                                <img class="customer-admin-avatar"
+                                     src="{{ customer.profile_image_url }}"
+                                     alt="{{ customer.full_name }}">
+                            {% else %}
+                                <span class="customer-admin-initial">
+                                    {{ (customer.full_name or 'C')[:1]|upper }}
+                                </span>
+                            {% endif %}
+                            <strong>{{ customer.full_name }}</strong>
+                        </div>
+                    </td>
+                    <td>{{ customer.email }}</td>
+                    <td>{{ customer.phone or '?' }}</td>
+                    <td>{{ customer.total_orders or 0 }}</td>
+                    <td>{{ customer.delivered_orders or 0 }}</td>
+                    <td>
+                        <a class="customer-admin-btn"
+                           href="{{ url_for('admin_registered_customer_profile', user_id=customer.id) }}">
+                            View Customer Profile
+                        </a>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6">No customers found.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="customer-admin-pages">
+        {% if page > 1 %}
+        <a href="{{ url_for('admin_registered_customers', q=search_text, page=page-1) }}">Previous</a>
+        {% endif %}
+        <span>Page {{ page }} of {{ total_pages }}</span>
+        {% if page < total_pages %}
+        <a href="{{ url_for('admin_registered_customers', q=search_text, page=page+1) }}">Next</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
