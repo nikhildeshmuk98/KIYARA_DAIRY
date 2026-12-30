@@ -11883,9 +11883,158 @@ def admin_update_order_status(order_id):
         return redirect(url_for("admin_orders"))
 
     db = get_db()
+    refund_to_submit = None
+    refund_submitted = None
 
     try:
         with db.cursor() as cur:
+
+            # Lock and re-read order to prevent duplicate cancellation.
+            cur.execute(
+                """
+                SELECT id, user_id, order_number, status,
+                       payment_method, payment_status
+                FROM orders
+                WHERE id=%s
+                FOR UPDATE
+                """,
+                (order_id,)
+            )
+            order = cur.fetchone()
+
+            if not order:
+                db.rollback()
+                flash("Order no longer exists.", "danger")
+                return redirect(url_for("admin_orders"))
+
+            if order["status"] in {"cancelled", "refunded", "delivered"}:
+                db.rollback()
+                flash(
+                    "Delivered, cancelled or refunded orders cannot be cancelled again.",
+                    "warning"
+                )
+                return redirect(url_for("admin_orders"))
+
+            # Revalidate fulfilment transition using the freshly locked order.
+            if new_status != "cancelled":
+                try:
+                    locked_current_index = fulfilment_order.index(order["status"])
+                    locked_requested_index = fulfilment_order.index(new_status)
+                except ValueError:
+                    locked_current_index = -1
+                    locked_requested_index = -1
+
+                if (
+                    locked_current_index < 0
+                    or locked_requested_index <= locked_current_index
+                ):
+                    db.rollback()
+                    flash(
+                        "Order status changed. Refresh and choose a later delivery stage.",
+                        "warning"
+                    )
+                    return redirect(url_for("admin_orders"))
+
+            # Verify captured Razorpay payment before recording full refund.
+            if (
+                new_status == "cancelled"
+                and order["payment_method"] == "razorpay"
+                and order["payment_status"] == "paid"
+            ):
+                cur.execute(
+                    """
+                    SELECT id, provider_payment_id, amount,
+                           currency, status
+                    FROM payments
+                    WHERE order_id=%s
+                      AND provider='razorpay'
+                    ORDER BY id DESC
+                    LIMIT 1
+                    FOR UPDATE
+                    """,
+                    (order_id,)
+                )
+                payment = cur.fetchone()
+
+                if (
+                    not payment
+                    or payment["status"] != "captured"
+                    or not payment["provider_payment_id"]
+                ):
+                    db.rollback()
+                    flash(
+                        "Captured Razorpay payment could not be verified. "
+                        "Cancellation stopped for safety.",
+                        "danger"
+                    )
+                    return redirect(url_for("admin_orders"))
+
+                refund_amount = Decimal(
+                    str(payment["amount"])
+                ).quantize(Decimal("0.01"))
+
+                if refund_amount <= Decimal("0.00"):
+                    db.rollback()
+                    flash("Invalid payment amount. Cancellation stopped.", "danger")
+                    return redirect(url_for("admin_orders"))
+
+                cur.execute(
+                    """
+                    SELECT id, status
+                    FROM razorpay_refunds
+                    WHERE payment_id=%s
+                    FOR UPDATE
+                    """,
+                    (payment["id"],)
+                )
+                if cur.fetchone():
+                    db.rollback()
+                    flash(
+                        "A refund record already exists. Reconcile it before "
+                        "another cancellation or refund.",
+                        "warning"
+                    )
+                    return redirect(url_for("admin_orders"))
+
+                currency = payment["currency"] or "INR"
+                refund_key = uuid.uuid4().hex
+
+                cur.execute(
+                    """
+                    INSERT INTO razorpay_refunds
+                    (
+                        order_id, payment_id, requested_by,
+                        requested_amount, currency, status,
+                        idempotency_key, request_payload
+                    )
+                    VALUES (%s, %s, %s, %s, %s, 'requested', %s, %s)
+                    """,
+                    (
+                        order_id,
+                        payment["id"],
+                        g.user["id"],
+                        refund_amount,
+                        currency,
+                        refund_key,
+                        json.dumps({
+                            "amount_paise": int(refund_amount * 100),
+                            "currency": currency
+                        })
+                    )
+                )
+                refund_to_submit = cur.lastrowid
+
+            if refund_to_submit is not None:
+                customer_notification_message = (
+                    f"Order {order['order_number']} has been cancelled. "
+                    "A full Razorpay refund request has been recorded. "
+                    "Completion will be confirmed after gateway processing."
+                )
+            else:
+                customer_notification_message = (
+                    f"Order {order['order_number']} is now "
+                    f"{new_status.replace('_', ' ')}."
+                )
 
             # Restore stock when an eligible order is cancelled/refunded.
             if (
@@ -11996,15 +12145,36 @@ def admin_update_order_status(order_id):
                 (
                     order["user_id"],
                     "Order status updated",
-                    (
-                        f"Order {order['order_number']} is now "
-                        f"{new_status.replace('_', ' ')}."
-                    ),
+                    customer_notification_message,
                     url_for("my_order_detail", order_id=order_id)
                 )
             )
 
         db.commit()
+
+        # Submit refund only after the order transaction commits.
+        # Never let a refund submission exception undo or misreport
+        # an order cancellation that has already committed.
+        if refund_to_submit is not None:
+            try:
+                refund_submitted = _submit_razorpay_refund(
+                    refund_to_submit
+                )
+            except Exception:
+                refund_submitted = False
+                current_app.logger.exception(
+                    "Unexpected Razorpay refund submission error. "
+                    "Order cancellation is already committed. "
+                    "Refund record ID: %s",
+                    refund_to_submit
+                )
+
+            if not refund_submitted:
+                current_app.logger.error(
+                    "Admin cancellation refund needs reconciliation. "
+                    "Refund record ID: %s",
+                    refund_to_submit
+                )
 
     except Exception:
         db.rollback()
@@ -12112,6 +12282,22 @@ def admin_update_order_status(order_id):
                 f"Thank you for choosing KIYARA Dairy!\n"
                 f"KIYARA Dairy Team"
             )
+
+            if refund_to_submit is not None:
+                if refund_submitted:
+                    email_body += (
+                        "\n\nRAZORPAY REFUND\n"
+                        "Your full refund request has been submitted to Razorpay. "
+                        "Bank credit follows after gateway processing. "
+                        "Completion will be confirmed after gateway confirmation."
+                    )
+                else:
+                    email_body += (
+                        "\n\nRAZORPAY REFUND\n"
+                        "Your order is cancelled and the full refund request "
+                        "has been recorded. Gateway confirmation needs review. "
+                        "Please contact KIYARA support for assistance."
+                    )
 
             email_message = EmailMessage()
             email_message["Subject"] = (
@@ -12287,6 +12473,13 @@ def admin_update_order_status(order_id):
         flash(
             "Order status updated, but customer email/PDF could not be sent. "
             "Please check server logs.",
+            "warning"
+        )
+
+    if refund_to_submit is not None and not refund_submitted:
+        flash(
+            "Order cancelled, but Razorpay refund needs reconciliation. "
+            "Do not retry until gateway status is checked.",
             "warning"
         )
 
