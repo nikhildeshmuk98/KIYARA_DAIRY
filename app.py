@@ -641,6 +641,19 @@ def razorpay_refund_webhook():
                 )
             )
 
+            customer_refund_notification = None
+
+            if (
+                event_type == "refund.failed"
+                and new_status == "failed"
+                and current_refund_status != "failed"
+            ):
+                customer_refund_notification = (
+                    "Razorpay refund failed",
+                    "Your refund could not be processed by the payment gateway. "
+                    "Please contact KIYARA support for assistance."
+                )
+
             if event_type == "refund.processed":
                 gateway_amount = int(refund_entity.get("amount") or 0)
                 requested_paise = int(
@@ -693,6 +706,48 @@ def razorpay_refund_webhook():
                         """,
                         (refund_record["order_id"],)
                     )
+
+                    if current_refund_status != "processed":
+                        customer_refund_notification = (
+                            "Razorpay refund processed",
+                            "Your full Razorpay refund has been successfully "
+                            "processed by Razorpay. Your bank may take "
+                            "additional time to reflect the credit."
+                        )
+
+            if customer_refund_notification:
+                cur.execute(
+                    """
+                    SELECT user_id
+                    FROM orders
+                    WHERE id=%s
+                    FOR UPDATE
+                    """,
+                    (refund_record["order_id"],)
+                )
+                order_owner = cur.fetchone()
+
+                if not order_owner or not order_owner.get("user_id"):
+                    raise RuntimeError(
+                        "Refund notification recipient could not be verified."
+                    )
+
+                cur.execute(
+                    """
+                    INSERT INTO notifications
+                        (user_id, title, message, link_url)
+                    VALUES (%s, %s, %s, %s)
+                    """,
+                    (
+                        order_owner["user_id"],
+                        customer_refund_notification[0],
+                        customer_refund_notification[1],
+                        url_for(
+                            "my_order_detail",
+                            order_id=refund_record["order_id"]
+                        )
+                    )
+                )
 
             cur.execute(
                 """
@@ -11740,7 +11795,56 @@ def admin_orders():
                 WHERE p.order_id=o.id AND p.provider='cod'
                   AND p.status='captured'
                 ORDER BY p.id DESC LIMIT 1
-            ) AS cash_received_at
+            ) AS cash_received_at,
+            (
+                SELECT p.id FROM payments p
+                WHERE p.order_id=o.id AND p.provider='razorpay'
+                ORDER BY p.id DESC LIMIT 1
+            ) AS razorpay_latest_payment_id,
+            (
+                SELECT p.status FROM payments p
+                WHERE p.order_id=o.id AND p.provider='razorpay'
+                ORDER BY p.id DESC LIMIT 1
+            ) AS razorpay_latest_payment_status,
+            (
+                SELECT p.provider_payment_id FROM payments p
+                WHERE p.order_id=o.id AND p.provider='razorpay'
+                ORDER BY p.id DESC LIMIT 1
+            ) AS razorpay_latest_provider_payment_id,
+            (
+                SELECT c.verified_at FROM razorpay_delivery_confirmations c
+                WHERE c.order_id=o.id LIMIT 1
+            ) AS razorpay_delivery_verified_at,
+            (
+                SELECT c.sent_at FROM razorpay_delivery_confirmations c
+                WHERE c.order_id=o.id LIMIT 1
+            ) AS razorpay_delivery_sent_at,
+            (
+                SELECT c.expires_at FROM razorpay_delivery_confirmations c
+                WHERE c.order_id=o.id LIMIT 1
+            ) AS razorpay_delivery_expires_at,
+            (
+                SELECT c.attempts FROM razorpay_delivery_confirmations c
+                WHERE c.order_id=o.id LIMIT 1
+            ) AS razorpay_delivery_attempts,
+            (
+                SELECT c.customer_email FROM razorpay_delivery_confirmations c
+                WHERE c.order_id=o.id LIMIT 1
+            ) AS razorpay_delivery_customer_email,
+            (
+                SELECT c.payment_id FROM razorpay_delivery_confirmations c
+                WHERE c.order_id=o.id LIMIT 1
+            ) AS razorpay_delivery_confirmation_payment_id,
+            (
+                SELECT CASE
+                    WHEN c.otp_hash IS NOT NULL
+                     AND c.expires_at > UTC_TIMESTAMP()
+                     AND c.attempts < 5
+                    THEN 1 ELSE 0
+                END
+                FROM razorpay_delivery_confirmations c
+                WHERE c.order_id=o.id LIMIT 1
+            ) AS razorpay_delivery_otp_active
         FROM orders o
         JOIN users u ON u.id=o.user_id
     """
@@ -12922,6 +13026,515 @@ def admin_verify_cod_otp(order_id):
         )
 
     return redirect(url_for("admin_orders"))
+
+
+
+
+# ============================================================
+# RAZORPAY CUSTOMER DELIVERY CONFIRMATION
+# Separate from COD cash OTP and birthday-gift handover OTP.
+# ============================================================
+
+def _razorpay_delivery_otp_hash(order_id, payment_id, user_id, email, otp):
+    secret = str(app.config.get("SECRET_KEY") or "")
+    payload = (
+        f"razorpay-delivery:{order_id}:{payment_id}:"
+        f"{user_id}:{email.strip().lower()}:{otp}"
+    ).encode("utf-8")
+    return hmac.new(secret.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+
+
+def _send_razorpay_delivery_email(email, subject, body):
+    bridge_url = (os.getenv("KIYARA_EMAIL_WEB_APP_URL") or "").strip()
+    bridge_token = (os.getenv("KIYARA_API_TOKEN") or "").strip()
+
+    if bool(bridge_url) != bool(bridge_token):
+        raise RuntimeError("KIYARA HTTPS email bridge configuration is incomplete.")
+
+    message = EmailMessage()
+    message["Subject"] = subject
+    message["To"] = email
+    message.set_content(body)
+
+    if bridge_url and bridge_token:
+        payload = {
+            "token": bridge_token,
+            "to": str(email),
+            "subject": str(subject),
+            "body": message.get_content(),
+        }
+        api_request = Request(
+            bridge_url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urlopen(api_request, timeout=45) as response:
+            response_text = response.read().decode("utf-8")
+
+        try:
+            result = json.loads(response_text)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError("Email bridge returned an unexpected response.") from exc
+
+        if result.get("success") is not True:
+            raise RuntimeError(
+                "Email bridge rejected delivery confirmation email: "
+                + str(result.get("error", "Unknown error"))
+            )
+        return
+
+    host = (os.getenv("MAIL_SERVER") or "smtp.gmail.com").strip()
+    port = int(os.getenv("MAIL_PORT", "587"))
+    username = (os.getenv("MAIL_USERNAME") or "").strip()
+    password = (os.getenv("MAIL_PASSWORD") or "").strip()
+    sender = (os.getenv("MAIL_DEFAULT_SENDER") or username).strip()
+    use_ssl = os.getenv("MAIL_USE_SSL", "0").strip() == "1" or port == 465
+
+    if not all([username, password, sender]):
+        raise RuntimeError("SMTP settings are incomplete; delivery email cannot be sent.")
+
+    message["From"] = sender
+    context = ssl.create_default_context()
+
+    if use_ssl:
+        with smtplib.SMTP_SSL(host, port, context=context, timeout=25) as server:
+            server.login(username, password)
+            refused = server.send_message(message)
+    else:
+        with smtplib.SMTP(host, port, timeout=25) as server:
+            server.ehlo()
+            server.starttls(context=context)
+            server.ehlo()
+            server.login(username, password)
+            refused = server.send_message(message)
+
+    if refused:
+        raise RuntimeError("SMTP refused the customer delivery email.")
+
+
+def _razorpay_delivery_eligible(order, payment):
+    return bool(
+        order
+        and payment
+        and order.get("payment_method") == "razorpay"
+        and order.get("payment_status") == "paid"
+        and order.get("status") == "delivered"
+        and payment.get("status") == "captured"
+        and str(payment.get("provider_payment_id") or "").strip()
+    )
+
+
+def admin_request_razorpay_delivery_otp(order_id):
+    db = None
+    email = None
+    otp_hash = None
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    secret = str(app.config.get("SECRET_KEY") or "")
+
+    if not secret or secret == "CHANGE-THIS-SECRET-KEY-BEFORE-DEPLOYMENT":
+        flash("Configure a private permanent SECRET_KEY before using delivery OTP.", "danger")
+        return redirect(url_for("admin_orders"))
+
+    try:
+        db = get_db()
+
+        with db.cursor() as cur:
+            cur.execute(
+                """
+                SELECT o.id, o.user_id, o.order_number, o.status,
+                       o.payment_method, o.payment_status,
+                       u.email, u.full_name
+                FROM orders o
+                JOIN users u ON u.id=o.user_id
+                WHERE o.id=%s
+                FOR UPDATE
+                """,
+                (order_id,)
+            )
+            order = cur.fetchone()
+
+            if not order:
+                raise LookupError("Order not found.")
+
+            cur.execute(
+                """
+                SELECT id, provider_payment_id, status
+                FROM payments
+                WHERE order_id=%s AND provider='razorpay'
+                ORDER BY id DESC LIMIT 1
+                FOR UPDATE
+                """,
+                (order_id,)
+            )
+            payment = cur.fetchone()
+
+            if not _razorpay_delivery_eligible(order, payment):
+                raise ValueError(
+                    "Delivery OTP is available only for delivered, paid Razorpay orders "
+                    "with a latest captured payment and payment ID."
+                )
+
+            email = str(order.get("email") or "").strip()
+            if not email:
+                raise ValueError("Customer registered email is missing.")
+
+            cur.execute(
+                """
+                SELECT id, otp_hash, sent_at, expires_at, attempts, verified_at
+                FROM razorpay_delivery_confirmations
+                WHERE order_id=%s
+                FOR UPDATE
+                """,
+                (order_id,)
+            )
+            confirmation = cur.fetchone()
+
+            if confirmation and confirmation.get("verified_at"):
+                raise ValueError("Customer delivery confirmation is already completed.")
+
+            if confirmation and confirmation.get("sent_at"):
+                elapsed = (now - confirmation["sent_at"]).total_seconds()
+                if elapsed < 60:
+                    raise ValueError(
+                        "Please wait 60 seconds before requesting another delivery OTP."
+                    )
+
+            otp = f"{secrets.randbelow(1000000):06d}"
+            otp_hash = _razorpay_delivery_otp_hash(
+                order_id, payment["id"], order["user_id"], email, otp
+            )
+            expires_at = now + timedelta(minutes=5)
+
+            if confirmation:
+                cur.execute(
+                    """
+                    UPDATE razorpay_delivery_confirmations
+                    SET payment_id=%s, user_id=%s, requested_by=%s,
+                        customer_email=%s, otp_hash=%s, expires_at=%s,
+                        sent_at=%s, attempts=0, updated_at=NOW()
+                    WHERE id=%s AND verified_at IS NULL
+                    """,
+                    (
+                        payment["id"], order["user_id"], g.user["id"],
+                        email, otp_hash, expires_at, now, confirmation["id"]
+                    )
+                )
+                if cur.rowcount != 1:
+                    raise RuntimeError("Delivery OTP record changed unexpectedly.")
+            else:
+                cur.execute(
+                    """
+                    INSERT INTO razorpay_delivery_confirmations
+                        (order_id, payment_id, user_id, requested_by,
+                         customer_email, otp_hash, expires_at, sent_at, attempts)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 0)
+                    """,
+                    (
+                        order_id, payment["id"], order["user_id"], g.user["id"],
+                        email, otp_hash, expires_at, now
+                    )
+                )
+
+        # CRITICAL: Save the OTP before attempting email delivery.
+        # If this commit fails, the email function is never called.
+        db.commit()
+
+        try:
+            email_result = _send_razorpay_delivery_email(
+                email,
+                f"KIYARA Dairy - Delivery confirmation OTP for {order['order_number']}",
+                (
+                    f"Hello {order.get('full_name') or 'Customer'},\n\n"
+                    f"Your delivery confirmation OTP for order "
+                    f"{order['order_number']} is: {otp}\n\n"
+                    "This OTP expires in 5 minutes and can be used only once. "
+                    "Share it with the KIYARA admin only after receiving your order.\n\n"
+                    "KIYARA Dairy"
+                )
+            )
+
+            if email_result is False:
+                raise RuntimeError("Delivery OTP email service reported failure.")
+
+        except Exception:
+            # Invalidate only the OTP generated by this request.
+            # Do not clear a newer OTP if another request has replaced it.
+            try:
+                with db.cursor() as cur:
+                    cur.execute(
+                        """
+                        UPDATE razorpay_delivery_confirmations
+                        SET otp_hash=NULL, expires_at=NULL, sent_at=NULL,
+                            updated_at=NOW()
+                        WHERE order_id=%s AND otp_hash=%s
+                          AND verified_at IS NULL
+                        """,
+                        (order_id, otp_hash)
+                    )
+                db.commit()
+            except Exception:
+                try:
+                    db.rollback()
+                except Exception:
+                    pass
+                current_app.logger.exception(
+                    "Could not invalidate unsent Razorpay delivery OTP for order %s",
+                    order_id
+                )
+            raise RuntimeError("Delivery OTP email could not be sent.")
+
+    except LookupError:
+        if db is not None:
+            try:
+                db.rollback()
+            except Exception:
+                pass
+        abort(404)
+
+    except Exception as exc:
+        if db is not None:
+            try:
+                db.rollback()
+            except Exception:
+                current_app.logger.exception(
+                    "Rollback failed for Razorpay delivery OTP request, order %s",
+                    order_id
+                )
+
+        current_app.logger.exception(
+            "Razorpay delivery OTP request failed for order %s", order_id
+        )
+
+        flash(
+            str(exc) if isinstance(exc, ValueError)
+            else "Could not send delivery OTP. Please check the email service and try again.",
+            "danger"
+        )
+        return redirect(url_for("admin_orders"))
+
+    flash(
+        f"Delivery OTP sent to the customer's registered email ({email}). "
+        "It expires in 5 minutes.",
+        "success"
+    )
+    return redirect(url_for("admin_orders"))
+
+
+def admin_verify_razorpay_delivery_otp(order_id):
+    otp = (request.form.get("otp") or "").strip()
+
+    if not re.fullmatch(r"\d{6}", otp):
+        flash("Enter the 6-digit delivery OTP.", "warning")
+        return redirect(url_for("admin_orders"))
+
+    secret = str(app.config.get("SECRET_KEY") or "")
+    if not secret or secret == "CHANGE-THIS-SECRET-KEY-BEFORE-DEPLOYMENT":
+        flash("Delivery OTP verification requires a permanent SECRET_KEY.", "danger")
+        return redirect(url_for("admin_orders"))
+
+    db = get_db()
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    order = None
+    customer_email = None
+    verified = False
+
+    try:
+        with db.cursor() as cur:
+            cur.execute(
+                """
+                SELECT o.id, o.user_id, o.order_number, o.status,
+                       o.payment_method, o.payment_status, u.email
+                FROM orders o
+                JOIN users u ON u.id=o.user_id
+                WHERE o.id=%s
+                FOR UPDATE
+                """,
+                (order_id,)
+            )
+            order = cur.fetchone()
+            if not order:
+                raise LookupError("Order not found.")
+
+            cur.execute(
+                """
+                SELECT id, provider_payment_id, status
+                FROM payments
+                WHERE order_id=%s AND provider='razorpay'
+                ORDER BY id DESC LIMIT 1
+                FOR UPDATE
+                """,
+                (order_id,)
+            )
+            payment = cur.fetchone()
+
+            if not _razorpay_delivery_eligible(order, payment):
+                raise ValueError("Order or captured Razorpay payment is no longer eligible.")
+
+            cur.execute(
+                """
+                SELECT id, payment_id, user_id, customer_email,
+                       otp_hash, expires_at, attempts, verified_at
+                FROM razorpay_delivery_confirmations
+                WHERE order_id=%s
+                FOR UPDATE
+                """,
+                (order_id,)
+            )
+            confirmation = cur.fetchone()
+
+            if not confirmation or not confirmation.get("otp_hash"):
+                raise ValueError("No active delivery OTP exists. Request a new OTP.")
+
+            if confirmation.get("verified_at"):
+                raise ValueError("Customer delivery confirmation is already completed.")
+
+            current_customer_email = str(order.get("email") or "").strip().lower()
+            confirmation_email = str(
+                confirmation.get("customer_email") or ""
+            ).strip().lower()
+
+            if (
+                not current_customer_email
+                or current_customer_email != confirmation_email
+            ):
+                raise ValueError(
+                    "Customer registered email changed. Request a fresh OTP."
+                )
+
+            if (
+                confirmation["payment_id"] != payment["id"]
+                or confirmation["user_id"] != order["user_id"]
+            ):
+                raise ValueError("Payment or customer details changed. Request a new OTP.")
+
+            if confirmation["expires_at"] <= now:
+                cur.execute(
+                    """
+                    UPDATE razorpay_delivery_confirmations
+                    SET otp_hash=NULL, expires_at=NULL, updated_at=NOW()
+                    WHERE id=%s AND verified_at IS NULL
+                    """,
+                    (confirmation["id"],)
+                )
+                db.commit()
+                raise ValueError("Delivery OTP expired. Request a new OTP.")
+
+            if int(confirmation["attempts"]) >= 5:
+                raise ValueError("Maximum OTP attempts reached. Request a new OTP.")
+
+            expected_hash = _razorpay_delivery_otp_hash(
+                order_id, payment["id"], order["user_id"],
+                confirmation["customer_email"], otp
+            )
+
+            if not hmac.compare_digest(confirmation["otp_hash"], expected_hash):
+                next_attempts = int(confirmation["attempts"]) + 1
+                cur.execute(
+                    """
+                    UPDATE razorpay_delivery_confirmations
+                    SET attempts=%s,
+                        otp_hash=IF(%s >= 5, NULL, otp_hash),
+                        expires_at=IF(%s >= 5, NULL, expires_at),
+                        updated_at=NOW()
+                    WHERE id=%s AND verified_at IS NULL
+                    """,
+                    (
+                        next_attempts, next_attempts, next_attempts,
+                        confirmation["id"]
+                    )
+                )
+                db.commit()
+                remaining = max(0, 5 - next_attempts)
+                raise ValueError(
+                    "Incorrect OTP. "
+                    + (
+                        "Maximum attempts reached; request a new OTP."
+                        if remaining == 0
+                        else f"{remaining} attempts remaining."
+                    )
+                )
+
+            customer_email = confirmation["customer_email"]
+            cur.execute(
+                """
+                UPDATE razorpay_delivery_confirmations
+                SET verified_at=%s, verified_by=%s,
+                    otp_hash=NULL, expires_at=NULL, updated_at=NOW()
+                WHERE id=%s AND verified_at IS NULL AND otp_hash=%s
+                """,
+                (
+                    now, g.user["id"], confirmation["id"],
+                    confirmation["otp_hash"]
+                )
+            )
+            if cur.rowcount != 1:
+                raise RuntimeError("Delivery confirmation was already processed.")
+
+        db.commit()
+        verified = True
+
+    except LookupError:
+        db.rollback()
+        abort(404)
+    except Exception as exc:
+        if not verified:
+            # A prior wrong-attempt/expiry commit is already durable.
+            # Rollback here is harmless after that commit.
+            db.rollback()
+        current_app.logger.warning(
+            "Razorpay delivery OTP verification rejected for order %s: %s",
+            order_id, exc
+        )
+        flash(
+            str(exc) if isinstance(exc, ValueError)
+            else "Could not verify delivery OTP. Please try again.",
+            "danger"
+        )
+        return redirect(url_for("admin_orders"))
+
+    # The permanent confirmation is committed. Email failure cannot undo it.
+    try:
+        _send_razorpay_delivery_email(
+            customer_email,
+            f"KIYARA Dairy - Delivery confirmed for {order['order_number']}",
+            (
+                f"Hello Customer,\n\n"
+                f"Your receipt of order {order['order_number']} has been "
+                "confirmed successfully through the KIYARA delivery OTP.\n\n"
+                "Thank you for choosing KIYARA Dairy."
+            )
+        )
+        flash(
+            f"Customer delivery confirmed for {order['order_number']}. "
+            "Confirmation email sent.",
+            "success"
+        )
+    except Exception:
+        current_app.logger.exception(
+            "Razorpay delivery confirmation email failed for order %s",
+            order_id
+        )
+        flash(
+            f"Customer delivery confirmed for {order['order_number']}, "
+            "but the confirmation email could not be sent. Check server logs.",
+            "warning"
+        )
+
+    return redirect(url_for("admin_orders"))
+
+
+@app.post("/admin/orders/<int:order_id>/request-razorpay-delivery-otp")
+@admin_required
+def admin_request_razorpay_delivery_otp_route(order_id):
+    return admin_request_razorpay_delivery_otp(order_id)
+
+
+@app.post("/admin/orders/<int:order_id>/verify-razorpay-delivery-otp")
+@admin_required
+def admin_verify_razorpay_delivery_otp_route(order_id):
+    return admin_verify_razorpay_delivery_otp(order_id)
+
 
 
 @app.route("/admin/offers", methods=["GET", "POST"])

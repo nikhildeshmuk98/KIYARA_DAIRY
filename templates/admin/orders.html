@@ -239,7 +239,74 @@
                             {% elif o.payment_method == 'cod' and o.payment_status == 'paid' %}
                                 <span class="completed">✓ Cash collection completed</span>
                             {% elif o.payment_method == 'razorpay' %}
-                                <span class="muted">Online payment · No COD collection</span>
+                                {% if o.razorpay_delivery_verified_at %}
+                                    <span class="completed">Customer Delivery Confirmed</span>
+                                    <div class="muted">
+                                        Confirmed: {{ o.razorpay_delivery_verified_at }}
+                                    </div>
+                                {% elif
+                                    o.status == 'delivered'
+                                    and o.payment_status == 'paid'
+                                    and o.razorpay_latest_payment_status == 'captured'
+                                    and o.razorpay_latest_provider_payment_id
+                                %}
+                                    {% if
+                                        o.razorpay_delivery_otp_active
+                                        and o.razorpay_delivery_confirmation_payment_id == o.razorpay_latest_payment_id
+                                    %}
+                                        <div class="otp-panel">
+                                            <strong>Customer delivery OTP pending</strong>
+                                            <div class="muted">
+                                                Sent to {{ o.razorpay_delivery_customer_email }}
+                                            </div>
+                                            <div class="muted">
+                                                Attempts remaining:
+                                                {{ 5 - (o.razorpay_delivery_attempts or 0) }}
+                                            </div>
+                                            <form method="post"
+                                                  action="{{ url_for('admin_verify_razorpay_delivery_otp_route', order_id=o.id) }}"
+                                                  class="otp-form">
+                                                {% if csrf_token is defined %}
+                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                {% endif %}
+                                                <input type="text"
+                                                       name="otp"
+                                                       inputmode="numeric"
+                                                       pattern="[0-9]{6}"
+                                                       minlength="6"
+                                                       maxlength="6"
+                                                       autocomplete="one-time-code"
+                                                       placeholder="Enter 6-digit OTP"
+                                                       required>
+                                                <button class="btn btn-success" type="submit">
+                                                    Verify Delivery OTP
+                                                </button>
+                                            </form>
+                                        </div>
+                                    {% else %}
+                                        <form method="post"
+                                              action="{{ url_for('admin_request_razorpay_delivery_otp_route', order_id=o.id) }}"
+                                              onsubmit="return confirm('Send a delivery confirmation OTP to {{ o.email }} for order {{ o.order_number }}?');">
+                                            {% if csrf_token is defined %}
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            {% endif %}
+                                            <button class="btn btn-success" type="submit">
+                                                Request Delivery OTP
+                                            </button>
+                                        </form>
+                                        {% if o.razorpay_delivery_sent_at %}
+                                            <div class="muted">
+                                                Previous OTP request:
+                                                {{ o.razorpay_delivery_sent_at }}
+                                            </div>
+                                        {% endif %}
+                                    {% endif %}
+                                {% else %}
+                                    <span class="muted">
+                                        Online payment - Delivery confirmation OTP is available
+                                        only after eligible Razorpay payment and delivery.
+                                    </span>
+                                {% endif %}
                             {% endif %}
                         </div>
                     </td>
