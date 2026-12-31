@@ -1,4 +1,4 @@
-﻿"""KIYARA Dairy festival theme administration.
+"""KIYARA Dairy festival theme administration.
 
 Separate blueprint. Uses the existing Flask database connection.
 Does not execute database migrations or send emails.
@@ -39,6 +39,13 @@ def require_admin():
 _FESTIVAL_THEME_CACHE = {"expires": 0.0, "value": None}
 _FESTIVAL_THEME_CACHE_LOCK = threading.Lock()
 _FESTIVAL_THEME_CACHE_SECONDS = 60
+
+
+def _invalidate_festival_theme_cache():
+    """Immediately refresh the customer-facing festival theme."""
+    with _FESTIVAL_THEME_CACHE_LOCK:
+        _FESTIVAL_THEME_CACHE["value"] = None
+        _FESTIVAL_THEME_CACHE["expires"] = 0.0
 
 
 def _database():
@@ -211,6 +218,7 @@ def activate_festival_campaign(campaign_id):
             flash("Campaign could not be activated. Check its status and dates.", "warning")
         else:
             db.commit()
+            _invalidate_festival_theme_cache()
             flash("Festival campaign activated.", "success")
     except Exception:
         db.rollback()
@@ -238,6 +246,7 @@ def deactivate_festival_campaign(campaign_id):
 
         if changed == 1:
             db.commit()
+            _invalidate_festival_theme_cache()
             flash("Festival campaign deactivated.", "success")
         else:
             db.rollback()

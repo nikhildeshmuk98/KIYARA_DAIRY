@@ -2307,9 +2307,9 @@ html[data-theme="dark"] body .brand-fallback,html[data-theme="dark"] body .custo
 
 {% if festival_mode|default(false) and (not current_user or current_user.get('role') == 'customer') and not birthday_mode|default(false) %}
 <div class="festival-welcome" role="status" aria-live="polite">
-  <span aria-hidden="true">?</span>
+  <span aria-hidden="true">&#10024;</span>
   <span>{{ festival_theme.festival_name|e }} celebrations at KIYARA Dairy</span>
-  <span aria-hidden="true">?</span>
+  <span aria-hidden="true">&#10024;</span>
 </div>
 {% endif %}
 
