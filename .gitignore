@@ -52,3 +52,13 @@ verify_*.py
 
 # Exclude root-level database migration exports
 /*.sql
+*.backup
+*.bak
+*.encoding_backup*
+*.nav_backup*
+*.navigation_backup*
+*.image-backup
+*.delivery_otp_backup*
+*.pre_razorpay*
+*.refund_notification_backup*
+*backup*
