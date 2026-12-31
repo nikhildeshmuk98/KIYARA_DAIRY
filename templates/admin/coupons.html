@@ -1,244 +1,138 @@
-
 {% extends "base.html" %}
 
 {% block title %}Smart Coupon Management | KIYARA Dairy{% endblock %}
 
 {% block content %}
+<style>
+.cp{--bg:#f3f7ff;--card:#fff;--soft:#eaf1ff;--ink:#10214a;--mute:#53648a;--line:#d7e3fb;--blue:#1d4ed8;--shadow:0 16px 34px -24px rgba(29,78,216,.45);
+  max-width:1100px;margin:24px auto;padding:clamp(12px,3vw,28px);background:var(--bg);color:var(--ink);border-radius:24px;color-scheme:light}
+:is(html,body):is([data-theme=dark],[data-bs-theme=dark],.dark,.dark-mode,.dark-theme) .cp{--bg:#070d1d;--card:#0f1a33;--soft:#172545;--ink:#eef3ff;--mute:#a8b7da;--line:#283a66;--blue:#7ea6ff;--shadow:0 18px 40px -22px #000;color-scheme:dark}
+.cp *{box-sizing:border-box}
+.cp h1,.cp h2,.cp h3,.cp p,.cp label,.cp strong{color:inherit}
+.cp .hero{padding:28px;border-radius:20px;background:linear-gradient(120deg,#0b2a78,#2563eb);color:#fff;box-shadow:var(--shadow)}
+.cp .hero h1{margin:0;font-size:clamp(1.6rem,4vw,2.4rem);font-weight:800}.cp .hero p{margin:8px 0 0;opacity:.88}
+.cp .panel{margin-top:20px;padding:clamp(16px,3vw,26px);background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+.cp h2{margin:26px 0 14px;font-size:1.35rem;font-weight:800}.cp .panel h2{margin-top:0}
+.cp .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cp label{display:flex;flex-direction:column;gap:7px;margin:0;font-weight:700;font-size:.88rem}
+.cp input,.cp select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font:inherit;font-weight:500}
+.cp ::placeholder{color:var(--mute)}
+.cp :is(input,select,button,a):focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+.cp .btn{display:inline-block;padding:10px 18px;border:1px solid transparent;border-radius:11px;font:inherit;font-weight:800;font-size:.9rem;text-decoration:none;cursor:pointer;transition:filter .2s}
+.cp .btn:hover{filter:brightness(1.1)}
+.cp .primary{background:#1d4ed8;color:#fff}
+.cp .create{grid-column:1/-1;padding:15px;font-size:1rem}
+.cp .plain{background:var(--soft);color:var(--ink);border-color:var(--line)}
+.cp .danger{background:#dc2626;color:#fff}
+.cp .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:16px}
+.cp .coupon{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+.cp .top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px;background:var(--soft);border-bottom:2px dashed var(--line)}
+.cp .top h3{margin:0;font-size:1.25rem;font-weight:800;letter-spacing:.04em;overflow-wrap:anywhere;color:var(--blue)}
+.cp .status{padding:5px 12px;border-radius:99px;font-size:.78rem;font-weight:800;background:#fee2e2;color:#991b1b}
+.cp .status.on{background:#dcfce7;color:#166534}
+.cp .body{padding:16px 18px;flex:1}
+.cp .off{margin:0 0 12px;font-size:1.8rem;font-weight:800}
+.cp dl{margin:0;font-size:.88rem}
+.cp dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.cp dt{color:var(--mute);font-weight:500}.cp dd{margin:0;font-weight:700;text-align:right;overflow-wrap:anywhere}
+.cp .actions{display:flex;flex-wrap:wrap;gap:9px;padding:0 18px 18px}.cp .actions form{margin:0}
+@media(max-width:640px){.cp{margin:10px auto}.cp .fields{grid-template-columns:1fr}}
+</style>
 
-<div style="max-width:1050px;margin:35px auto;padding:0 18px;">
-
+<div class="cp">
+  <header class="hero">
     <h1>Smart Coupon Management</h1>
-
     <p>Create and manage automatic customer campaigns and normal coupon codes.</p>
+  </header>
 
-    <!-- CREATE COUPON FORM -->
-    <section style="margin-top:25px;padding:22px;border:1px solid #dbeafe;border-radius:16px;">
+  <section class="panel">
+    <h2>Create New Coupon</h2>
+    <form method="post" action="{{ url_for('admin_coupons') }}" class="fields">
+      {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
 
-        <h2>Create New Coupon</h2>
+      <label>Coupon code
+        <input type="text" name="code" required maxlength="40" pattern="[A-Za-z0-9_-]{3,40}" placeholder="WELCOME10">
+      </label>
+      <label>Campaign type
+        <select name="campaign_type" required>
+          <option value="general">General coupon (manual code)</option>
+          <option value="first_purchase">First purchase welcome coupon</option>
+          <option value="cart_slab">Cart amount slab coupon</option>
+          <option value="wednesday">Every Wednesday coupon</option>
+        </select>
+      </label>
+      <label>Automatically apply?
+        <select name="auto_apply">
+          <option value="1">Yes - automatically apply when eligible</option>
+          <option value="0">No - manual code only</option>
+        </select>
+      </label>
+      <label>Discount type
+        <select name="discount_type" required>
+          <option value="percentage">Percentage (%)</option>
+          <option value="fixed">Fixed rupees (₹)</option>
+        </select>
+      </label>
+      <label>Discount value
+        <input type="number" name="discount_value" min="0.01" step="0.01" required>
+      </label>
+      <label>Minimum cart amount (₹)
+        <input type="number" name="min_order_amount" min="0" step="0.01" value="0" required>
+      </label>
+      <label>Maximum discount (₹) - optional
+        <input type="number" name="max_discount" min="0.01" step="0.01">
+      </label>
+      <label>Total usage limit - optional
+        <input type="number" name="usage_limit" min="1" step="1">
+      </label>
+      <label>Campaign starts at (India time)
+        <input type="datetime-local" name="starts_at">
+      </label>
+      <label>Campaign expires at (India time)
+        <input type="datetime-local" name="ends_at">
+      </label>
 
-        <form method="post"
-              action="{{ url_for('admin_coupons') }}"
-              style="display:grid;gap:15px;max-width:700px;">
+      <button type="submit" class="btn primary create">Create Coupon Campaign</button>
+    </form>
+  </section>
 
-            {% if csrf_token is defined %}
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            {% endif %}
-
-            <label>
-                Coupon code
-                <input type="text"
-                       name="code"
-                       required
-                       maxlength="40"
-                       pattern="[A-Za-z0-9_-]{3,40}"
-                       placeholder="WELCOME10">
-            </label>
-
-            <label>
-                Campaign type
-                <select name="campaign_type" required>
-                    <option value="general">General coupon (manual code)</option>
-                    <option value="first_purchase">First purchase welcome coupon</option>
-                    <option value="cart_slab">Cart amount slab coupon</option>
-                    <option value="wednesday">Every Wednesday coupon</option>
-                </select>
-            </label>
-
-            <label>
-                Automatically apply?
-                <select name="auto_apply">
-                    <option value="1">Yes - automatically apply when eligible</option>
-                    <option value="0">No - manual code only</option>
-                </select>
-            </label>
-
-            <label>
-                Discount type
-                <select name="discount_type" required>
-                    <option value="percentage">Percentage (%)</option>
-                    <option value="fixed">Fixed rupees (₹)</option>
-                </select>
-            </label>
-
-            <label>
-                Discount value
-                <input type="number"
-                       name="discount_value"
-                       min="0.01"
-                       step="0.01"
-                       required>
-            </label>
-
-            <label>
-                Minimum cart amount (₹)
-                <input type="number"
-                       name="min_order_amount"
-                       min="0"
-                       step="0.01"
-                       value="0"
-                       required>
-            </label>
-
-            <label>
-                Maximum discount (₹) - optional
-                <input type="number"
-                       name="max_discount"
-                       min="0.01"
-                       step="0.01">
-            </label>
-
-            <label>
-                Total usage limit - optional
-                <input type="number"
-                       name="usage_limit"
-                       min="1"
-                       step="1">
-            </label>
-
-            <label>
-                Campaign starts at (India time)
-                <input type="datetime-local" name="starts_at">
-            </label>
-
-            <label>
-                Campaign expires at (India time)
-                <input type="datetime-local" name="ends_at">
-            </label>
-
-            <button type="submit"
-                    style="padding:13px;border:0;border-radius:9px;background:#2563eb;color:white;font-weight:700;cursor:pointer;">
-                Create Coupon Campaign
-            </button>
-
-        </form>
-
-    </section>
-
-    <!-- EXISTING COUPONS -->
-    <section style="margin-top:35px;">
-
-        <h2>Existing Coupons</h2>
-
-        {% for c in coupons %}
-
-        <article style="padding:18px;border:1px solid #dbeafe;border-radius:14px;margin:14px 0;">
-
-            <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-
-                <h3 style="margin:0;">{{ c.code }}</h3>
-
-                <span style="padding:5px 12px;border-radius:20px;background:{{ '#dcfce7' if c.is_active else '#fee2e2' }};color:{{ '#166534' if c.is_active else '#991b1b' }};">
-                    {{ 'Active' if c.is_active else 'Disabled' }}
-                </span>
-
-            </div>
-
-            <p>
-                <strong>Campaign:</strong>
-                {{ c.campaign_type|replace('_', ' ')|title }}
-            </p>
-
-            <p>
-                <strong>Discount:</strong>
-                {{ c.discount_value }}
-                {{ '%' if c.discount_type == 'percentage' else '₹' }}
-            </p>
-
-            <p>
-                <strong>Minimum cart:</strong>
-                ₹{{ c.min_order_amount }}
-            </p>
-
-            {% if c.max_discount is not none %}
-            <p>
-                <strong>Maximum discount:</strong>
-                ₹{{ c.max_discount }}
-            </p>
-            {% endif %}
-
-            <p>
-                <strong>Automatic application:</strong>
-                {{ 'Yes' if c.auto_apply else 'No' }}
-            </p>
-
-            <p>
-                <strong>Usage:</strong>
-                {{ c.used_count }}
-                {% if c.usage_limit is not none %}
-                    / {{ c.usage_limit }}
-                {% else %}
-                    / Unlimited
-                {% endif %}
-            </p>
-
-            {% if c.starts_at %}
-            <p>
-                <strong>Starts at:</strong>
-                {{ c.starts_at }}
-            </p>
-            {% endif %}
-
-            {% if c.ends_at %}
-            <p>
-                <strong>Expires at:</strong>
-                {{ c.ends_at }}
-            </p>
-            {% endif %}
-
-            <!-- ADMIN ACTION BUTTONS -->
-            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
-
-                <!-- EDIT -->
-                <a href="{{ url_for('admin_edit_coupon', coupon_id=c.id) }}"
-                   style="display:inline-block;padding:10px 17px;background:#2563eb;color:white;border-radius:8px;text-decoration:none;">
-                    Edit
-                </a>
-
-                <!-- ENABLE / DISABLE -->
-                <form method="post"
-                      action="{{ url_for('admin_toggle_coupon', coupon_id=c.id) }}">
-
-                    {% if csrf_token is defined %}
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    {% endif %}
-
-                    <button type="submit"
-                            style="padding:10px 17px;border:0;border-radius:8px;background:#475569;color:white;cursor:pointer;">
-                        {{ 'Disable' if c.is_active else 'Enable' }}
-                    </button>
-
-                </form>
-
-                <!-- DELETE -->
-                <form method="post"
-                      action="{{ url_for('admin_delete_coupon', coupon_id=c.id) }}"
-                      onsubmit="return confirm('Are you sure you want to delete coupon {{ c.code }}? This action cannot be undone.');">
-
-                    {% if csrf_token is defined %}
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    {% endif %}
-
-                    <button type="submit"
-                            style="padding:10px 17px;border:0;border-radius:8px;background:#dc2626;color:white;border:0;cursor:pointer;">
-                        Delete
-                    </button>
-
-                </form>
-
-            </div>
-
-        </article>
-
-        {% else %}
-
-        <p style="padding:20px;background:#f8fafc;border-radius:10px;">
-            No coupons created yet.
-        </p>
-
-        {% endfor %}
-
-    </section>
-
+  <section>
+    <h2>Existing Coupons</h2>
+    <div class="list">
+      {% for c in coupons %}
+      <article class="coupon">
+        <div class="top">
+          <h3>{{ c.code }}</h3>
+          <span class="status {{ 'on' if c.is_active }}">{{ 'Active' if c.is_active else 'Disabled' }}</span>
+        </div>
+        <div class="body">
+          <p class="off">{% if c.discount_type == 'percentage' %}{{ c.discount_value }}% off{% else %}₹{{ c.discount_value }} off{% endif %}</p>
+          <dl>
+            <div><dt>Campaign</dt><dd>{{ c.campaign_type|replace('_', ' ')|title }}</dd></div>
+            <div><dt>Minimum cart</dt><dd>₹{{ c.min_order_amount }}</dd></div>
+            {% if c.max_discount is not none %}<div><dt>Maximum discount</dt><dd>₹{{ c.max_discount }}</dd></div>{% endif %}
+            <div><dt>Automatic application</dt><dd>{{ 'Yes' if c.auto_apply else 'No' }}</dd></div>
+            <div><dt>Usage</dt><dd>{{ c.used_count }} / {{ c.usage_limit if c.usage_limit is not none else 'Unlimited' }}</dd></div>
+            {% if c.starts_at %}<div><dt>Starts at</dt><dd>{{ c.starts_at }}</dd></div>{% endif %}
+            {% if c.ends_at %}<div><dt>Expires at</dt><dd>{{ c.ends_at }}</dd></div>{% endif %}
+          </dl>
+        </div>
+        <div class="actions">
+          <a class="btn primary" href="{{ url_for('admin_edit_coupon', coupon_id=c.id) }}">Edit</a>
+          <form method="post" action="{{ url_for('admin_toggle_coupon', coupon_id=c.id) }}">
+            {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+            <button type="submit" class="btn plain">{{ 'Disable' if c.is_active else 'Enable' }}</button>
+          </form>
+          <form method="post" action="{{ url_for('admin_delete_coupon', coupon_id=c.id) }}" onsubmit="return confirm('Are you sure you want to delete coupon {{ c.code }}? This action cannot be undone.');">
+            {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+            <button type="submit" class="btn danger">Delete</button>
+          </form>
+        </div>
+      </article>
+      {% else %}
+      <p class="panel">No coupons created yet.</p>
+      {% endfor %}
+    </div>
+  </section>
 </div>
-
 {% endblock %}

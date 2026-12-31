@@ -1,40 +1,125 @@
 ﻿{% extends "base.html" %}
 {% block title %}Subscription {{ plan.subscription_number }} | KIYARA Dairy{% endblock %}
 {% block content %}
-<div class="container" style="max-width:1100px;margin:30px auto;padding:0 16px">
-  <p><a href="{{ url_for('admin_subscriptions') }}">â† All subscriptions</a></p>
-  <h1>{{ plan.subscription_number }}</h1>
-  <p>{{ plan.customer_name }} Â· {{ plan.customer_email }} Â· {{ plan.status|replace('_',' ')|title }}</p>
-  <p>{{ plan.start_date }} to {{ plan.end_date }} Â· {{ plan.frequency|replace('_',' ')|title }} Â· {{ plan.payment_method|upper }}</p>
-  <p>Subtotal â‚¹{{ '%.2f'|format(plan.subtotal) }} Â· Fixed Subscription Charge â‚¹{{ '%.2f'|format(plan.fixed_subscription_charge) }} Â· Tax â‚¹{{ '%.2f'|format(plan.tax_amount) }} Â· Total â‚¹{{ '%.2f'|format(plan.total_amount) }}</p>
-  <h2>Products</h2><ul>{% for i in items %}<li>{{ i.product_name }} â€” {{ i.requested_quantity }} {{ i.requested_unit }} / delivery Â· â‚¹{{ '%.2f'|format(i.per_delivery_amount) }} per delivery Â· {{ i.planned_delivery_count }} deliveries</li>{% endfor %}</ul>
+<style>
+.sd{--bg:#f4f7fd;--card:#fff;--soft:#eaf1ff;--ink:#10214a;--mute:#53648a;--line:#d5e0f7;--blue:#1d4ed8;--shadow:0 16px 34px -26px rgba(29,78,216,.55);
+  max-width:1100px;margin:24px auto;padding:clamp(12px,3vw,28px);background:var(--bg);color:var(--ink);border-radius:22px;color-scheme:light}
+:is(html,body):is([data-theme=dark],[data-bs-theme=dark],.dark,.dark-mode,.dark-theme) .sd{--bg:#070d1d;--card:#0f1a33;--soft:#172545;--ink:#eef3ff;--mute:#a8b7da;--line:#283a66;--blue:#8fb2ff;--shadow:0 18px 40px -22px #000;color-scheme:dark}
+.sd *{box-sizing:border-box}.sd h1,.sd h2,.sd p,.sd li,.sd label,.sd strong{color:inherit}
+.sd .back{display:inline-block;margin-bottom:14px;color:var(--blue);font-weight:700;text-decoration:none}
+.sd .hero{padding:28px;border-radius:18px;background:linear-gradient(120deg,#0b2a78,#1d4ed8);color:#fff;border-bottom:4px solid #93c5fd}
+.sd .hero h1{margin:0 0 8px;color:#fff;font:700 clamp(1.5rem,4vw,2.3rem) Georgia,serif;overflow-wrap:anywhere}
+.sd .hero p{margin:5px 0;opacity:.92;overflow-wrap:anywhere}
+.sd h2{margin:28px 0 12px;font:700 1.35rem Georgia,serif}
+.sd .badge{display:inline-block;padding:5px 13px;border-radius:99px;font-size:.8rem;font-weight:800;background:#dbeafe;color:#1e3a8a}
+.sd .badge.active,.sd .badge.delivered{background:#dcfce7;color:#166534}
+.sd .badge.pending_approval,.sd .badge.processing,.sd .badge.out_for_delivery{background:#fef3c7;color:#92400e}
+.sd .badge.cancelled,.sd .badge.rejected,.sd .badge.failed{background:#fee2e2;color:#991b1b}
+.sd .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}
+.sd .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);min-width:0}
+.sd .card span.k{display:block;color:var(--mute);font-size:.82rem;font-weight:700}
+.sd .card span.v{display:block;margin-top:6px;font:700 1.4rem Georgia,serif}
+.sd .total{border-top:4px solid var(--blue)}
+.sd ul{list-style:none;margin:0;padding:0}.sd li{padding:12px 0;border-bottom:1px solid var(--line)}.sd li:last-child{border:0}
+.sd .muted{color:var(--mute);font-size:.9rem}
+.sd .delivery{margin-bottom:14px;border-left:5px solid var(--blue)}
+.sd .head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:1.05rem}
+.sd .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.sd label{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;margin:0;font-weight:700;font-size:.86rem}
+.sd input,.sd select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:inherit}
+.sd ::placeholder{color:var(--mute)}
+.sd :is(input,select,button,a):focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+.sd button{padding:12px 20px;border:0;border-radius:11px;background:#1d4ed8;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.sd button:hover{filter:brightness(1.12)}
+.sd .full{grid-column:1/-1;justify-self:start}
+.sd .approval{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:16px}
+.sd .approval form{display:flex;flex-wrap:wrap;gap:10px;margin:0}.sd .approval input{width:auto;min-width:220px}
+.sd .approve{background:#15803d}.sd .reject{background:#dc2626}
+.sd .cod{margin-top:12px}.sd .cod button{background:#15803d}
+@media(max-width:600px){.sd{margin:10px auto}.sd .approval form,.sd .approval input,.sd button{width:100%}}
+</style>
+
+<div class="sd">
+  <a class="back" href="{{ url_for('admin_subscriptions') }}">&larr; All subscriptions</a>
+
+  <header class="hero">
+    <h1>{{ plan.subscription_number }}</h1>
+    <p><span class="badge {{ plan.status }}">{{ plan.status|replace('_',' ')|title }}</span></p>
+    <p>{{ plan.customer_name }} · {{ plan.customer_email }}</p>
+    <p>{{ plan.start_date }} to {{ plan.end_date }} · {{ plan.frequency|replace('_',' ')|title }} · {{ plan.payment_method|upper }}</p>
+  </header>
+
+  <div class="stats">
+    {% for name, value in [('Subtotal', plan.subtotal), ('Fixed Subscription Charge', plan.fixed_subscription_charge), ('Tax', plan.tax_amount)] %}
+    <div class="card"><span class="k">{{ name }}</span><span class="v">₹{{ '%.2f'|format(value) }}</span></div>
+    {% endfor %}
+    <div class="card total"><span class="k">Total</span><span class="v">₹{{ '%.2f'|format(plan.total_amount) }}</span></div>
+  </div>
+
   {% if plan.status == 'pending_approval' %}
-    <form method="post" action="{{ url_for('admin_approve_subscription',subscription_id=plan.id) }}">{% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}<button type="submit">Approve subscription</button></form>
-    <form method="post" action="{{ url_for('admin_reject_subscription',subscription_id=plan.id) }}">{% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}<input name="admin_note" placeholder="Reason (optional)"><button type="submit">Reject</button></form>
+  <div class="card approval">
+    <form method="post" action="{{ url_for('admin_approve_subscription',subscription_id=plan.id) }}">
+      {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+      <button type="submit" class="approve">Approve subscription</button>
+    </form>
+    <form method="post" action="{{ url_for('admin_reject_subscription',subscription_id=plan.id) }}">
+      {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+      <input name="admin_note" placeholder="Reason (optional)" aria-label="Rejection reason">
+      <button type="submit" class="reject">Reject</button>
+    </form>
+  </div>
   {% endif %}
+
+  <h2>Products</h2>
+  <div class="card">
+    <ul>
+      {% for i in items %}
+      <li><strong>{{ i.product_name }}</strong> — {{ i.requested_quantity }} {{ i.requested_unit }} / delivery
+        <div class="muted">₹{{ '%.2f'|format(i.per_delivery_amount) }} per delivery · {{ i.planned_delivery_count }} deliveries</div></li>
+      {% endfor %}
+    </ul>
+  </div>
+
   <h2>Delivery schedule</h2>
   {% for d in deliveries %}
-    <section style="border:1px solid #ddd;border-radius:12px;padding:14px;margin:12px 0">
-      <strong>{{ d.scheduled_date }} Â· {{ d.status|replace('_',' ')|title }}</strong>
-      <p>Planned subtotal â‚¹{{ '%.2f'|format(d.product_subtotal) }} Â· Fixed charge â‚¹{{ '%.2f'|format(d.fixed_subscription_charge) }} Â· Actual â‚¹{{ '%.2f'|format(d.actual_total) }}</p>
-      {% if plan.status == 'active' and d.status not in ['delivered','cancelled'] %}
-        <form method="post" action="{{ url_for('admin_update_subscription_delivery',delivery_id=d.id) }}">
-          {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
-          {% for di in d['items'] %}
-            <label style="display:block;margin:8px 0">Actual {{ di.product_name }} quantity (planned {{ di.planned_quantity }} {{ di.unit }})
-              <input type="number" name="actual_quantity_{{ di.id }}" min="0" max="{{ di.planned_quantity }}" step="0.001" value="{{ di.planned_quantity }}"> {{ di.unit }}
-            </label>
-          {% endfor %}
-          <label>Status<select name="status"><option value="processing">Processing</option><option value="out_for_delivery">Out for delivery</option><option value="delivered">Delivered</option><option value="skipped">Skipped</option><option value="failed">Failed</option></select></label>
-          <label>Delivery note<input name="delivery_note" maxlength="500"></label>
-          <button type="submit">Update delivery</button>
-        </form>
-      {% endif %}
-      {% if d.status == 'delivered' and d.cod_collection_status == 'pending' %}
-        <form method="post" action="{{ url_for('admin_collect_subscription_cod',delivery_id=d.id) }}">{% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}<button type="submit">Record COD collection â‚¹{{ '%.2f'|format(d.actual_total) }}</button></form>
-      {% endif %}
-    </section>
+  <section class="card delivery">
+    <div class="head">
+      <strong>{{ d.scheduled_date }}</strong>
+      <span class="badge {{ d.status }}">{{ d.status|replace('_',' ')|title }}</span>
+    </div>
+    <p class="muted">Planned subtotal ₹{{ '%.2f'|format(d.product_subtotal) }} · Fixed charge ₹{{ '%.2f'|format(d.fixed_subscription_charge) }} · Actual ₹{{ '%.2f'|format(d.actual_total) }}</p>
+
+    {% if plan.status == 'active' and d.status not in ['delivered','cancelled'] %}
+    <form class="fields" method="post" action="{{ url_for('admin_update_subscription_delivery',delivery_id=d.id) }}">
+      {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+      {% for di in d['items'] %}
+      <label>Actual {{ di.product_name }} quantity (planned {{ di.planned_quantity }} {{ di.unit }})
+        <input type="number" name="actual_quantity_{{ di.id }}" min="0" max="{{ di.planned_quantity }}" step="0.001" value="{{ di.planned_quantity }}">
+      </label>
+      {% endfor %}
+      <label>Status
+        <select name="status">
+          <option value="processing">Processing</option>
+          <option value="out_for_delivery">Out for delivery</option>
+          <option value="delivered">Delivered</option>
+          <option value="skipped">Skipped</option>
+          <option value="failed">Failed</option>
+        </select>
+      </label>
+      <label>Delivery note<input name="delivery_note" maxlength="500"></label>
+      <button type="submit" class="full">Update delivery</button>
+    </form>
+    {% endif %}
+
+    {% if d.status == 'delivered' and d.cod_collection_status == 'pending' %}
+    <form class="cod" method="post" action="{{ url_for('admin_collect_subscription_cod',delivery_id=d.id) }}">
+      {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+      <button type="submit">Record COD collection ₹{{ '%.2f'|format(d.actual_total) }}</button>
+    </form>
+    {% endif %}
+  </section>
+  {% else %}
+  <p class="muted">No deliveries scheduled.</p>
   {% endfor %}
 </div>
 {% endblock %}
-
