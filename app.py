@@ -1,4 +1,4 @@
-
+﻿
 """
 KIYARA DAIRY - single-file Flask application
 Database schema: kiyara_dairy_xampp_database.sql
@@ -86,7 +86,10 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent
 
+from festival_email import register_festival_email
+
 app = Flask(__name__)
+register_festival_email(app, lambda: get_db())
 
 app.config.update(
     SECRET_KEY=os.getenv(
@@ -133,6 +136,17 @@ try:
 
 except ImportError:
     csrf = None
+
+
+# ============================================================
+# FESTIVAL THEME MANAGEMENT
+# ============================================================
+
+from festival_theme import festival_theme_bp, get_active_festival_theme
+app.register_blueprint(
+    festival_theme_bp,
+    url_prefix="/admin/festivetheme"
+)
 
 
 # ============================================================
@@ -949,10 +963,23 @@ def inject_common_data():
             logged_in_user.get("full_name") or "KIYARA Member"
         )
 
+    # Birthday experience takes priority over festival styling.
+    festival_theme = None
+    if (
+        not birthday_mode
+        and (
+            logged_in_user is None
+            or logged_in_user.get("role") == "customer"
+        )
+    ):
+        festival_theme = get_active_festival_theme()
+
     return {
         "birthday_mode": birthday_mode,
         "birthday_customer_name": birthday_customer_name,
         "birthday_today_date": birthday_today_date,
+        "festival_theme": festival_theme,
+        "festival_mode": bool(festival_theme),
         "cart_count": count,
         "current_year": datetime.now().year,
         "current_user": getattr(g, "user", None),
@@ -17339,7 +17366,7 @@ def kiyara_ai_chat():
                 return ok("I couldn't find any orders on your account yet.","verified_customer_orders",page_url=url_for("my_orders"))
             summaries=[]
             for row in rows:
-                summaries.append(f"{row.get('order_number') or ('Order '+str(row.get('id')))} — {row.get('status') or 'Status unavailable'}; payment: {row.get('payment_status') or 'not available'}; total Rs. {Decimal(str(row.get('total_amount') or 0)):.2f}")
+                summaries.append(f"{row.get('order_number') or ('Order '+str(row.get('id')))} â€” {row.get('status') or 'Status unavailable'}; payment: {row.get('payment_status') or 'not available'}; total Rs. {Decimal(str(row.get('total_amount') or 0)):.2f}")
             lead="Here are your latest orders and their current recorded statuses:" if intent=="orders_view" else "Here are your latest orders. Tell me the order number if you want me to focus on one:"
             return ok(lead+"\n"+"\n".join(summaries),"verified_customer_orders",page_url=url_for("my_orders"))
 
@@ -17375,7 +17402,7 @@ def kiyara_ai_chat():
                 WHERE user_id=%s ORDER BY created_at DESC LIMIT 10""",(user_id,))
             if not rows:
                 return ok("You don't have any notifications yet.","verified_customer_notifications",page_url=url_for("notifications"))
-            lines=[f"{'Unread' if not row.get('is_read') else 'Read'}: {row.get('title') or 'Notification'} — {row.get('message') or ''}" for row in rows]
+            lines=[f"{'Unread' if not row.get('is_read') else 'Read'}: {row.get('title') or 'Notification'} â€” {row.get('message') or ''}" for row in rows]
             return ok("Your latest notifications:\n"+"\n".join(lines),"verified_customer_notifications",page_url=url_for("notifications"))
 
         if intent == "addresses_view":
@@ -17447,7 +17474,7 @@ def kiyara_ai_chat():
             language = detect_language(message)
             if language == "te":
                 fallback = (
-                    'క్షమించండి, KIYARA AI సంభాషణ సేవ ప్రస్తుతం అందుబాటులో లేదు. అయితే మీ cart, products, orders మరియు checkout వివరాలను website లో చూడవచ్చు. మీ order లేదా payment పూర్తయిందని నేను నిర్ధారించలేను. దయచేసి My Orders లేదా Checkout పేజీలో verify చేయండి.'
+                    'à°•à±à°·à°®à°¿à°‚à°šà°‚à°¡à°¿, KIYARA AI à°¸à°‚à°­à°¾à°·à°£ à°¸à±‡à°µ à°ªà±à°°à°¸à±à°¤à±à°¤à°‚ à°…à°‚à°¦à±à°¬à°¾à°Ÿà±à°²à±‹ à°²à±‡à°¦à±. à°…à°¯à°¿à°¤à±‡ à°®à±€ cart, products, orders à°®à°°à°¿à°¯à± checkout à°µà°¿à°µà°°à°¾à°²à°¨à± website à°²à±‹ à°šà±‚à°¡à°µà°šà±à°šà±. à°®à±€ order à°²à±‡à°¦à°¾ payment à°ªà±‚à°°à±à°¤à°¯à°¿à°‚à°¦à°¨à°¿ à°¨à±‡à°¨à± à°¨à°¿à°°à±à°§à°¾à°°à°¿à°‚à°šà°²à±‡à°¨à±. à°¦à°¯à°šà±‡à°¸à°¿ My Orders à°²à±‡à°¦à°¾ Checkout à°ªà±‡à°œà±€à°²à±‹ verify à°šà±‡à°¯à°‚à°¡à°¿.'
                 )
             elif language == "hi":
                 fallback = (

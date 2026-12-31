@@ -1,8 +1,16 @@
-services:
+﻿services:
   - type: web
     name: kiyara-dairy
     runtime: python
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn --workers 1 --threads 4 --timeout 180 app:app
     healthCheckPath: /
+    autoDeploy: false
+
+  - type: cron
+    name: kiyara-festival-email-cron
+    runtime: python
+    schedule: "30 3 * * *"
+    buildCommand: pip install -r requirements.txt
+    startCommand: flask --app app festival-email-process
     autoDeploy: false

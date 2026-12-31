@@ -1,4 +1,4 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
 {% block title %}Admin Dashboard | KIYARA Dairy{% endblock %}
 
@@ -223,6 +223,7 @@
         </div>
         <div class="actions">
             {% for route, ic, title, text in [
+                ('festival_theme.admin_festival_themes', 'calendar', 'Festival Theme Management', 'Plan festival dates, preview themes and manage campaigns.'),
                 ('admin_birthday_gifts', 'gift', 'Birthday Gifts', 'Manage birthday wishes, gift settings and customer delivery claims.'),
                 ('admin_delivery_partners', 'truck', 'Delivery Partners', 'Create partner accounts and manage account access.'),
                 ('admin_subscriptions', 'calendar', 'Manage Subscriptions', 'Approve or reject plans, manage deliveries and COD collections.'),

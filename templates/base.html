@@ -2160,9 +2160,159 @@ html[data-theme="dark"] body .brand-fallback,html[data-theme="dark"] body .custo
   </style>
   {% endif %}
 
+
+<style id="kiyara-festival-theme">
+  body.festival-mode {
+    --festival-primary: #8b5e16;
+    --festival-secondary: #c99b35;
+    --festival-ink: #38250b;
+    --festival-soft: #fff7e5;
+    --festival-line: #ead7ad;
+    background: linear-gradient(180deg, #fffdf7 0%, var(--festival-soft) 100%);
+    color: var(--festival-ink);
+  }
+
+  body.festival-theme-new_year {
+    --festival-primary: #9b741f;
+    --festival-secondary: #d8b65c;
+    --festival-ink: #24304c;
+    --festival-soft: #fff9e9;
+    --festival-line: #ead9a8;
+  }
+
+  body.festival-theme-sankranti {
+    --festival-primary: #b95718;
+    --festival-secondary: #e69a32;
+    --festival-ink: #593015;
+    --festival-soft: #fff4e5;
+    --festival-line: #f0d0a6;
+  }
+
+  body.festival-theme-ugadi {
+    --festival-primary: #397343;
+    --festival-secondary: #b18b31;
+    --festival-ink: #24452d;
+    --festival-soft: #f2f8e9;
+    --festival-line: #d3e2c1;
+  }
+
+  body.festival-theme-holi {
+    --festival-primary: #853c9e;
+    --festival-secondary: #dc5b85;
+    --festival-ink: #47234f;
+    --festival-soft: #fff1f8;
+    --festival-line: #ebc8df;
+  }
+
+  body.festival-theme-eid {
+    --festival-primary: #176b55;
+    --festival-secondary: #c5a34d;
+    --festival-ink: #173f36;
+    --festival-soft: #f0f8f2;
+    --festival-line: #c9dfd1;
+  }
+
+  body.festival-theme-diwali {
+    --festival-primary: #8e3c20;
+    --festival-secondary: #d59a28;
+    --festival-ink: #4c2819;
+    --festival-soft: #fff5e7;
+    --festival-line: #efd4a7;
+  }
+
+  body.festival-theme-dussehra {
+    --festival-primary: #a34c19;
+    --festival-secondary: #d6a13c;
+    --festival-ink: #542d17;
+    --festival-soft: #fff6e8;
+    --festival-line: #eed7b5;
+  }
+
+  body.festival-theme-christmas {
+    --festival-primary: #176342;
+    --festival-secondary: #b83c42;
+    --festival-ink: #234333;
+    --festival-soft: #f1f8f2;
+    --festival-line: #cfe2d3;
+  }
+
+  body.festival-mode .topbar {
+    background: linear-gradient(90deg, var(--festival-ink), var(--festival-primary));
+    color: #fff;
+  }
+
+  body.festival-mode .site-header {
+    border-bottom-color: var(--festival-line);
+    box-shadow: 0 8px 25px rgba(50, 35, 15, .08);
+  }
+
+  body.festival-mode .btn-primary,
+  body.festival-mode button.btn-primary,
+  body.festival-mode input[type="submit"].btn-primary {
+    background: linear-gradient(135deg, var(--festival-primary), var(--festival-secondary));
+    border-color: transparent;
+    color: #fff;
+  }
+
+  body.festival-mode .nav-links a.active {
+    background: linear-gradient(135deg, var(--festival-primary), var(--festival-secondary));
+    color: #fff;
+  }
+
+  body.festival-mode h1,
+  body.festival-mode h2,
+  body.festival-mode h3 {
+    color: var(--festival-ink);
+  }
+
+  body.festival-mode .card,
+  body.festival-mode .panel,
+  body.festival-mode .content-card,
+  body.festival-mode .form-card,
+  body.festival-mode .table-wrap {
+    border-color: var(--festival-line);
+  }
+
+  .festival-welcome {
+    position: relative;
+    z-index: 5;
+    padding: 10px 16px;
+    text-align: center;
+    color: var(--festival-ink);
+    background: linear-gradient(90deg, var(--festival-soft), #fff, var(--festival-soft));
+    border-bottom: 1px solid var(--festival-line);
+    font-weight: 700;
+  }
+
+  .festival-welcome span {
+    display: inline-block;
+    margin: 0 5px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .festival-welcome {
+      animation: festivalWelcomeIn .6s ease-out both;
+    }
+    @keyframes festivalWelcomeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  }
+</style>
+
 </head>
 
-<body class="{{ 'customer-shell' if current_user and current_user.get('role') == 'customer' else '' }}{{ ' admin-shell' if current_user and current_user.get('role') == 'admin' and request.endpoint and request.endpoint.startswith('admin_') else '' }}{% if birthday_mode|default(false) and current_user and current_user.get('role') == 'customer' %} birthday-mode{% endif %}">
+<body class="{{ 'customer-shell' if current_user and current_user.get('role') == 'customer' else '' }}{{ ' admin-shell' if current_user and current_user.get('role') == 'admin' and request.endpoint and request.endpoint.startswith('admin_') else '' }}{% if birthday_mode|default(false) and current_user and current_user.get('role') == 'customer' %} birthday-mode{% endif %}{% if festival_mode|default(false) and (not current_user or current_user.get('role') == 'customer') and not birthday_mode|default(false) %} festival-mode festival-theme-{{ festival_theme.theme_key|e }}{% endif %}">
+
+
+{% if festival_mode|default(false) and (not current_user or current_user.get('role') == 'customer') and not birthday_mode|default(false) %}
+<div class="festival-welcome" role="status" aria-live="polite">
+  <span aria-hidden="true">?</span>
+  <span>{{ festival_theme.festival_name|e }} celebrations at KIYARA Dairy</span>
+  <span aria-hidden="true">?</span>
+</div>
+{% endif %}
+
 
 {% if birthday_mode|default(false) and current_user and current_user.get('role') == 'customer' %}
 <div class="birthday-welcome" role="status" aria-live="polite">

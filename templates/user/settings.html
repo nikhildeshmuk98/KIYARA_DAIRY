@@ -117,18 +117,18 @@
 <main class="settings-page">
 
     <header class="settings-header">
-        <h1>⚙️ Account Settings</h1>
+        <h1>âš™ï¸ Account Settings</h1>
         <p>Manage your KIYARA Dairy website preferences.</p>
     </header>
 
     <section class="settings-card">
 
-        <h2>🔔 Notification Preferences</h2>
+        <h2>ðŸ”” Notification Preferences</h2>
 
         <div class="settings-option">
 
             <div class="settings-option-info">
-                <strong>🥛 KIYARA Signature Notification Sound</strong>
+                <strong>ðŸ¥› KIYARA Signature Notification Sound</strong>
 
                 <p>
                     Enable our special KIYARA notification tone.
@@ -142,7 +142,7 @@
                 id="kiyaraSoundToggle"
                 class="sound-toggle-button"
                 aria-pressed="false">
-                🔕 Enable KIYARA Sound
+                ðŸ”• Enable KIYARA Sound
             </button>
 
         </div>
@@ -165,10 +165,10 @@
 
     <section class="settings-card">
 
-        <h2>🥛 About KIYARA Dairy</h2>
+        <h2>ðŸ¥› About KIYARA Dairy</h2>
 
         <p style="color:#64748b;line-height:1.7;">
-            Freshness you can trust — KIYARA Dairy,
+            Freshness you can trust â€” KIYARA Dairy,
             delivered with care.
         </p>
 
@@ -176,4 +176,23 @@
 
 </main>
 
+
+<section class="card" style="margin-top:24px;padding:22px;border-radius:14px;">
+  <h3>Festival Greeting Emails</h3>
+  <p>Choose whether KIYARA Dairy may send you festival greeting emails.</p>
+  {% if festival_email_settings_available %}
+  <form method="POST" action="{{ url_for('festival_email.update_consent') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label style="display:flex;gap:10px;align-items:flex-start;">
+      <input id="festival-email-consent" type="checkbox"
+             name="consent" value="yes"
+             {% if festival_email_consent %}checked{% endif %}>
+      <span>I agree to receive festival greeting emails from KIYARA Dairy.</span>
+    </label>
+    <button type="submit" style="margin-top:14px;">Save email preference</button>
+  </form>
+  {% else %}
+  <p>Festival email preferences will be available after the database migration.</p>
+  {% endif %}
+</section>
 {% endblock %}

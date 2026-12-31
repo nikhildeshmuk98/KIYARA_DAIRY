@@ -1,0 +1,149 @@
+﻿{% extends "base.html" %}
+{% block title %}Festival Theme Management | KIYARA Dairy{% endblock %}
+
+{% block content %}
+<style>
+.festival-admin{max-width:1100px;margin:35px auto;padding:20px;color:var(--text-color,#222)}
+.festival-panel{background:var(--card-bg,#fff);border:1px solid rgba(120,120,120,.2);border-radius:18px;padding:24px;margin-bottom:22px;box-shadow:0 8px 28px rgba(0,0,0,.06)}
+.festival-panel h1,.festival-panel h2{margin-top:0}
+.festival-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.festival-form label{display:block;font-weight:600;margin-bottom:7px}
+.festival-form input,.festival-form select{width:100%;padding:12px;border:1px solid #bbb;border-radius:10px;background:var(--input-bg,#fff);color:inherit}
+.festival-button{border:0;border-radius:10px;padding:12px 18px;cursor:pointer;font-weight:700;background:#8b5cf6;color:white}
+.festival-button.secondary{background:#64748b}
+.festival-table{width:100%;border-collapse:collapse}
+.festival-table th,.festival-table td{text-align:left;padding:12px;border-bottom:1px solid rgba(120,120,120,.2)}
+.festival-status{font-weight:700;text-transform:capitalize}
+.festival-preview{padding:20px;border-radius:14px;background:linear-gradient(120deg,#fff2d5,#f8d9a0);color:#59380d;margin-top:18px}
+.festival-warning{padding:14px;border-radius:10px;background:#fff4d6;color:#704b00;margin:14px 0}
+@media(max-width:650px){.festival-table{display:block;overflow-x:auto}.festival-panel{padding:16px}}
+</style>
+
+<main class="festival-admin">
+    <section class="festival-panel">
+        <h1>Festival Theme Experience</h1>
+        <p>Plan and preview KIYARA Dairy festival campaigns.</p>
+
+        {% if not database_ready %}
+        <div class="festival-warning">
+            <strong>Database migration required.</strong>
+            {{ database_error }}
+            No database tables were created automatically.
+        </div>
+        {% endif %}
+
+        <form class="festival-form" method="POST"
+              action="{{ url_for('festival_theme.create_festival_campaign') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div>
+                <label for="festival_key">Select festival</label>
+                <select id="festival_key" name="festival_key" required>
+                    {% for key, item in festivals.items() %}
+                    <option value="{{ key }}">{{ item[0] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="start_date">Start date</label>
+                <input id="start_date" name="start_date" type="date" required>
+            </div>
+
+            <div>
+                <label for="end_date">End date</label>
+                <input id="end_date" name="end_date" type="date" required>
+            </div>
+
+            <div style="align-self:end">
+                <button class="festival-button" type="submit"
+                        {% if not database_ready %}disabled{% endif %}>
+                    Save as draft
+                </button>
+            </div>
+        </form>
+
+        <div class="festival-preview">
+            <h2 id="preview-title">KIYARA Festival Preview</h2>
+            <p id="preview-description">
+                Select a festival to preview its proposed visual theme.
+            </p>
+            <strong>Preview only — this does not change the live customer website.</strong>
+        </div>
+    </section>
+
+    <section class="festival-panel">
+        <h2>Festival Campaigns</h2>
+
+        {% if campaigns %}
+        <table class="festival-table">
+            <thead>
+                <tr>
+                    <th>Festival</th>
+                    <th>Dates</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for campaign in campaigns %}
+                <tr>
+                    <td>{{ campaign.festival_name }}</td>
+                    <td>{{ campaign.start_date }} – {{ campaign.end_date }}</td>
+                    <td class="festival-status">{{ campaign.status }}</td>
+                    <td>
+                        {% if campaign.status == 'draft' %}
+                        <form method="POST"
+                              action="{{ url_for('festival_theme.activate_festival_campaign', campaign_id=campaign.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="festival-button" type="submit">Activate</button>
+                        </form>
+                        {% endif %}
+
+                        {% if campaign.status in ['draft','active'] %}
+                        <form method="POST"
+                              action="{{ url_for('festival_theme.deactivate_festival_campaign', campaign_id=campaign.id) }}"
+                              style="margin-top:7px">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="festival-button secondary" type="submit">Deactivate</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p>No festival campaigns are available yet.</p>
+        {% endif %}
+    </section>
+</main>
+
+<script>
+(function () {
+    const select = document.getElementById('festival_key');
+    const title = document.getElementById('preview-title');
+    const description = document.getElementById('preview-description');
+
+    const themes = {
+        new_year: ['New Year Celebration', 'Elegant midnight celebration with premium gold accents.'],
+        sankranti: ['Sankranti Harvest', 'Traditional harvest-inspired colors and festive warmth.'],
+        ugadi: ['Ugadi', 'Fresh spring-inspired colors and new beginnings.'],
+        holi: ['Holi', 'Joyful color-inspired festive presentation.'],
+        ramzan: ['Ramzan / Eid', 'Elegant crescent-inspired festive presentation.'],
+        diwali: ['Diwali', 'Warm golden lights and premium festive elegance.'],
+        dussehra: ['Dussehra', 'Traditional celebratory colors and graceful motifs.'],
+        christmas: ['Christmas', 'Warm winter celebration with festive accents.']
+    };
+
+    function updatePreview() {
+        const item = themes[select.value] || ['Festival Preview', 'Festival theme preview.'];
+        title.textContent = 'KIYARA ' + item[0];
+        description.textContent = item[1];
+    }
+
+    select.addEventListener('change', updatePreview);
+    updatePreview();
+})();
+</script>
+{% endblock %}

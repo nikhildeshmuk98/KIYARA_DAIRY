@@ -62,3 +62,7 @@ verify_*.py
 *.pre_razorpay*
 *.refund_notification_backup*
 *backup*
+
+# KIYARA Festival Theme migration
+!migrations/
+!migrations/20261231_festival_theme_system.sql
