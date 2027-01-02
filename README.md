@@ -1,301 +1,751 @@
-KIYARA Dairy
-A Flask-based dairy e-commerce and operations platform for customers, administrators, and delivery partners.
-> **Documentation note:** This README is based on the project route, template, migration, dependency, and configuration audits shared during the KIYARA project review. Verify environment-specific values and any newly added routes against the current source before production changes. Never commit real credentials, customer data, database dumps, or private keys.
+# KIYARA Dairy
+### A Full-Stack Dairy E-Commerce, Business Operations & Customer Engagement Platform
+
+**KIYARA Dairy** is a Flask-based dairy e-commerce and business management platform designed to bring customers, administrators, and delivery partners together through a unified digital system.
+
+The platform combines online product shopping, order processing, digital payments, inventory-related workflows, subscription management, delivery operations, customer engagement, analytics, and AI-powered customer support.
+
+It is designed around practical business requirements: reliable order processing, secure payment verification, role-based access, customer experience, operational visibility, and maintainable application architecture.
+
 ---
-1. Project at a glance
-KIYARA Dairy brings the customer shopping experience and dairy operations into one web application.
-The main application is `app.py`. It serves the website, handles authentication and role checks, manages products and carts, creates orders, coordinates payments, exposes customer/admin APIs, and renders dashboards.
-Supporting modules include:
-`kiyara_ai.py` — KIYARA customer-care/support AI logic.
-`ollama_secure_proxy.py` — secure proxy support for the local Ollama integration.
-`birthday_scheduler.py` — birthday automation/scheduling support.
-The project also contains Jinja templates, static assets, SQL migrations, tests, and deployment configuration.
-2. Main technology stack
-Area	Technology
-Backend	Python, Flask
-Database	MySQL
-Database driver	PyMySQL
-Configuration	`.env` / environment variables
-Forms and CSRF	Flask-WTF
-Authentication integrations	Authlib / Google OAuth
-Payments	Razorpay
-Product/media storage	Cloudinary (when configured)
-AI	Local Ollama model integration
-Analytics	Pandas, NumPy
-Charts	Chart.js in the browser
-PDF documents	ReportLab
-Scheduling	APScheduler
-Production server	Gunicorn
-Hosting configuration	Render
-3. Repository structure
-The important project areas are:
+
+## 1. Project Overview
+
+Traditional dairy businesses often manage customer orders, recurring subscriptions, deliveries, payments, customer communication, and promotional activities across separate systems.
+
+KIYARA Dairy addresses these operational challenges through a centralized web application.
+
+The platform provides:
+
+- A customer-facing online dairy store.
+- An administrator dashboard for business operations.
+- A dedicated delivery partner interface.
+- Secure online payment integration.
+- Order and delivery management workflows.
+- Recurring dairy subscription functionality.
+- Automated customer engagement features.
+- Festival and birthday experiences.
+- Customer and business analytics.
+- AI-powered customer support.
+
+**Project objective:** Build a practical, scalable, and user-friendly digital platform that supports both e-commerce and day-to-day dairy business operations.
+
+## 2. Key Highlights
+
+| Area | Implementation |
+|---|---|
+| Backend | Python, Flask |
+| Database | MySQL-compatible TiDB Cloud |
+| Database access | PyMySQL |
+| Frontend | HTML, CSS, JavaScript, Jinja2 |
+| Payments | Razorpay |
+| Media storage | Cloudinary |
+| Authentication | Flask authentication, role checks, optional Google OAuth |
+| AI support | Local Ollama integration |
+| Analytics | Pandas, NumPy, Chart.js |
+| PDF generation | ReportLab |
+| Scheduling | APScheduler |
+| Production hosting | Render |
+| Application server | Gunicorn |
+| Security | CSRF protection, server-side validation, environment-based secrets |
+
+## 3. User Roles and Access Control
+
+The application supports three primary user roles.
+
+### Customer
+
+Customers can:
+
+- Register, sign in, and manage their accounts.
+- Browse dairy products and categories.
+- View product information.
+- Add products to their shopping cart.
+- Manage their wishlist.
+- Place orders and complete checkout.
+- Pay using Razorpay where enabled.
+- Track order status.
+- View previous orders.
+- Request order cancellation.
+- Manage profile information and addresses.
+- Create and manage subscriptions.
+- Submit product reviews.
+- Submit website experience reviews.
+- View notifications.
+- Access customer analytics.
+- Use KIYARA AI customer support.
+- Participate in eligible birthday and promotional experiences.
+
+### Administrator
+
+Administrators can manage business operations through protected admin routes.
+
+Capabilities include:
+
+- View business dashboard.
+- Manage products and categories.
+- Manage customer accounts.
+- View and process orders.
+- Manage order cancellations.
+- Manage payment-related workflows.
+- Manage delivery partners.
+- Manage offers and coupons.
+- Manage subscriptions.
+- Review customer feedback.
+- Manage notifications.
+- Manage birthday gift operations.
+- Manage festival campaigns and media.
+- View business analytics.
+- Generate PDF reports.
+
+### Delivery Partner
+
+Delivery partners have a separate role-restricted dashboard.
+
+They can:
+
+- Access assigned delivery workflows.
+- View relevant delivery information.
+- Perform authorized delivery claim updates.
+- Complete supported handover verification steps.
+- Use OTP-based delivery confirmation workflows.
+
+Access is controlled through authentication and role validation rather than simply checking whether a user is logged in.
+
+## 4. Major Features and Functional Modules
+
+### 4.1 Online Dairy Store
+
+The customer shopping experience includes:
+
+- Product catalogue.
+- Product category browsing.
+- Product detail pages.
+- Product reviews and ratings.
+- Shopping cart management.
+- Wishlist functionality.
+- Offers and promotional products.
+- Checkout and order creation.
+
+The application is designed to provide a straightforward shopping experience across desktop and mobile devices.
+
+### 4.2 Shopping Cart and Order Management
+
+The cart and order workflows support:
+
+- Adding products to the cart.
+- Updating quantities.
+- Removing cart items.
+- Adding eligible promotional offers.
+- Calculating checkout totals.
+- Managing order creation.
+- Viewing customer order history.
+- Viewing individual order details.
+- Submitting cancellation requests.
+- Administrative order processing.
+
+Order-related information is handled through the application's database workflows.
+
+Payment verification and order status changes are treated as server-side operations.
+
+### 4.3 Razorpay Payment Integration
+
+Razorpay is integrated for online payment processing.
+
+The payment workflow includes:
+
+1. Customer selects the online payment option.
+2. Application creates or initiates the relevant payment workflow.
+3. Customer completes the payment through Razorpay.
+4. Server verifies the payment response and signature.
+5. Application validates the associated order and payment information.
+6. Payment status is updated through the relevant application workflow.
+
+Important payment safeguards:
+
+- A browser redirect alone is not considered proof of payment.
+- Payment signatures must be verified server-side.
+- Payment and order references must be validated.
+- Payment status and bank settlement status are treated as separate concepts.
+
+### 4.4 Razorpay Automatic Refund Management
+
+The project includes an automatic refund handling workflow for eligible order cancellations.
+
+Key components include:
+
+- Razorpay refund integration.
+- Refund-related database records.
+- Refund webhook endpoint.
+- Refund event handling.
+- Refund status tracking.
+- Handling of refund success and failure events.
+- Administrative cancellation integration.
+
+The webhook endpoint is configured for refund-related events such as:
+
+- `refund.created`
+- `refund.processed`
+- `refund.failed`
+- `refund.speed_changed`
+
+The application uses provider events to support refund status synchronization.
+
+Refund processing must remain tied to the verified payment and cancellation workflow. Testing should use approved test transactions rather than real customer payments.
+
+### 4.5 Delivery Confirmation OTP
+
+The project includes a separate OTP confirmation workflow for eligible Razorpay-paid deliveries.
+
+The intended eligibility checks include:
+
+- Razorpay payment method.
+- Paid payment status.
+- Delivered order status.
+- Captured payment information.
+- Valid payment provider reference.
+
+Security controls include:
+
+- Six-digit OTP.
+- HMAC-based verification.
+- Five-minute expiry.
+- Resend cooldown.
+- Limited verification attempts.
+- Email notification after the relevant database transaction commits.
+
+This workflow is separate from COD and birthday gift handover OTP functionality.
+
+### 4.6 Dairy Subscription Management
+
+Recurring dairy requirements are supported through a subscription module.
+
+Customer capabilities:
+
+- View available subscription plans.
+- Create subscriptions.
+- Manage eligible subscriptions.
+- Cancel subscriptions.
+- Access subscription payment workflows.
+
+Administrator capabilities:
+
+- Review subscription requests.
+- Approve or reject subscriptions.
+- View subscription information.
+- Update subscription delivery records.
+- Manage supported COD collection workflows.
+
+The subscription module is intended to support recurring customer relationships rather than only one-time purchases.
+
+### 4.7 Inventory and Order Operations
+
+The application connects order and payment workflows with relevant inventory operations.
+
+The business workflow includes:
+
+- Product and catalogue management.
+- Order item records.
+- Payment status handling.
+- Inventory movement records.
+- Administrative order status updates.
+
+Inventory-related operations should be verified against the application's actual transaction logic before production maintenance or manual database updates.
+
+### 4.8 KIYARA Festival Experience Management
+
+One of the platform's distinctive customer engagement features is its festival experience management system.
+
+Administrators can manage festival campaigns through the festival administration interface.
+
+Supported festival themes include:
+
+- New Year.
+- Sankranti.
+- Ugadi.
+- Holi.
+- Ramzan / Eid.
+- Diwali.
+- Dussehra.
+- Christmas.
+
+The festival media workflow supports:
+
+- Festival GIF upload.
+- Festival banner upload.
+- Festival message management.
+- Festival logo upload.
+- Draft campaign management.
+- Campaign activation and deactivation.
+- Customer-facing festival theme rendering.
+
+#### Customer-facing experience
+
+The homepage festival experience supports an automatic single-slide media presentation.
+
+Depending on available campaign media, the experience can display:
+
+- GIF.
+- Festival banner.
+- Festival message.
+- A combination of available media.
+
+The slideshow is designed to use smooth transitions, responsive presentation, and image containment to preserve the uploaded media's appearance.
+
+The festival logo can replace the normal header logo while an eligible festival campaign is active.
+
+When the festival campaign ends or is deactivated, the original KIYARA logo is used again.
+
+**Important priority rule:** Birthday mode takes priority over festival styling.
+
+Festival media is stored using Cloudinary when configured, while campaign metadata and media URLs are stored in the database.
+
+### 4.9 Birthday Gift and Automation System
+
+The project includes a birthday-based customer engagement and gift workflow.
+
+The birthday module supports:
+
+- Birthday eligibility checks.
+- Customer birthday experience.
+- Birthday gift settings.
+- Gift claim workflows.
+- OTP verification.
+- Delivery tracking.
+- Delivery partner integration.
+- Birthday greeting delivery tracking.
+
+The scheduler module supports birthday automation.
+
+Production automation must be enabled only after verifying timezone handling, duplicate-send protection, scheduler behavior, and email configuration.
+
+### 4.10 Notifications and Email
+
+The application includes customer and administrator notification functionality.
+
+Supported capabilities include:
+
+- Customer notifications.
+- Latest notification API.
+- Mark individual notifications as read.
+- Mark all notifications as read.
+- Administrative notification management.
+- Supported order and account-related email workflows.
+- OTP-related email workflows.
+- Birthday and promotional communication where configured.
+
+Email delivery depends on the configured SMTP or supported email bridge and the external provider.
+
+A successful application response alone does not prove that an email reached the recipient's inbox.
+
+### 4.11 KIYARA AI Customer Support
+
+KIYARA AI is designed to provide contextual customer support using a local Ollama integration.
+
+The AI module supports:
+
+- Customer chat interface.
+- Chat API.
+- Conversation history.
+- Product and catalogue context.
+- Page context.
+- Conversation-aware responses.
+- Customer support assistance.
+
+The implementation is designed around a locally hosted Ollama model, such as `llama3:latest`, instead of requiring a paid hosted LLM API.
+
+The AI service must be running and reachable from the Flask application environment for responses to work.
+
+Sensitive operations such as payments, refunds, cancellations, and order changes must be confirmed by the application rather than assumed from an AI-generated response.
+
+### 4.12 Product Reviews and Website Feedback
+
+The project supports two types of customer feedback.
+
+**Product reviews**
+
+- Product-specific reviews.
+- Review submission.
+- Review likes.
+- Authorized review deletion.
+
+**Website experience reviews**
+
+- Dedicated customer review page.
+- Rating from 1 to 5 stars.
+- Review text validation.
+- Positive, neutral, and negative sentiment classification.
+- Administrative review management.
+
+Website experience reviews are not restricted only to customers who have completed an order.
+
+### 4.13 Customer Profile and Wishlist
+
+Customer account functionality includes:
+
+- Profile management.
+- Address-related functionality.
+- Account settings.
+- Wishlist management.
+- Customer notification access.
+- Order history.
+- Customer support access.
+
+### 4.14 Customer Location Display
+
+The customer dashboard includes a locality display supported by a customer location API.
+
+The audited implementation uses reverse geocoding through Nominatim / OpenStreetMap with caching.
+
+The feature is intended to display a useful locality label rather than continuously track customer location.
+
+Browser permission and OpenStreetMap attribution requirements should be respected.
+
+### 4.15 Customer Analytics
+
+Customer analytics are available through:
+
+- `/user-analytics`
+- `/api/customer/analytics`
+
+The analytics module uses Pandas and NumPy for calculations and Chart.js for browser-side visualizations.
+
+The available analytical areas include:
+
+- Order trends.
+- Spending trends.
+- Summary KPIs.
+- Payment-related visualizations.
+- Product analytics.
+- Category analytics.
+- Subscription analytics.
+- Recent order information.
+
+Analytics are scoped to the authenticated customer and the records available for that account.
+
+### 4.16 Administrator Analytics and PDF Reports
+
+The administrator analytics module provides operational and business-level visibility.
+
+It includes:
+
+- Analytics dashboard.
+- Live analytics API.
+- Advanced analytics API.
+- Business performance visualizations.
+- PDF report generation.
+
+Report generation uses ReportLab.
+
+Administrative analytics endpoints must remain protected by admin authorization checks.
+
+## 5. Technology Stack
+
+| Layer | Technology | Purpose |
+|---|---|---|
+| Backend | Python | Application logic |
+| Web framework | Flask | Routing, sessions, APIs and request handling |
+| Templates | Jinja2 | Dynamic HTML rendering |
+| Frontend | HTML5, CSS3, JavaScript | Customer and admin interfaces |
+| Database | TiDB Cloud / MySQL-compatible | Persistent application data |
+| Database driver | PyMySQL | Database connectivity |
+| Authentication | Flask authentication and role checks | Account security |
+| CSRF | Flask-WTF | Request protection |
+| Payments | Razorpay | Online payment processing |
+| Media storage | Cloudinary | Image and GIF storage |
+| AI | Ollama | Local model inference |
+| Analytics | Pandas, NumPy | Data processing |
+| Charts | Chart.js | Interactive visualizations |
+| PDF | ReportLab | Business reports and documents |
+| Scheduling | APScheduler | Scheduled tasks |
+| Production server | Gunicorn | Flask application serving |
+| Hosting | Render | Application deployment |
+| Version control | Git and GitHub | Source control |
+
+## 6. System Architecture
+
 ```text
-KIYARA_DAIRY/
-├── app.py
-├── kiyara_ai.py
-├── ollama_secure_proxy.py
-├── birthday_scheduler.py
-├── requirements.txt
-├── Procfile
-├── render.yaml
-├── .env.example
-├── .env                         # local secrets; do not commit
-├── README.md
-├── migrations/
-│   ├── 001_birthday_tables.sql
-│   ├── 002_birthday_delivery_person.sql
-│   ├── 003_delivery_partner_role.sql
-│   ├── 004_birthday_partner_delivery.sql
-│   ├── 005_birthday_greeting_tracking.sql
-│   └── 20261223_special_offers.sql
-├── templates/
-│   ├── base.html
-│   ├── user/
-│   ├── admin/
-│   └── delivery_partner/
-├── static/
-│   ├── css/
-│   ├── images/
-│   ├── js/
-│   ├── uploads/
-│   └── vedios/
-├── tests/
-│   ├── test_auth.py
-│   ├── test_orders.py
-│   ├── test_products.py
-│   ├── test_reviews.py
-│   └── tests/
-│       └── test_kiyara_ai_smoke.py
-└── database_backups/             # keep private; never publish
+              CUSTOMER / ADMIN / DELIVERY PARTNER
+                            |
+                            v
+                     Web Browser
+                            |
+                            v
+                  Flask Application
+                        app.py
+                            |
+           +----------------+----------------+
+           |                |                |
+           v                v                v
+       Templates        Application       APIs
+       Jinja2           Modules            JSON
+           |                |
+           +----------------+
+                            |
+          +-----------------+------------------+
+          |                 |                  |
+          v                 v                  v
+       TiDB Cloud        Cloudinary         Ollama
+       Database          Media Storage     Local AI
+          |
+          +-----------------------------------+
+          |
+          v
+    Business Data
+    - Users
+    - Products
+    - Carts
+    - Orders
+    - Payments
+    - Inventory
+    - Subscriptions
+    - Reviews
+    - Notifications
+    - Birthday Gifts
+    - Festival Campaigns
+
+External Integrations
+    |
+    +---- Razorpay Payments and Refunds
+    |
+    +---- SMTP / Email Bridge
+    |
+    +---- Google OAuth (optional)
+    |
+    +---- OpenStreetMap / Nominatim
 ```
-Some local backup/patch scripts may also exist. They are not necessarily runtime modules. Do not execute patch or migration scripts merely because they appear in the repository; inspect their purpose first.
-4. User roles
-Customer
-A customer can register or sign in, browse products, manage a cart and wishlist, place orders, pay, track orders, manage profile/addresses, use subscriptions, submit reviews, and use customer support features.
-Administrator
-An administrator manages products, categories, customers, orders, offers, coupons, delivery partners, reviews, subscriptions, birthday gifts, notifications, and business analytics.
-Delivery partner
-A delivery partner uses the delivery dashboard and authorized claim/update flows to handle assigned deliveries. Access is role-restricted.
-The application uses authentication and role checks on protected routes. A logged-in session alone should not be treated as permission to access every role's pages.
-5. Customer journey — end to end
-A visitor opens the home page and browses the product catalogue.
-The visitor registers or logs in. Google sign-in is available when OAuth is configured.
-The customer views product details and may submit product reviews.
-The customer adds products or eligible offers to the cart.
-The customer reviews the cart, address, delivery details, and checkout total.
-The application creates an order and presents the selected payment flow.
-For Razorpay payments, the customer opens the payment page and completes payment through Razorpay.
-The server verifies the payment response/signature and checks the related order/payment details before marking an order paid.
-The customer can view order history and order details, and receive supported notifications/emails.
-The customer can manage subscriptions, wishlist, profile, addresses, website-experience review, and analytics.
-Important: a successful browser redirect alone is not proof of payment. The server-side verification/capture result is authoritative.
-6. Administrator journey
-An administrator signs in with an authorized admin account.
-The admin dashboard provides entry points to operations.
-Product and category tools maintain the catalogue.
-Offers and coupon tools manage promotions.
-Order tools allow staff to inspect orders and update permitted statuses.
-Delivery-partner tools manage partner accounts/status and delivery assignment workflows.
-Subscription tools support review, approval/rejection, and delivery updates.
-Review and notification tools support customer engagement.
-Analytics pages show operational/business metrics and can produce a PDF report.
-Use the application's intended admin workflows. Avoid direct SQL updates unless a reviewed maintenance task specifically requires them.
-7. Delivery partner journey
-The delivery-partner area is separate from customer and admin areas. Partners access their dashboard after authentication and role validation. The audited routes include claim updates and OTP-based handover steps. Admin assignment and partner claim/handover actions should be tested with dedicated test accounts before production use.
-8. Main feature areas
-Catalogue and product reviews
-Product listing and product detail pages.
-Product review submission.
-Review likes and review deletion endpoints.
-Admin product create/edit/enable-disable/delete operations.
-Category management.
-Cart, checkout, and orders
-Cart display, add, update, and remove.
-Offer-to-cart support.
-Pincode lookup endpoint.
-Checkout and order creation.
-Customer order list and detail pages.
-Order cancellation request flow.
-Admin order details, status changes, invoice PDF, and COD OTP endpoints.
-Payments
-Razorpay payment page and server-side verification endpoints.
-Payment records are associated with orders.
-Payment verification must validate the expected Razorpay order/payment details and signature before the application treats payment as successful.
-Inventory deduction is tied to the successful payment/order workflow as implemented by the application.
-Payment status and bank settlement are different concepts. An order may show paid after a successful gateway payment while the payment provider's bank settlement is still pending. Check the Razorpay dashboard's settlement status and UTR for actual payout confirmation.
-Offers and coupons
-Customer-facing offers page.
-Admin offer creation, editing, toggling, archiving, and restoring.
-Coupon creation, editing, toggling, and deletion.
-Offer/cart/order snapshot tables preserve the applied promotion details for relevant orders.
-Promotional IDs, prices, and active offers are database content and can change. Do not treat sample offer values from a test environment as permanent business rules.
-Subscriptions
-Customer subscription creation and cancellation.
-Subscription payment flow.
-Admin subscription review and approve/reject actions.
-Subscription delivery updates and COD collection endpoint.
-Subscription plans, items, payments, and delivery records.
-Wishlist and customer profile
-Wishlist page and product toggle.
-Profile and settings pages.
-Customer address management is represented in the application data model and checkout flow.
-Website experience reviews
-Customers can submit a website-experience rating/review through the dedicated customer page. The audited implementation supports a 1–5 star rating, text validation, and positive/neutral/negative sentiment classification. Admins can review submissions from the admin website-reviews page. The feature is not limited to customers who have completed an order.
-Birthday gift workflow
-Birthday gift pages and admin tools support the gift claim process. The audited project includes birthday settings/claims/events, OTP and delivery tracking tables, and partner-related delivery steps. The scheduler module supports birthday automation. Confirm the current environment's automation settings before enabling scheduled production actions.
-Notifications and email
-The application includes customer notifications, mark-read/read-all operations, and admin notification management. Email-related flows in the project include account-related messages and supported order, support, OTP, and birthday workflows. Actual delivery depends on valid SMTP/bridge configuration and provider availability. A route returning success does not by itself prove that an email reached the recipient's inbox; check application logs and the mail provider.
-Customer location display
-The customer dashboard includes an area/locality display supported by a customer location API. The audited endpoint accepts a location request and uses reverse geocoding (Nominatim/OpenStreetMap) with caching. It is intended to display a useful locality label, not to continuously track the customer. Respect browser location permission and OpenStreetMap attribution requirements.
-Customer analytics
-Customer page: `/user-analytics`
-Customer API: `/api/customer/analytics`
-The audited implementation uses Pandas and NumPy for calculations, Chart.js for charts, and a periodic refresh.
-It includes order/spending trends, summary KPIs, order/payment/product/category/subscription visualizations, and recent orders.
-Analytics are derived from the records available to the signed-in customer. Empty or zero values can be valid when the account has no matching activity.
-Admin analytics
-Admin analytics page and live/advanced API endpoints.
-PDF report endpoint.
-Admin-only access should be preserved.
-KIYARA AI customer care
-The AI feature is designed around a local Ollama service rather than requiring a paid OpenAI API. The customer chat API and history API provide the chat experience. The AI module can use product/catalogue context, page context, and conversation history to produce relevant responses. The model/service must be running and reachable for AI responses to work.
-The configured local Ollama address is commonly `http://127.0.0.1:11434`, with a model such as `llama3:latest`; confirm the actual `.env` and installed model list on each machine. Do not expose the Ollama service publicly without appropriate access controls.
-Support questions involving order status, payment, refunds, or cancellation may require human review. The AI must not claim that a refund, cancellation, payment, or order update has happened unless the application confirms it.
-9. Important audited routes
-The following routes were present in the route audit shared for this README. This is a reference list, not a replacement for checking the current `app.py`.
-Public, authentication, and customer routes
-Route	Purpose
-`/`	Home page
-`/products`	Product catalogue
-`/product/<slug>`	Product details
-`/product/<slug>/review`	Submit product review
-`/review/<review_id>/like`	Like a review
-`/review/<review_id>/delete`	Delete a review
-`/register`	Registration
-`/login`	Login
-`/logout`	Logout
-`/forgot-password`	Password reset request
-`/reset-password/<token>`	Reset password
-`/account/connect-google`	Start Google account connection
-`/login/google`	Google login
-`/login/google/callback`	Google OAuth callback
-`/api/customer/location`	Customer location/locality API
-`/user-dashboard`	Customer dashboard
-`/cart`	Cart page
-`/cart/add/<product_id>`	Add cart item
-`/cart/update/<item_id>`	Update cart item
-`/cart/remove/<item_id>`	Remove cart item
-`/offers/<offer_id>/add-to-cart`	Add offer to cart
-`/api/pincode/<pin>`	Pincode lookup
-`/checkout`	Checkout/order creation
-`/razorpay/payment/<order_id>`	Payment page
-`/razorpay/verify/<order_id>`	Verify payment
-`/orders/<order_id>/cancel`	Customer cancellation request
-`/my-orders`	Customer order history
-`/my-orders/<order_id>`	Customer order details
-`/api/notifications/latest`	Latest notifications API
-`/notifications`	Customer notifications
-`/notifications/<notification_id>/read`	Mark notification read
-`/notifications/read-all`	Mark all notifications read
-`/offers`	Customer offers
-`/subscriptions`	Customer subscriptions
-`/subscriptions/<subscription_id>/cancel`	Cancel subscription
-`/subscriptions/<subscription_id>/payment`	Subscription payment page
-`/subscriptions/<subscription_id>/payment/verify`	Verify subscription payment
-`/wishlist`	Wishlist
-`/wishlist/toggle/<product_id>`	Add/remove wishlist product
-`/profile`	Customer profile
-`/my-website-review`	Website-experience review
-`/website-review/dismiss`	Dismiss review prompt
-`/my-website-review/delete`	Delete own website review
-`/settings`	Customer settings
-`/contact`	Contact/support form
-`/birthday-gift`	Customer birthday gift page
-`/birthday-gift/accept`	Accept gift
-`/birthday-gift/verify`	Verify gift OTP
-`/user-analytics`	Customer analytics page
-`/api/customer/analytics`	Customer analytics data API
-`/api/kiyara/history`	KIYARA chat history
-`/api/kiyara/chat`	KIYARA chat endpoint
-Admin routes
-Route	Purpose
-`/admin`	Admin dashboard
-`/admin/notifications`	Admin notifications
-`/admin/delivery-partners`	Manage delivery partners
-`/admin/delivery-partners/<partner_id>/status`	Update partner status
-`/admin/website-reviews`	Review website feedback
-`/admin/analytics`	Admin analytics page
-`/api/admin/analytics/live`	Live admin analytics API
-`/api/admin/analytics/advanced`	Advanced analytics API
-`/admin/analytics/pdf`	Analytics PDF
-`/admin/order-cancellations/<request_id>/review`	Review cancellation request
-`/admin/orders`	Admin order list
-`/admin/orders/<order_id>`	Admin order details
-`/admin/orders/<order_id>/invoice`	Order invoice PDF
-`/admin/orders/<order_id>/status`	Update order status
-`/admin/orders/<order_id>/request-cod-otp`	Request COD OTP
-`/admin/orders/<order_id>/verify-cod-otp`	Verify COD OTP
-`/admin/offers`	Manage offers
-`/admin/offers/<offer_id>/edit`	Edit offer
-`/admin/offers/<offer_id>/archive`	Archive offer
-`/admin/offers/<offer_id>/restore`	Restore offer
-`/admin/offers/<offer_id>/toggle`	Toggle offer
-`/admin/coupons`	Manage coupons
-`/admin/coupons/<coupon_id>/toggle`	Toggle coupon
-`/admin/coupons/<coupon_id>/edit`	Edit coupon
-`/admin/coupons/<coupon_id>/delete`	Delete coupon
-`/admin/products`	Manage products
-`/admin/products/add`	Add product page
-`/admin/products/<product_id>/edit`	Edit product
-`/admin/products/<product_id>/toggle`	Toggle product
-`/admin/products/<product_id>/delete`	Delete product
-`/admin/subscriptions`	Manage subscriptions
-`/admin/subscriptions/<subscription_id>`	Subscription details
-`/admin/subscriptions/<subscription_id>/approve`	Approve subscription
-`/admin/subscriptions/<subscription_id>/reject`	Reject subscription
-`/admin/subscription-deliveries/<delivery_id>/update`	Update subscription delivery
-`/admin/subscription-deliveries/<delivery_id>/collect-cod`	Record subscription COD collection
-`/admin/birthday-gifts`	Manage birthday gifts
-`/admin/birthday-gifts/claim/update`	Update birthday claim
-`/admin/birthday-gifts/claim/assign`	Assign birthday delivery
-Delivery partner and health routes
-Route	Purpose
-`/delivery-partner`	Delivery partner dashboard
-`/delivery-partner/claim/update`	Update delivery claim
-`/delivery-partner/claim/request-handover-otp`	Request handover OTP
-`/delivery-partner/claim/verify-handover-otp`	Verify handover OTP
-`/health`	Health check
-10. Database overview
-The application uses MySQL. The audited table names include:
-Identity and customer data: `users`, `addresses`
-Catalogue: `products`, `categories`, `product_ingredients`
-Cart and wishlist: `carts`, `cart_items`, `wishlists`, `wishlist_items`
-Orders and payments: `orders`, `order_items`, `payments`, `inventory_movements`
-Reviews: `reviews`, `review_likes`, `website_experience_reviews`
-Promotions: `offers`, `offer_items`, `coupons`, `cart_combo_applications`, `cart_combo_application_items`, `order_combo_discounts`, `order_combo_discount_items`, `order_special_discounts`, `order_special_discount_items`
-Subscriptions: `subscription_plans`, `subscription_items`, `subscription_payments`, `subscription_deliveries`, `subscription_delivery_items`, `subscription_changes`
-Notifications and support: `notifications`, `contact_messages`
-AI conversation data: `kiyara_ai_conversations`, `kiyara_ai_memories`, `kiyara_ai_messages`
-Birthday gifts: `birthday_gift_settings`, `birthday_gift_claims`, `birthday_gift_events`, `birthday_delivery_otps`, `birthday_greeting_deliveries`
-Welcome email tracking: `customer_welcome_emails`
-Order cancellation: `order_cancellation_requests`
-The exact schema, indexes, foreign keys, and migration state must be checked against the active database. Table names above are from the shared audit and should not be used as instructions to create or alter tables.
-Database safety rules
-Take a verified database backup before any schema/data change.
-Prefer read-only `SELECT`, `SHOW`, and schema inspection first.
-Review migration SQL before running it.
-Never run destructive SQL just to make a screen appear correct.
-Do not put database dumps or customer records in Git.
-Confirm the target database host/name before any write operation.
-11. Environment configuration
-Create a local `.env` file from `.env.example` and enter secrets locally. The following variable names were found in the configuration audit; some integrations are optional and depend on enabled features.
-Flask and database
+
+### Architecture principles
+
+- Centralized Flask application logic.
+- Separation of customer, admin, and delivery partner interfaces.
+- Database-backed persistent business records.
+- External integrations for payments, media, and AI.
+- Environment-based configuration.
+- Server-side validation for sensitive workflows.
+- Reusable templates and supporting modules.
+
+## 7. Database Design Overview
+
+The application uses a MySQL-compatible relational database.
+
+Important audited database areas include:
+
+| Domain | Example tables |
+|---|---|
+| Identity | `users`, `addresses` |
+| Catalogue | `products`, `categories`, `product_ingredients` |
+| Cart | `carts`, `cart_items` |
+| Wishlist | `wishlists`, `wishlist_items` |
+| Orders | `orders`, `order_items` |
+| Payments | `payments`, `inventory_movements` |
+| Reviews | `reviews`, `review_likes`, `website_experience_reviews` |
+| Promotions | `offers`, `offer_items`, `coupons` |
+| Subscriptions | `subscription_plans`, `subscription_items`, `subscription_payments`, `subscription_deliveries` |
+| Notifications | `notifications` |
+| Customer support | `contact_messages` |
+| AI | `kiyara_ai_conversations`, `kiyara_ai_memories`, `kiyara_ai_messages` |
+| Birthday | `birthday_gift_settings`, `birthday_gift_claims`, `birthday_gift_events` |
+| Delivery | `birthday_delivery_otps`, `birthday_greeting_deliveries` |
+| Refunds | `razorpay_refunds`, `razorpay_webhook_events` |
+| Delivery confirmation | `razorpay_delivery_confirmations` |
+| Festival | `festival_campaigns`, `festival_campaign_media`, `festival_email_preferences`, `festival_email_deliveries` |
+
+The exact schema, constraints, indexes, and migration state must be verified against the active database.
+
+The application uses relational records to maintain associations between customers, orders, payments, subscriptions, and operational workflows.
+
+**Database safety:** Production schema changes must be reviewed against the current database before execution. Do not treat this overview as an instruction to create or modify tables.
+
+## 8. Important Application Routes
+
+The following routes represent the major audited application areas. Route availability and authorization should always be verified against the current source code.
+
+### Public and authentication
+
+| Route | Purpose |
+|---|---|
+| `/` | Homepage |
+| `/products` | Product catalogue |
+| `/product/<slug>` | Product details |
+| `/register` | Customer registration |
+| `/login` | Login |
+| `/logout` | Logout |
+| `/forgot-password` | Password reset request |
+| `/reset-password/<token>` | Password reset |
+| `/login/google` | Google login |
+| `/login/google/callback` | OAuth callback |
+| `/health` | Health check |
+
+### Customer
+
+| Route | Purpose |
+|---|---|
+| `/user-dashboard` | Customer dashboard |
+| `/cart` | Shopping cart |
+| `/checkout` | Checkout and order creation |
+| `/my-orders` | Order history |
+| `/my-orders/<order_id>` | Order details |
+| `/offers` | Customer offers |
+| `/subscriptions` | Subscription management |
+| `/wishlist` | Wishlist |
+| `/profile` | Customer profile |
+| `/settings` | Customer settings |
+| `/notifications` | Customer notifications |
+| `/my-website-review` | Website feedback |
+| `/birthday-gift` | Birthday gift experience |
+| `/user-analytics` | Customer analytics |
+| `/contact` | Customer support |
+
+### Customer APIs
+
+| Route | Purpose |
+|---|---|
+| `/api/customer/location` | Customer locality |
+| `/api/customer/analytics` | Customer analytics data |
+| `/api/notifications/latest` | Latest notifications |
+| `/api/pincode/<pin>` | Pincode lookup |
+| `/api/kiyara/history` | AI conversation history |
+| `/api/kiyara/chat` | AI chat |
+| `/api/admin/analytics/live` | Admin live analytics |
+| `/api/admin/analytics/advanced` | Advanced analytics |
+
+### Payments and refunds
+
+| Route | Purpose |
+|---|---|
+| `/razorpay/payment/<order_id>` | Payment page |
+| `/razorpay/verify/<order_id>` | Payment verification |
+| `/webhooks/razorpay/refunds` | Refund webhook |
+
+### Administrator
+
+| Route | Purpose |
+|---|---|
+| `/admin` | Admin dashboard |
+| `/admin/orders` | Order management |
+| `/admin/products` | Product management |
+| `/admin/offers` | Offer management |
+| `/admin/coupons` | Coupon management |
+| `/admin/subscriptions` | Subscription management |
+| `/admin/delivery-partners` | Delivery partner management |
+| `/admin/birthday-gifts` | Birthday gift administration |
+| `/admin/website-reviews` | Website feedback management |
+| `/admin/notifications` | Admin notifications |
+| `/admin/analytics` | Business analytics |
+| `/admin/analytics/pdf` | PDF report |
+| `/admin/festivetheme/` | Festival campaign management |
+
+Additional admin routes support authorized product updates, order status changes, cancellation reviews, subscription approvals, delivery updates, and OTP workflows.
+
+### Delivery partner
+
+| Route | Purpose |
+|---|---|
+| `/delivery-partner` | Delivery dashboard |
+| `/delivery-partner/claim/update` | Delivery claim update |
+| `/delivery-partner/claim/request-handover-otp` | Request handover OTP |
+| `/delivery-partner/claim/verify-handover-otp` | Verify handover OTP |
+
+## 9. Security and Reliability
+
+Security is an important part of the platform's design.
+
+### Authentication and authorization
+
+- Authentication for protected application areas.
+- Role-based access checks.
+- Separate customer, administrator, and delivery partner workflows.
+- Protected administrative endpoints.
+
+### Payment security
+
+- Server-side Razorpay signature verification.
+- Validation of payment and order associations.
+- Webhook-based refund event handling.
+- Separation of payment status and settlement status.
+
+### Application security
+
+- CSRF protection for supported state-changing forms.
+- Server-side input validation.
+- Environment-based secret management.
+- Restricted upload extensions and file sizes.
+- Avoidance of unnecessary sensitive logging.
+
+### OTP security
+
+- Expiry-based OTP verification.
+- Limited verification attempts.
+- Resend cooldown.
+- HMAC-based verification for the Razorpay delivery confirmation workflow.
+
+### Operational reliability
+
+- Database-backed application records.
+- Cloud media storage when configured.
+- Cache invalidation for festival theme updates.
+- Scheduled automation with duplicate-send considerations.
+- Error logging and health-check support.
+
+These safeguards describe the intended implementation and must be validated through tests and production monitoring.
+
+## 10. Deployment and Hosting
+
+The production application is hosted on Render.
+
+**Production application:**  
+https://kiyara-dairy.onrender.com
+
+**Source repository:**  
+https://github.com/nikhildeshmuk98/KIYARA_DAIRY
+
+### Deployment stack
+
+- Flask application.
+- Gunicorn production server.
+- Render hosting.
+- TiDB Cloud database.
+- Cloudinary media storage.
+- Environment-based production configuration.
+
+### Gunicorn command
+
+```bash
+gunicorn --workers 1 --threads 4 --timeout 180 app:app
+```
+
+### Build command
+
+```bash
+pip install -r requirements.txt
+```
+
+### Production deployment workflow
+
+1. Review source code changes.
+2. Run syntax checks and relevant tests.
+3. Review Git changes.
+4. Stage only intended files.
+5. Commit the changes.
+6. Push to the configured GitHub branch.
+7. Verify the Render deployment.
+8. Inspect deployment logs.
+9. Verify application health.
+10. Test approved production workflows.
+
+A GitHub push is not, by itself, proof that a Render deployment has completed successfully.
+
+## 11. Environment Configuration
+
+The application uses environment variables to configure production and local integrations.
+
+Important variable groups include:
+
+**Flask and database**
+
 ```dotenv
 SECRET_KEY=
-FLASK_DEBUG=
-FLASK_HOST=
-SESSION_COOKIE_SECURE=
-
 DB_HOST=
 DB_PORT=3306
 DB_NAME=
@@ -303,240 +753,259 @@ DB_USER=
 DB_PASSWORD=
 DB_SSL_CA=
 ```
-Email
+
+**Email**
+
 ```dotenv
 MAIL_SERVER=
 MAIL_PORT=
-MAIL_USE_SSL=
 MAIL_USERNAME=
 MAIL_PASSWORD=
 MAIL_DEFAULT_SENDER=
 SUPPORT_EMAIL=
 ```
-Google OAuth
+
+**Google OAuth**
+
 ```dotenv
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 ```
-Cloudinary
+
+**Cloudinary**
+
 ```dotenv
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=
 ```
-Razorpay
+
+**Razorpay**
+
 ```dotenv
 RAZORPAY_KEY_ID=
 RAZORPAY_KEY_SECRET=
 ```
-Use the correct Live or Test credentials for the intended environment. Keep the key ID and secret paired from the same Razorpay mode. Never paste secrets into chat, source control, screenshots, or public logs.
-KIYARA AI and optional email bridge
+
+**KIYARA AI and optional email bridge**
+
 ```dotenv
-KIYARA_OLLAMA_URL=http://127.0.0.1:11434
+KIYARA_OLLAMA_URL=
 KIYARA_EMAIL_WEB_APP_URL=
 KIYARA_API_TOKEN=
 ```
-The email bridge variables are optional integration settings where that bridge is enabled. Keep its token private.
-Birthday automation
+
+**Birthday automation**
+
 ```dotenv
 BIRTHDAY_AUTOMATION_ENABLED=
 ```
-Only enable production automation after checking scheduler behavior, timezone, duplicate-send protection, and mail configuration.
-`.env` rules
-`.env` must remain private and must not be committed.
-`.env.example` should contain variable names and safe placeholders only.
-Configure Render environment variables separately from the local `.env`.
-Do not print secret values when auditing configuration. Print only `SET` / `MISSING`.
-12. Local setup
-The following steps assume Windows PowerShell and the project folder:
+
+These are configuration names only. Real values must be supplied through private environment configuration.
+
+Never commit `.env`, credentials, private keys, customer records, or database backups.
+
+## 12. Local Development Setup
+
+The following instructions are for developers who want to work on a local development environment.
+
 ```powershell
 cd "C:\Users\divya\Desktop\KIYARA_DAIRY"
 ```
-Create and activate a virtual environment if one is not already in use:
+
+Create a virtual environment:
+
 ```powershell
-py -3.14 -m venv .venv
+py -m venv .venv
+```
+
+Activate it:
+
+```powershell
 .\.venv\Scripts\Activate.ps1
 ```
+
 Install dependencies:
+
 ```powershell
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
-Configure `.env` using `.env.example`, then make sure the MySQL server and intended database are available.
-Start the app:
+
+Configure local environment variables using `.env.example`.
+
+Confirm the intended database and service configuration before starting the application.
+
+For local development only:
+
 ```powershell
 python app.py
 ```
-Open:
-```text
-http://127.0.0.1:5000
-```
-Do not run a second copy of the app against the same database unless that is intentional.
-13. Running tests and safe checks
-Run the test suite:
+
+Local testing should use a development database and test payment credentials rather than unintended production transactions.
+
+## 13. Testing and Code Quality
+
+Useful verification commands:
+
+### Compile Python modules
+
 ```powershell
-cd "C:\Users\divya\Desktop\KIYARA_DAIRY"
+python -m py_compile app.py kiyara_ai.py ollama_secure_proxy.py birthday_scheduler.py festival_theme.py festival_email.py
+```
+
+### Run automated tests
+
+```powershell
 python -m pytest -q
 ```
-Compile the main Python modules:
-```powershell
-python -m py_compile app.py kiyara_ai.py ollama_secure_proxy.py birthday_scheduler.py
-```
-Check Git changes without modifying anything:
+
+### Check repository changes
+
 ```powershell
 git status --short
+```
+
+### Check whitespace and patch errors
+
+```powershell
 git diff --check
 ```
-A successful compile confirms Python syntax only. It does not prove database connectivity, payment verification, email delivery, or every browser workflow.
-For changes to an existing feature:
-Identify the exact route, template, helper, and database dependency.
-Back up the file before editing.
-Preserve existing working behavior.
-Make the smallest change possible.
-Run compile and focused tests.
-Verify the intended browser workflow using a test account.
-Confirm database/payment/email side effects before production use.
-14. Deployment
-The audited `Procfile` uses Gunicorn:
-```text
-web: gunicorn --workers 1 --threads 4 --timeout 180 app:app
-```
-The audited `render.yaml` configures a Python web service, installs `requirements.txt`, uses the Gunicorn command, checks `/` for health, and has automatic deployment disabled.
-Typical deployment checklist:
-Confirm local tests and syntax checks pass.
-Review `git status` and `git diff`.
-Ensure `.env`, database backups, logs, and private uploads are not staged.
-Commit only the intended files.
-Push the intended branch.
-Review Render environment variables without exposing their values.
-Deploy deliberately (auto-deploy is configured off in the audited file).
-Check Render logs and `/health`.
-Test critical flows with approved test accounts.
-Verify payment, email, and settlement states in their provider dashboards.
-Production environment variables must be configured in Render's service settings. A local `.env` file is not automatically uploaded to Render.
-15. Security and operational checklist
-Use a strong, private Flask `SECRET_KEY`.
-Keep database, SMTP, OAuth, Cloudinary, Razorpay, and bridge secrets out of Git.
-Use HTTPS in production and secure cookie settings appropriate to the deployment.
-Preserve CSRF protection for state-changing browser requests.
-Keep role checks on customer, admin, and delivery-partner routes.
-Validate all user input on the server.
-Do not trust payment success values supplied only by the browser.
-Avoid logging passwords, tokens, full payment secrets, or unnecessary personal data.
-Restrict upload types and sizes; review uploaded content handling.
-Keep backups private and test restoration procedures.
-Review scheduler jobs to prevent duplicate emails or duplicate gifts.
-Use test accounts and test payment mode for development.
-Do not run migrations or destructive SQL without backup and explicit review.
-16. Troubleshooting guide
-App does not start
-Activate the correct virtual environment.
-Install dependencies from `requirements.txt`.
-Check Python version and import errors.
-Check required environment variable presence without printing secret values.
-Confirm MySQL is running and the configured database is reachable.
-Database connection error
-Verify `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and whether the database server is running.
-Check network/firewall/SSL requirements for hosted databases.
-Do not change production database settings based on a local error without confirming the target.
-Razorpay payment issue
-Confirm the app and Razorpay dashboard are using the same mode (Test or Live).
-Confirm the key ID and secret belong to that same mode.
-Check server logs for order creation and verification errors.
-Confirm the Razorpay order ID and amount match the application order.
-Do not mark an order paid manually just because the customer sees a success page.
-For bank payout, inspect Razorpay Settlements and the bank statement; a captured payment is not the same as a completed settlement.
-Email not received
-Check SMTP/bridge variable presence and provider configuration.
-Check application logs for send errors.
-Check spam/promotions folders and recipient address.
-Check the mail provider's sent/delivery logs.
-Do not claim an email was delivered based only on a successful page response.
-KIYARA AI unavailable
-Confirm Ollama is installed and running.
-Confirm the configured Ollama URL is reachable from the Flask process.
-Confirm the expected model is installed.
-Review the proxy and application logs without exposing tokens.
-Charts or analytics appear empty
-Confirm the signed-in account has relevant records.
-Inspect the analytics API response and browser console.
-Empty datasets or zero totals may be legitimate for a new account.
-Confirm chart JavaScript assets load correctly.
-17. Project migrations
-The audited migration files are:
-`001_birthday_tables.sql`
-`002_birthday_delivery_person.sql`
-`003_delivery_partner_role.sql`
-`004_birthday_partner_delivery.sql`
-`005_birthday_greeting_tracking.sql`
-`20261223_special_offers.sql`
-These files document schema evolution. Before applying any migration, compare it with the active schema and migration history, take a database backup, and understand whether it is safe to run more than once. Do not blindly execute all migration files on a production database.
-18. Useful project commands
+
+### Review staged files
+
 ```powershell
-# Go to project
-cd "C:\Users\divya\Desktop\KIYARA_DAIRY"
-
-# Start local app
-python app.py
-
-# Compile Python files
-python -m py_compile app.py kiyara_ai.py ollama_secure_proxy.py birthday_scheduler.py
-
-# Run tests
-python -m pytest -q
-
-# Inspect changed files
-git status --short
-
-# Inspect unstaged changes
-git diff
-
-# Inspect staged file names
 git diff --cached --name-only
-
-# Check whitespace/conflict markers
-git diff --check
 ```
-Avoid `git add .` when the repository contains unrelated untracked files. Stage only the exact files intended for a commit.
-19. Current project workflow principles
-The safest way to maintain KIYARA is to protect the working baseline:
-Read before write.
-Back up before edit.
-Verify before deploy.
-Keep database changes separate from code-only changes.
-Keep payment and email testing explicit.
-Preserve existing customer accounts and test accounts.
-Do not commit secrets, local environment files, database dumps, or generated private customer documents.
-Record whether files, database, customer accounts, payments, emails, GitHub, and Render were changed.
-20. Final architecture summary
+
+A successful syntax check confirms that Python files compile. It does not independently prove payment correctness, email delivery, database connectivity, browser compatibility, or complete production functionality.
+
+Sensitive production workflows should be tested using approved test accounts and test transactions.
+
+## 14. Project Structure
+
+The repository contains the main application, supporting modules, templates, static assets, migrations, and tests.
+
 ```text
-Customer / Admin / Delivery Partner browser
-                  |
-                  v
-          Flask application
-                app.py
-                  |
-       +----------+-----------+
-       |          |           |
-       v          v           v
-     MySQL     Templates    Static assets
-   data store   (Jinja)    CSS / JS / media
-       |
-       +---- Orders / Payments / Inventory
-       |
-       +---- Offers / Coupons / Subscriptions
-       |
-       +---- Reviews / Notifications / Support
-       |
-       +---- Birthday gift and delivery tracking
-
-Flask application
-       |
-       +---- Razorpay payment services
-       +---- SMTP / optional email bridge
-       +---- Google OAuth (if configured)
-       +---- Cloudinary (if configured)
-       +---- Ollama local AI service
-       +---- Analytics calculations and PDF reports
+KIYARA_DAIRY/
+│
+├── app.py
+├── kiyara_ai.py
+├── ollama_secure_proxy.py
+├── birthday_scheduler.py
+│
+├── festival_theme.py
+├── festival_email.py
+│
+├── requirements.txt
+├── Procfile
+├── .env.example
+├── README.md
+│
+├── migrations/
+│   ├── 001_birthday_tables.sql
+│   ├── 002_birthday_delivery_person.sql
+│   ├── 003_delivery_partner_role.sql
+│   ├── 004_birthday_partner_delivery.sql
+│   ├── 005_birthday_greeting_tracking.sql
+│   ├── 20261223_special_offers.sql
+│   └── 20261231_festival_theme_system.sql
+│
+├── templates/
+│   ├── base.html
+│   ├── index.html
+│   ├── admin/
+│   ├── user/
+│   ├── delivery_partner/
+│   └── partials/
+│
+├── static/
+│   ├── css/
+│   ├── images/
+│   ├── js/
+│   └── uploads/
+│
+├── tests/
+│
+└── database_backups/
 ```
-KIYARA's main request lifecycle: a user interacts with the Flask UI; Flask authenticates and authorizes the request; application logic validates the input; MySQL stores or retrieves the relevant records; external services are called only where configured; and the response is rendered as a page, API response, notification, or document.
+
+The structure above is an architectural overview. The actual repository may contain additional files and folders.
+
+Private backups, temporary scripts, generated files, and local secrets must not be published as part of the application source.
+
+## 15. Engineering Practices and Design Decisions
+
+The project follows several important engineering principles:
+
+1. **Separation of responsibilities:** Customer, admin, and delivery partner workflows are separated through routes, templates, and authorization checks.
+2. **Server-side validation:** Sensitive payment, order, and OTP workflows are validated by the backend.
+3. **Persistent storage:** Business records are stored in the relational database rather than relying on temporary application storage.
+4. **External media storage:** Cloudinary is used for supported media uploads when configured.
+5. **Environment-based configuration:** Credentials and environment-specific values are kept outside the source code.
+6. **Incremental changes:** Existing application workflows should be preserved when new features are introduced.
+7. **Database safety:** Schema changes should be reviewed before execution.
+8. **Production verification:** Deployment status and application health should be checked separately from GitHub push status.
+9. **Payment integrity:** Gateway payment results must be verified before treating an order as paid.
+10. **Customer data protection:** Existing customer, order, payment, and inventory records must be protected during feature development.
+
+## 16. Future Improvements
+
+Potential areas for continued development include:
+
+- Expanded automated testing and regression coverage.
+- Improved order and delivery monitoring.
+- More detailed inventory reporting.
+- Advanced subscription analytics.
+- Enhanced customer engagement dashboards.
+- More granular operational audit logs.
+- Expanded monitoring and error alerting.
+- Improved AI support safeguards and service monitoring.
+- Performance optimization for larger product catalogues.
+- Automated integration testing for payment and refund workflows.
+
+These are potential development directions, not claims that every item is already implemented.
+
+## 17. Important Production Considerations
+
+Before making production changes:
+
+- Verify the target database.
+- Review schema and migration requirements.
+- Back up data before database writes.
+- Avoid direct SQL updates unless specifically reviewed.
+- Keep credentials out of Git.
+- Use approved payment test transactions.
+- Verify refund state with Razorpay.
+- Check email provider delivery logs.
+- Review scheduled automation and duplicate-send protection.
+- Confirm deployment health after code changes.
+
+Never run an unreviewed migration or destructive database command simply to make a user interface appear correct.
+
+## 18. Project Summary
+
+KIYARA Dairy is a full-stack dairy e-commerce and business operations platform built with Python and Flask.
+
+It combines customer shopping, administrator operations, delivery workflows, payment processing, subscription management, inventory-related operations, customer engagement, analytics, and AI-powered assistance in one application.
+
+The project demonstrates practical application development across:
+
+- Backend engineering.
+- Database design and integration.
+- Frontend development.
+- REST API development.
+- Payment gateway integration.
+- Webhook handling.
+- Authentication and authorization.
+- File and media management.
+- Scheduled automation.
+- Analytics and reporting.
+- AI integration.
+- Production deployment.
+
+**KIYARA Dairy aims to make dairy business operations more organized, customer-friendly, and digitally connected through a unified web platform.**
+
+---
+
+*Documentation note: This README describes the architecture and features identified during the KIYARA project review. Verify the current repository, active database schema, configured integrations, and production deployment before treating any feature as independently production-tested.*
