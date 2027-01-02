@@ -1,118 +1,150 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}KIYARA Dairy | Fresh Goodness for Every Family{% endblock %}
 {% block content %}
 {% set login_url = url_for('login', next=url_for('products')) %}
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Manrope:wght@500;700;800&display=swap');
 
-.kd-home{--bg:#f6f8fd;--bg2:#eaf0fb;--card:#fff;--card2:#f3f6fd;--text:#10234a;--muted:#55647f;--line:#dbe3f3;--head:#0c3a86;--gold:#c99a35;--plate:#fff;--plate2:#f4ecd8;--farm:#e6f2df;--shadow:0 12px 26px rgba(16,45,100,.12);
-  background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:48px}
-html[data-theme="dark"] .kd-home,body[data-theme="dark"] .kd-home,html.dark .kd-home,body.dark .kd-home,.dark-mode .kd-home{--bg:#08111f;--bg2:#0d192c;--card:#13223a;--card2:#192b47;--text:#f1f5ff;--muted:#b7c5dd;--line:#2c4165;--head:#f3d58a;--gold:#e8c05e;--plate2:#e9e2d0;--farm:#10251f;--shadow:0 14px 30px rgba(0,0,0,.45)}
-@media(prefers-color-scheme:dark){html:not([data-theme="light"]) body:not(.light):not(.light-mode) .kd-home{--bg:#08111f;--bg2:#0d192c;--card:#13223a;--card2:#192b47;--text:#f1f5ff;--muted:#b7c5dd;--line:#2c4165;--head:#f3d58a;--gold:#e8c05e;--plate2:#e9e2d0;--farm:#10251f;--shadow:0 14px 30px rgba(0,0,0,.45)}}
+/* Registered colours: theme change smooth ga morph avutundi */
+@property --bg{syntax:'<color>';inherits:true;initial-value:#fbf8f1}
+@property --bg2{syntax:'<color>';inherits:true;initial-value:#f3ecdd}
+@property --card{syntax:'<color>';inherits:true;initial-value:#fff}
+@property --card2{syntax:'<color>';inherits:true;initial-value:#fdf9ef}
+@property --text{syntax:'<color>';inherits:true;initial-value:#0e1f45}
+@property --muted{syntax:'<color>';inherits:true;initial-value:#55607a}
+@property --line{syntax:'<color>';inherits:true;initial-value:#eadfc6}
+@property --head{syntax:'<color>';inherits:true;initial-value:#0b2e6f}
+@property --price{syntax:'<color>';inherits:true;initial-value:#87600f}
+@property --plate{syntax:'<color>';inherits:true;initial-value:#fff}
+
+.kd-home{--bg:#fbf8f1;--bg2:#f3ecdd;--card:#fff;--card2:#fdf9ef;--text:#0e1f45;--muted:#55607a;--line:#eadfc6;--head:#0b2e6f;--price:#87600f;--plate:#fff;
+ --gold:#c9a044;--foil:linear-gradient(115deg,#b8903a,#f7e3a1 35%,#d6b056 55%,#fff0b8 75%,#b8903a);--shadow:0 2px 4px rgba(40,30,5,.06),0 18px 40px -12px rgba(30,40,80,.22);
+ position:relative;overflow-x:clip;padding-bottom:56px;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;
+ transition:--bg .9s,--bg2 .9s,--card .9s,--card2 .9s,--text .9s,--muted .9s,--line .9s,--head .9s,--price .9s,--plate .9s}
+html[data-theme="dark"] .kd-home,body[data-theme="dark"] .kd-home,html.dark .kd-home,body.dark .kd-home,.dark-mode .kd-home{--bg:#060c19;--bg2:#0b1428;--card:#101d36;--card2:#162746;--text:#f5f1e6;--muted:#b9c3da;--line:#2b3d63;--head:#f6dc95;--price:#f0cb6d;--plate:#f7f2e4;--shadow:0 22px 44px -14px rgba(0,0,0,.7)}
+@media(prefers-color-scheme:dark){html:not([data-theme="light"]) body:not(.light):not(.light-mode) .kd-home{--bg:#060c19;--bg2:#0b1428;--card:#101d36;--card2:#162746;--text:#f5f1e6;--muted:#b9c3da;--line:#2b3d63;--head:#f6dc95;--price:#f0cb6d;--plate:#f7f2e4;--shadow:0 22px 44px -14px rgba(0,0,0,.7)}}
 
 .kd-home *{box-sizing:border-box}
 .kd-home a{text-decoration:none;color:inherit}
 .kd-home .wrap{width:min(1180px,100% - 32px);margin:auto}
-.kd-home .sec{padding:48px 0}
-.kd-home .head{text-align:center;margin-bottom:22px}
-.kd-home .head h2{margin:0 0 6px;font:800 clamp(24px,3.4vw,38px)/1.15 Fraunces,Georgia,serif;color:var(--head)}
-.kd-home .head p{margin:0;color:var(--muted);font-size:14px}
-.kd-home .head::after{content:"";display:block;width:64px;height:3px;margin:12px auto 0;border-radius:9px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.kd-home .sec{padding:64px 0;position:relative}
+.kd-home .head{text-align:center;margin-bottom:28px}
+.kd-home .head h2,.kd-home .store h2{margin:0 0 8px;font:800 clamp(28px,4vw,46px)/1.15 Fraunces,Georgia,serif;color:var(--head);letter-spacing:-.01em}
+.kd-home .head p{margin:0;color:var(--muted);font-size:15px}
+.kd-home .head::after{content:"\2726";display:block;width:180px;margin:12px auto 0;color:var(--gold);background:linear-gradient(90deg,transparent,var(--gold) 35%,transparent 45% 55%,var(--gold) 65%,transparent) center/100% 1px no-repeat;text-shadow:0 0 12px var(--gold)}
 
-/* Buttons */
-.kd-home .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 22px;border:1px solid #ffe9ab;border-radius:99px;background:linear-gradient(180deg,#fff0bd,#e5b443);color:#14264b!important;font:800 13px Manrope,sans-serif;box-shadow:0 4px 0 #9a6f1c,0 10px 20px rgba(120,85,15,.25);transition:transform .2s,box-shadow .2s}
-.kd-home .btn.blue{border-color:#8bb6ff;background:linear-gradient(180deg,#2c6fd8,#0a367f);color:#fff!important;box-shadow:0 4px 0 #05224f,0 10px 20px rgba(10,54,127,.3)}
-.kd-home .btn:hover{transform:translateY(-2px)}
-.kd-home .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #6d4d12}
+.kd-home .btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 28px;border:0;border-radius:99px;background:var(--foil);color:#1b1a2e!important;font:800 14px Manrope,sans-serif;box-shadow:0 10px 24px -8px rgba(155,116,37,.7),inset 0 1px 0 rgba(255,255,255,.7);transition:transform .25s,box-shadow .25s}
+.kd-home .btn.blue{background:linear-gradient(135deg,#1c58b8,#08245a);color:#fff!important;box-shadow:0 12px 26px -10px #08245a,inset 0 0 0 1px rgba(247,227,161,.55)}
+.kd-home .btn::after,.kd-home .card3d::after,.kd-home .hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.35) 50%,transparent 60%);translate:-120% 0}
+.kd-home .btn:hover{transform:translateY(-3px)}
+.kd-home .btn:active{transform:scale(.97)}
+.kd-home .btn:hover::after,.kd-home .card3d:hover::after{translate:120% 0;transition:translate .8s}
 .kd-home a:focus-visible,.kd-home button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 
+/* Cinematic hero */
+.kd-home .hero{position:relative;overflow:hidden;transform-origin:top center;animation:kh-open 1.4s cubic-bezier(.2,.8,.2,1) backwards}
 .kd-home .hero img{display:block;width:100%;height:auto}
+.kd-home .hero::after{animation:kh-sweep 6s 1.4s ease-in-out infinite}
+@keyframes kh-open{from{opacity:0;clip-path:inset(18% 10% round 32px)}to{opacity:1;clip-path:inset(0 round 0)}}
+@keyframes kh-sweep{0%{translate:-120% 0}40%,100%{translate:120% 0}}
 
-/* 3D cards */
-.kd-home .card3d{position:relative;height:100%;border:1px solid var(--line);border-radius:18px;background:linear-gradient(160deg,var(--card),var(--card2));box-shadow:var(--shadow);transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out,border-color .25s}
-.kd-home .card3d:hover{border-color:var(--gold)}
+.kd-home .card3d{position:relative;overflow:hidden;height:100%;border:1px solid var(--line);border-radius:24px;background:linear-gradient(160deg,var(--card),var(--card2));box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.12);transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out,border-color .3s,box-shadow .3s}
+.kd-home .card3d:hover{border-color:var(--gold);box-shadow:0 26px 48px -16px rgba(155,116,37,.55)}
 
-.kd-home .trust{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding-top:22px}
-.kd-home .trust .card3d{display:flex;align-items:center;gap:12px;padding:10px 12px}
-.kd-home .trust img{width:68px;height:62px;object-fit:contain;padding:4px;border-radius:12px;background:var(--plate)}
-.kd-home .trust strong{display:block;font-size:14px}
+.kd-home .trust{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding-top:28px}
+.kd-home .trust .card3d{display:flex;align-items:center;gap:14px;padding:14px}
+.kd-home .trust img{width:70px;height:70px;object-fit:contain;padding:6px;border-radius:18px;background:var(--plate)}
+.kd-home .trust strong{display:block;font-size:15px}
 .kd-home .trust small{color:var(--muted);font-size:12px}
 
-/* Carousels */
-.kd-home .track{display:flex;gap:14px;overflow-x:auto;padding:12px 4px 24px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.kd-home .track{display:flex;gap:18px;overflow-x:auto;padding:12px 6px 32px;scroll-snap-type:x mandatory;scrollbar-width:none}
 .kd-home .track::-webkit-scrollbar{display:none}
 .kd-home .slide{flex:0 0 auto;scroll-snap-align:start}
-.kd-home .nav{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px}
-.kd-home .arrow{width:40px;height:40px;border:1px solid var(--gold);border-radius:50%;background:var(--card);color:var(--head);font-size:22px;cursor:pointer;box-shadow:var(--shadow)}
-.kd-home .arrow:hover{background:var(--gold);color:#10234a}
+.kd-home .nav{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px}
+.kd-home .arrow{width:46px;height:46px;border:1px solid var(--gold);border-radius:50%;background:var(--card);color:var(--head);font-size:24px;cursor:pointer;box-shadow:var(--shadow)}
+.kd-home .arrow:hover{background:var(--foil);color:#1b1a2e}
 
-.kd-home .cat{width:124px;text-align:center}
-.kd-home .cat .card3d{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px}
-.kd-home .ring{display:grid;place-items:center;width:88px;height:88px;padding:9px;border:3px solid var(--gold);border-radius:50%;background:radial-gradient(circle,var(--plate) 55%,var(--plate2))}
-.kd-home .ring img{width:100%;height:100%;object-fit:contain}
-.kd-home .cat strong{font-size:12px}
+.kd-home .cat{width:134px;text-align:center}
+.kd-home .cat .card3d{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 6px}
+.kd-home .ring{display:grid;place-items:center;width:94px;height:94px;padding:3px;border-radius:50%;background:var(--foil);transition:transform .5s}
+.kd-home .ring img{width:100%;height:100%;padding:11px;object-fit:contain;border-radius:50%;background:var(--plate)}
+.kd-home .cat a:hover .ring{transform:translateY(-6px) scale(1.07)}
+.kd-home .cat strong{font-size:13px}
 
-.kd-home .prod{width:214px}
-.kd-home .prod .card3d{display:flex;flex-direction:column;padding:10px}
-.kd-home .photo{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:14px;background:radial-gradient(circle,var(--plate) 60%,var(--plate2));overflow:hidden}
-.kd-home .photo img{width:100%;height:100%;padding:12px;object-fit:contain;transition:transform .4s}
-.kd-home .card3d:hover .photo img{transform:scale(1.06)}
-.kd-home .prod h3{margin:10px 2px 6px;font:600 15px/1.35 Fraunces,Georgia,serif;color:var(--text)}
-.kd-home .price{margin:auto 2px 10px;font-size:18px;font-weight:800;color:var(--gold)}
-.kd-home .prod .btn{width:100%;min-height:38px;margin-bottom:4px}
-.kd-home .empty{flex:1;padding:28px;text-align:center;border:1px dashed var(--line);border-radius:16px;color:var(--muted)}
+.kd-home .prod{width:236px}
+.kd-home .prod .card3d{display:flex;flex-direction:column;padding:12px}
+.kd-home .photo{position:relative;display:block;aspect-ratio:1;border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#fff 45%,#f1e5c8);box-shadow:inset 0 -14px 24px -14px rgba(100,75,20,.4)}
+.kd-home .photo img{width:100%;height:100%;padding:16px;object-fit:contain;filter:drop-shadow(0 14px 10px rgba(50,35,10,.28));transition:transform .5s}
+.kd-home .card3d:hover .photo img{transform:translateY(-6px) scale(1.08)}
+.kd-home .prod h3{margin:12px 4px 6px;font:600 16px/1.35 Fraunces,Georgia,serif;color:var(--text)}
+.kd-home .price{margin:auto 4px 12px;font-size:20px;font-weight:800;color:var(--price)}
+.kd-home .prod .btn{width:100%;min-height:44px}
+.kd-home .empty{flex:1;padding:28px;text-align:center;border:1px dashed var(--gold);border-radius:18px;color:var(--muted)}
 
-/* Offer badge: one clean gold-rimmed seal */
-.kd-home .kh-badge{position:absolute;top:7px;left:7px;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;width:54px;height:54px;padding:3px;border:2px solid #ffdf8a;border-radius:50%;background:linear-gradient(145deg,#e33d43,#8f0f27);color:#fff;text-align:center;line-height:1;box-shadow:0 0 0 2px #8f0f27,0 6px 12px rgba(90,0,20,.35);pointer-events:none;animation:kh-pulse 2.8s ease-in-out infinite}
-.kd-home .kh-badge b{font-size:15px;font-weight:800}
-.kd-home .kh-badge small{margin-top:2px;font-size:9px;font-weight:800;color:#ffe6a6}
-.kd-home .kh-badge.long{width:auto;height:auto;max-width:calc(100% - 14px);padding:6px 10px;border-radius:99px}
-.kd-home .kh-badge.long b{font-size:11px;line-height:1.2}
-@keyframes kh-pulse{0%,70%,100%{transform:scale(1)}80%{transform:scale(1.12) rotate(-6deg)}90%{transform:scale(1) rotate(3deg)}}
+.kd-home .kh-badge{position:absolute;top:8px;left:8px;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;width:56px;height:56px;border:2px solid #ffdf8a;border-radius:50%;background:linear-gradient(145deg,#d9363f,#7d0a22);color:#fff;line-height:1;box-shadow:0 8px 14px rgba(90,0,20,.4)}
+.kd-home .kh-badge b{font-size:15px}
+.kd-home .kh-badge small{margin-top:2px;font-size:10px;font-weight:800;color:#ffe6a6}
+.kd-home .kh-badge.long{width:auto;height:auto;max-width:calc(100% - 16px);padding:7px 11px;border-radius:99px;text-align:center}
+.kd-home .kh-badge.long b{font-size:11px}
 
-/* Store */
-.kd-home .store{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:center;padding:16px}
-.kd-home .store img{display:block;width:100%;height:auto;border-radius:14px}
-.kd-home .store h2{margin:0 0 10px;font:800 clamp(24px,3vw,36px)/1.15 Fraunces,Georgia,serif;color:var(--head)}
-.kd-home .store p{color:var(--muted);line-height:1.7;margin-bottom:20px}
+.kd-home .store{display:grid;grid-template-columns:1.15fr .85fr;gap:32px;align-items:center;padding:18px}
+.kd-home .store img{display:block;width:100%;height:auto;border-radius:18px}
+.kd-home .store p{color:var(--muted);line-height:1.8;margin-bottom:24px}
 
-/* Farm */
-.kd-home .farm{background:linear-gradient(180deg,var(--bg2),var(--farm))}
-.kd-home .farm-slide{width:170px;text-align:center}
-.kd-home .farm-slide .card3d{padding:14px 8px}
-.kd-home .farm-slide img{width:118px;height:118px;object-fit:cover;border:4px solid var(--gold);border-radius:50%}
-.kd-home .farm-slide strong{display:block;margin-top:10px;font-size:13px;color:var(--head)}
+.kd-home .farm,.kd-home .kwr-section{background:linear-gradient(180deg,var(--bg),var(--bg2),var(--bg))}
+.kd-home .farm-slide{width:196px;text-align:center}
+.kd-home .farm-slide .card3d{padding:18px 10px}
+.kd-home .farm-slide img{width:140px;height:140px;object-fit:cover;padding:4px;border-radius:50%;background:var(--foil)}
+.kd-home .farm-slide strong{display:block;margin-top:12px;font:600 15px Fraunces,serif;color:var(--head)}
 
-/* Offers slider */
-.kd-home .show{position:relative;width:min(1180px,100% - 24px);margin:auto;padding:8px;border:2px solid var(--gold);border-radius:22px;background:var(--card);box-shadow:var(--shadow)}
-.kd-home .offers{display:grid;overflow:hidden;border-radius:15px;touch-action:pan-y}
+.kd-home .show{position:relative;width:min(1180px,100% - 24px);margin:auto;padding:8px;border:1px solid var(--gold);border-radius:28px;background:var(--card);box-shadow:var(--shadow)}
+.kd-home .offers{display:grid;overflow:hidden;border-radius:20px;touch-action:pan-y}
 .kd-home .offer{grid-area:1/1;display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden}
 .kd-home .offer img{display:block;width:100%;height:auto;max-height:80vh;object-fit:contain}
 .kd-home .offer.out{opacity:1;visibility:visible;z-index:1;animation:kh-out 1.1s ease forwards}
-.kd-home .offer.on{opacity:1;visibility:visible;z-index:2;animation:kh-in 1.1s cubic-bezier(.7,0,.2,1) both}
-.kd-home .offer.on img{animation:kh-zoom 6s ease-out both}
-@keyframes kh-in{from{clip-path:circle(0% at 85% 50%)}to{clip-path:circle(150% at 85% 50%)}}
+.kd-home .offer.on{opacity:1;visibility:visible;z-index:2;animation:kh-in 1.2s cubic-bezier(.7,0,.2,1) both}
+@keyframes kh-in{from{clip-path:circle(0% at 85% 50%);transform:scale(1.12)}to{clip-path:circle(150% at 85% 50%);transform:none}}
 @keyframes kh-out{to{transform:scale(.92);filter:blur(6px) brightness(.7)}}
-@keyframes kh-zoom{from{transform:scale(1.12)}to{transform:scale(1)}}
-.kd-home .show .arrow{position:absolute;top:50%;translate:0 -50%;z-index:3;opacity:.92}
-.kd-home .show .prev{left:14px}
-.kd-home .show .next{right:14px}
-.kd-home .dots{display:flex;justify-content:center;gap:8px;margin:16px 0}
-.kd-home .dot{width:10px;height:10px;padding:0;border:0;border-radius:20px;overflow:hidden;background:var(--line);cursor:pointer;transition:width .3s}
-.kd-home .dot.on{width:44px}
+.kd-home .show .arrow{position:absolute;top:50%;translate:0 -50%;z-index:3}
+.kd-home .show .prev{left:16px}
+.kd-home .show .next{right:16px}
+.kd-home .dots{display:flex;justify-content:center;gap:8px;margin:16px 0 8px}
+.kd-home .dot{width:12px;height:12px;padding:0;border:0;border-radius:20px;overflow:hidden;background:var(--line);cursor:pointer;transition:width .3s}
+.kd-home .dot.on{width:46px}
 .kd-home .dot.on::after{content:"";display:block;height:100%;background:var(--gold);animation:kh-fill 4.5s linear forwards}
 .kd-home .paused .dot.on::after{animation-play-state:paused}
 @keyframes kh-fill{from{width:0}to{width:100%}}
 .kd-home .center{text-align:center}
 
-/* Why choose */
-.kd-home .benefits{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
-.kd-home .benefits .card3d{padding:16px 8px;text-align:center}
-.kd-home .benefits img{display:block;width:68px;height:68px;margin:0 auto 10px;padding:6px;object-fit:contain;border-radius:50%;background:var(--plate)}
-.kd-home .benefits strong{font-size:13px}
+.kd-home .benefits{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.kd-home .benefits .card3d{padding:22px 10px;text-align:center}
+.kd-home .benefits img{display:block;width:76px;height:76px;margin:0 auto 12px;padding:10px;object-fit:contain;border-radius:50%;background:var(--plate);box-shadow:0 0 0 2px var(--gold)}
+.kd-home .benefits strong{font-size:14px}
 
-.kd-home.js .rv{opacity:0;translate:0 30px;transition:opacity .7s,translate .7s;transition-delay:var(--d,0s)}
-.kd-home.js .rv.in{opacity:1;translate:0 0}
+.kd-home .kwr-summary{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+.kd-home .kwr-average{font:800 36px Fraunces,serif;color:var(--head)}
+.kd-home .kwr-stars,.kd-home .kwr-rating{color:var(--gold);letter-spacing:3px;font-size:19px}
+.kd-home .kwr-star-empty{color:var(--muted);opacity:.4}
+.kd-home .kwr-count{color:var(--muted);font-size:13px}
+.kd-home .kwr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.kd-home .kwr-card{min-width:0;padding:26px}
+.kd-home .kwr-person{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.kd-home .kwr-avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}
+.kd-home .kwr-initial{display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#0b2e6f,#c9a044);font-weight:800}
+.kd-home .kwr-name{font-weight:800;font-size:14px}
+.kd-home .kwr-date{font-size:12px;color:var(--muted)}
+.kd-home .kwr-quote{color:var(--muted);font-size:14px;line-height:1.8;overflow-wrap:anywhere;white-space:pre-wrap}
+
+/* Magic layers */
+.kd-home .kh-progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:9999;background:var(--foil);transform-origin:left;transform:scaleX(0)}
+.kd-home .kh-dust{position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none}
+.kd-home .kh-flash{position:fixed;inset:0;z-index:9998;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--x,90%) var(--y,5%),rgba(247,227,161,.7),rgba(201,160,68,.18) 30%,transparent 65%)}
+.kd-home .kh-flash.go{animation:kh-flash 1.1s ease-out}
+@keyframes kh-flash{0%{opacity:0;transform:scale(.4)}35%{opacity:1}100%{opacity:0;transform:scale(2.2)}}
+
+/* Scroll reveal: 3D rise */
+.kd-home.js .rv{opacity:0;translate:0 50px;scale:.92;filter:blur(8px);transition:opacity .8s,translate .9s cubic-bezier(.2,.8,.2,1),scale .9s,filter .8s;transition-delay:var(--d,0s)}
+.kd-home.js .rv.in{opacity:1;translate:0 0;scale:1;filter:none}
 
 @media(max-width:900px){
  .kd-home .benefits{grid-template-columns:repeat(2,1fr)}
@@ -120,47 +152,25 @@ html[data-theme="dark"] .kd-home,body[data-theme="dark"] .kd-home,html.dark .kd-
  .kd-home .store{grid-template-columns:1fr;text-align:center}
 }
 @media(max-width:700px){
- .kd-home .sec{padding:34px 0}
- .kd-home .trust{grid-template-columns:1fr;gap:10px}
- .kd-home .cat{width:106px}
- .kd-home .ring{width:72px;height:72px}
- .kd-home .prod{width:min(46vw,200px)}
- .kd-home .farm-slide{width:142px}
- .kd-home .farm-slide img{width:96px;height:96px}
- .kd-home .show .arrow{width:30px;height:30px;font-size:18px}
- .kd-home .show .prev{left:10px}
- .kd-home .show .next{right:10px}
+ .kd-home .sec{padding:42px 0}
+ .kd-home .trust,.kd-home .kwr-grid{grid-template-columns:1fr}
+ .kd-home .cat{width:112px}
+ .kd-home .ring{width:78px;height:78px}
+ .kd-home .prod{width:min(62vw,220px)}
+ .kd-home .farm-slide{width:160px}
+ .kd-home .farm-slide img{width:112px;height:112px}
+ .kd-home .show .arrow{width:36px;height:36px;font-size:18px}
 }
 @media(prefers-reduced-motion:reduce){
- .kd-home *{transition:none!important}
- .kd-home .kh-badge,.kd-home .offer,.kd-home .offer.on img{animation:none!important}
+ .kd-home,.kd-home *,.kd-home *::after{transition:none!important;animation:none!important}
 }
-
-/* KIYARA Customer Experiences */
-.kd-home .kwr-section{background:linear-gradient(180deg,var(--bg2),var(--bg))}
-.kd-home .kwr-summary{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:0 auto 24px}
-.kd-home .kwr-average{font:800 32px Fraunces,Georgia,serif;color:var(--head)}
-.kd-home .kwr-stars{color:var(--gold);letter-spacing:3px;font-size:19px}
-.kd-home .kwr-star-filled{color:var(--gold)}
-.kd-home .kwr-star-empty{color:var(--muted);opacity:.55}
-
-.kd-home .kwr-count{color:var(--muted);font-size:13px}
-.kd-home .kwr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}
-.kd-home .kwr-card{min-width:0;min-height:190px;padding:24px;border:1px solid var(--line);border-radius:19px;background:linear-gradient(155deg,var(--card),var(--card2));box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform .2s,border-color .2s}
-.kd-home .kwr-card:hover{transform:translateY(-4px);border-color:var(--gold)}
-.kd-home .kwr-person{display:flex;align-items:center;gap:11px;margin-bottom:14px}
-.kd-home .kwr-avatar{width:43px;height:43px;flex:0 0 43px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);background:var(--plate2)}
-.kd-home .kwr-initial{display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#145c3d,#c99a35);font-weight:800;font-size:17px}
-.kd-home .kwr-name{font-weight:800;color:var(--text);font-size:14px}
-.kd-home .kwr-date{font-size:11px;color:var(--muted);margin-top:3px}
-.kd-home .kwr-rating{color:var(--gold);font-size:17px;letter-spacing:2px;margin-bottom:10px}
-.kd-home .kwr-quote{color:var(--muted);font-size:13px;line-height:1.8;overflow-wrap:anywhere;white-space:pre-wrap}
-@media(max-width:850px){.kd-home .kwr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.kd-home .kwr-grid{grid-template-columns:1fr}.kd-home .kwr-card{padding:18px}}
-
 </style>
 
 <div class="kd-home">
+  <div class="kh-progress" aria-hidden="true"></div>
+  <canvas class="kh-dust" aria-hidden="true"></canvas>
+  <div class="kh-flash" aria-hidden="true"></div>
+
   {% if festival_mode|default(false)
       and not birthday_mode|default(false)
       and (festival_theme.gif_url|default('', true)|trim
@@ -220,12 +230,12 @@ html[data-theme="dark"] .kd-home,body[data-theme="dark"] .kd-home,html.dark .kd-
                 <span class="kh-badge long" title="{{ product.special_offer_badge.title }}"><b>{{ label }}</b></span>
                 {% endif %}
               {% endif %}
-              {% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy">{% else %}<span style="font-size:52px">&#129371;</span>{% endif %}
+              {% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy">{% else %}<span style="display:grid;place-items:center;height:100%;font-size:52px">&#129371;</span>{% endif %}
             </a>
             <a href="{{ product_login }}"><h3>{{ product.name }}</h3></a>
             <div class="price">&#8377;{{ '%.2f'|format(product.price|float) }}</div>
             {% if product.stock_quantity|default(product.stock|default(0))|int > 0 %}
-            <a class="btn" href="{{ product_login }}">&#128722; Add to Cart</a>
+            <a class="btn" href="{{ product_login }}">Add to Cart</a>
             {% else %}<small class="center" style="color:var(--muted)">Currently unavailable</small>{% endif %}
           </article>
         </div>
@@ -252,7 +262,7 @@ html[data-theme="dark"] .kd-home,body[data-theme="dark"] .kd-home,html.dark .kd-
       <div class="head rv"><h2>Farm to Family</h2><p>Freshness and care through every step.</p></div>
       <div class="track" id="kh-farm">
         {% for img, title in [('cow.jpg','Healthy Cows'),('fresh milk.jpg','Fresh Milk'),('processing.jpg','Pure Processing'),('delivery.jpg','On-Time Delivery'),('happy family.jpg','Happy Family')] %}
-        <div class="slide farm-slide rv" style="--d:{{ loop.index0 * 0.12 }}s">
+        <div class="slide farm-slide rv" style="--d:{{ loop.index0 * 0.18 }}s">
           <div class="card3d"><img src="{{ url_for('static', filename='images/index/' ~ img) }}" alt="{{ title }}" loading="lazy"><strong>{{ title }}</strong></div>
         </div>
         {% endfor %}
@@ -261,54 +271,38 @@ html[data-theme="dark"] .kd-home,body[data-theme="dark"] .kd-home,html.dark .kd-
     </div>
   </section>
 
-
   {% if website_reviews|default([]) %}
-  <!-- KIYARA CUSTOMER EXPERIENCES -->
   <section class="sec kwr-section">
     <div class="wrap">
-      <div class="head rv">
-        <h2>Love from Our Customers</h2>
-        <p>Real experiences shared by families who choose KIYARA.</p>
-      </div>
-
+      <div class="head rv"><h2>Love from Our Customers</h2><p>Real experiences shared by families who choose KIYARA.</p></div>
       <div class="kwr-summary rv">
         <span class="kwr-average">{{ '%.1f'|format(website_review_stats.average_rating|float) }}</span>
         <span class="kwr-stars" aria-label="Average customer rating">
           {% for i in range(1,6) %}<span class="{{ 'kwr-star-filled' if i <= (website_review_stats.average_rating|float + 0.00001)|int else 'kwr-star-empty' }}">&#9733;</span>{% endfor %}
         </span>
-        <span class="kwr-count">
-          {{ website_review_stats.review_count }} customer experience{{ '' if website_review_stats.review_count|int == 1 else 's' }}
-        </span>
+        <span class="kwr-count">{{ website_review_stats.review_count }} customer experience{{ '' if website_review_stats.review_count|int == 1 else 's' }}</span>
       </div>
-
       <div class="kwr-grid">
         {% for review in website_reviews %}
-        <article class="kwr-card rv" style="--d:{{ loop.index0 * 0.08 }}s">
-          <div class="kwr-person">
-            {% if review.profile_image_url %}
-              <img class="kwr-avatar"
-                   src="{{ review.profile_image_url }}"
-                   alt="{{ review.full_name|default('Customer', true)|e }}"
-                   loading="lazy"
-                   referrerpolicy="no-referrer">
-            {% else %}
-              <div class="kwr-avatar kwr-initial" aria-hidden="true">
-                {{ (review.full_name|default('K', true)|trim|first)|upper }}
-              </div>
-            {% endif %}
-            <div>
-              <div class="kwr-name">{{ review.full_name|default('KIYARA Customer', true)|e }}</div>
-              <div class="kwr-date">
-                {{ review.created_at.strftime('%d %b %Y') if review.created_at else '' }}
+        <div class="rv" style="--d:{{ loop.index0 * 0.08 }}s">
+          <article class="card3d kwr-card">
+            <div class="kwr-person">
+              {% if review.profile_image_url %}
+              <img class="kwr-avatar" src="{{ review.profile_image_url }}" alt="{{ review.full_name|default('Customer', true)|e }}" loading="lazy" referrerpolicy="no-referrer">
+              {% else %}
+              <div class="kwr-avatar kwr-initial" aria-hidden="true">{{ (review.full_name|default('K', true)|trim|first)|upper }}</div>
+              {% endif %}
+              <div>
+                <div class="kwr-name">{{ review.full_name|default('KIYARA Customer', true)|e }}</div>
+                <div class="kwr-date">{{ review.created_at.strftime('%d %b %Y') if review.created_at else '' }}</div>
               </div>
             </div>
-          </div>
-
-          <div class="kwr-rating" aria-label="{{ review.rating }} out of 5 stars">
-            {% for i in range(1,6) %}<span class="{{ 'kwr-star-filled' if i <= review.rating|int else 'kwr-star-empty' }}">&#9733;</span>{% endfor %}
-          </div>
-          <p class="kwr-quote">{{ review.review_text|e }}</p>
-        </article>
+            <div class="kwr-rating" aria-label="{{ review.rating }} out of 5 stars">
+              {% for i in range(1,6) %}<span class="{{ 'kwr-star-filled' if i <= review.rating|int else 'kwr-star-empty' }}">&#9733;</span>{% endfor %}
+            </div>
+            <p class="kwr-quote">{{ review.review_text|e }}</p>
+          </article>
+        </div>
         {% endfor %}
       </div>
     </div>
@@ -319,7 +313,7 @@ html[data-theme="dark"] .kd-home,body[data-theme="dark"] .kd-home,html.dark .kd-
     <div class="head wrap rv"><h2>Special Combos &amp; Offers</h2><p>Fresh savings from KIYARA.</p></div>
     {% set banners = offers|default([])|selectattr('image_url')|list %}
     {% if banners %}
-    <div class="show">
+    <div class="show rv">
       <div class="offers">
         {% for offer in banners %}
         <a class="offer{% if loop.first %} on{% endif %}" href="{{ url_for('login', next=url_for('customer_offers')) }}" aria-label="View offer {{ offer.title }}">
@@ -358,7 +352,6 @@ html[data-theme="dark"] .kd-home,body[data-theme="dark"] .kd-home,html.dark .kd-
     if (!root) return;
     var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Scroll reveal
     if ('IntersectionObserver' in window && !calm) {
       root.classList.add('js');
       var io = new IntersectionObserver(function (entries) {
@@ -369,13 +362,77 @@ html[data-theme="dark"] .kd-home,body[data-theme="dark"] .kd-home,html.dark .kd-
       root.querySelectorAll('.rv').forEach(function (el) { io.observe(el); });
     }
 
-    // 3D tilt (desktop only)
+    // Scroll progress + hero movie zoom
+    var bar = root.querySelector('.kh-progress'), hero = root.querySelector('.hero');
+    function onScroll() {
+      var max = document.documentElement.scrollHeight - innerHeight;
+      bar.style.transform = 'scaleX(' + (max > 0 ? scrollY / max : 0) + ')';
+      if (hero && !calm) {
+        var p = Math.min(scrollY / (hero.offsetHeight || 1), 1);
+        hero.style.scale = 1 - p * 0.08;
+        hero.style.filter = 'brightness(' + (1 - p * 0.35) + ')';
+      }
+    }
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    // Floating gold dust
+    var cv = root.querySelector('.kh-dust');
+    if (!calm && cv.getContext) {
+      var ctx = cv.getContext('2d'), W, H;
+      var size = function () { W = cv.width = innerWidth; H = cv.height = innerHeight; };
+      size();
+      addEventListener('resize', size);
+      var dust = [];
+      for (var n = 0; n < (innerWidth < 700 ? 16 : 34); n++) {
+        dust.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.8 + 0.6, s: Math.random() * 0.35 + 0.1, t: Math.random() * 6 });
+      }
+      (function draw() {
+        ctx.clearRect(0, 0, W, H);
+        dust.forEach(function (d) {
+          d.y -= d.s; d.t += 0.02;
+          if (d.y < -5) { d.y = H + 5; d.x = Math.random() * W; }
+          ctx.fillStyle = 'rgba(212,170,70,' + (0.25 + Math.sin(d.t) * 0.2) + ')';
+          ctx.beginPath();
+          ctx.arc(d.x + Math.sin(d.t) * 8, d.y, d.r, 0, 6.3);
+          ctx.fill();
+        });
+        requestAnimationFrame(draw);
+      })();
+    }
+
+    // Theme change: golden light burst from the toggle button
+    var flash = root.querySelector('.kh-flash');
+    function themeKey() {
+      return [document.documentElement, document.body].map(function (el) {
+        var c = el.classList;
+        return [el.dataset.theme, c.contains('dark'), c.contains('dark-mode'), c.contains('light'), c.contains('light-mode')].join();
+      }).join('|');
+    }
+    var last = themeKey();
+    document.addEventListener('pointerdown', function (e) {
+      flash.style.setProperty('--x', e.clientX + 'px');
+      flash.style.setProperty('--y', e.clientY + 'px');
+    }, { passive: true });
+    var mo = new MutationObserver(function () {
+      var now = themeKey();
+      if (now === last || calm) return;
+      last = now;
+      flash.classList.remove('go');
+      void flash.offsetWidth;
+      flash.classList.add('go');
+    });
+    [document.documentElement, document.body].forEach(function (el) {
+      mo.observe(el, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+    });
+
+    // 3D tilt
     if (matchMedia('(hover: hover) and (pointer: fine)').matches && !calm) {
       root.querySelectorAll('.card3d:not(.store)').forEach(function (card) {
         card.addEventListener('pointermove', function (e) {
           var r = card.getBoundingClientRect();
-          card.style.setProperty('--ry', ((e.clientX - r.left) / r.width - 0.5) * 10 + 'deg');
-          card.style.setProperty('--rx', (0.5 - (e.clientY - r.top) / r.height) * 10 + 'deg');
+          card.style.setProperty('--ry', ((e.clientX - r.left) / r.width - 0.5) * 12 + 'deg');
+          card.style.setProperty('--rx', (0.5 - (e.clientY - r.top) / r.height) * 12 + 'deg');
         });
         card.addEventListener('pointerleave', function () {
           card.style.setProperty('--rx', '0deg');
@@ -384,7 +441,6 @@ html[data-theme="dark"] .kd-home,body[data-theme="dark"] .kd-home,html.dark .kd-
       });
     }
 
-    // Carousel arrows
     root.querySelectorAll('.arrow[data-track]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var track = root.querySelector('#' + btn.dataset.track);
@@ -392,13 +448,12 @@ html[data-theme="dark"] .kd-home,body[data-theme="dark"] .kd-home,html.dark .kd-
       });
     });
 
-    // Offer slider: the progress dot drives auto play
+    // Offer slider
     var show = root.querySelector('.show');
     if (!show) return;
     var slides = show.querySelectorAll('.offer');
     if (slides.length < 2) return;
-    var box = show.querySelector('.dots');
-    var current = 0;
+    var box = show.querySelector('.dots'), current = 0;
     var dots = Array.prototype.map.call(slides, function (_, i) {
       var d = document.createElement('button');
       d.type = 'button';
@@ -422,12 +477,8 @@ html[data-theme="dark"] .kd-home,body[data-theme="dark"] .kd-home,html.dark .kd-
     box.addEventListener('animationend', function () { go(current + 1); });
     show.querySelector('.prev').onclick = function () { go(current - 1); };
     show.querySelector('.next').onclick = function () { go(current + 1); };
-
-    // Pause while the mouse is over the banner
     show.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') show.classList.add('paused'); });
     show.addEventListener('pointerleave', function () { show.classList.remove('paused'); });
-
-    // Swipe on mobile
     var startX = null;
     show.addEventListener('touchstart', function (e) { startX = e.touches[0].clientX; }, { passive: true });
     show.addEventListener('touchend', function (e) {
