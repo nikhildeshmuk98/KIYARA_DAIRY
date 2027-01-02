@@ -161,9 +161,13 @@ html[data-theme="dark"] .kd-home,body[data-theme="dark"] .kd-home,html.dark .kd-
 </style>
 
 <div class="kd-home">
+  {% if festival_mode|default(false) and not birthday_mode|default(false) %}
+    {% include "partials/festival_hero.html" %}
+  {% else %}
   <section class="hero">
     <img src="{{ url_for('static', filename='images/index/herobanner1.png') }}" alt="KIYARA Dairy banner" fetchpriority="high">
   </section>
+  {% endif %}
 
   <div class="wrap">
     <section class="trust">
