@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -21,6 +21,21 @@
 
   <meta name="description"
         content="{% block meta_description %}Fresh dairy products delivered to your home.{% endblock %}">
+  <!-- KIYARA Dairy SEO -->
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+  <link rel="canonical" href="{{ request.url_root.rstrip('/') }}{{ request.path }}">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="KIYARA Dairy">
+  <meta property="og:title" content="{% block og_title %}{{ self.title() }}{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}{{ self.meta_description() }}{% endblock %}">
+  <meta property="og:url" content="{{ request.url_root.rstrip('/') }}{{ request.path }}">
+  <meta property="og:image" content="{{ url_for('static', filename='images/kiayaralogo.jpeg', _external=True) }}">
+
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ self.title() }}">
+  <meta name="twitter:description" content="{{ self.meta_description() }}">
+  <meta name="twitter:image" content="{{ url_for('static', filename='images/kiayaralogo.jpeg', _external=True) }}">
 
   {% if csrf_token is defined %}
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -984,7 +999,7 @@
     }
   
     /* ==============================
-       CUSTOMER SIDEBAR — DESKTOP + MOBILE DRAWER
+       CUSTOMER SIDEBAR â€” DESKTOP + MOBILE DRAWER
     ============================== */
     .customer-menu-toggle {
       width: 42px; height: 42px; flex: none;
@@ -2316,9 +2331,9 @@ html[data-theme="dark"] body .brand-fallback,html[data-theme="dark"] body .custo
 
 {% if birthday_mode|default(false) and current_user and current_user.get('role') == 'customer' %}
 <div class="birthday-welcome" role="status" aria-live="polite">
-  <span class="birthday-welcome-icon" aria-hidden="true">🎂</span>
+  <span class="birthday-welcome-icon" aria-hidden="true">ðŸŽ‚</span>
   <span>Today is your special day, <strong>{{ birthday_customer_name|default(current_user.get('full_name', 'KIYARA Member'))|e }}</strong>!</span>
-  <span class="birthday-welcome-icon" aria-hidden="true">✨</span>
+  <span class="birthday-welcome-icon" aria-hidden="true">âœ¨</span>
   <span>With love from Team KIYARA Dairy</span>
 </div>
 {% endif %}
@@ -2418,7 +2433,7 @@ html[data-theme="dark"] body .brand-fallback,html[data-theme="dark"] body .custo
 
 {% block announcement %}
 <div class="topbar">
-  🥛 Freshness you can trust — KIYARA Dairy, delivered with care.
+  ðŸ¥› Freshness you can trust â€” KIYARA Dairy, delivered with care.
 </div>
 {% endblock %}
 
@@ -3045,7 +3060,7 @@ html[data-theme="dark"] body .brand-fallback,html[data-theme="dark"] body .custo
   <div class="footer-bottom">
 
     <span>
-      © {{ now().year if now is defined else 2026 }}
+      Â© {{ now().year if now is defined else 2026 }}
       KIYARA Dairy. All rights reserved.
     </span>
 
@@ -3077,13 +3092,13 @@ html[data-theme="dark"] body .brand-fallback,html[data-theme="dark"] body .custo
   "
 >
   <div style="display:flex;justify-content:space-between;gap:12px;">
-    <strong style="color:#15803d;">🔔 KIYARA Dairy</strong>
+    <strong style="color:#15803d;">ðŸ”” KIYARA Dairy</strong>
     <button
       type="button"
       id="closeKiyaraNotification"
       aria-label="Close notification"
       style="border:0;background:transparent;font-size:20px;cursor:pointer;"
-    >×</button>
+    >Ã—</button>
   </div>
 
   <h3 id="kiyaraNotificationTitle" style="margin:12px 0 6px;font-size:17px;"></h3>
@@ -3094,7 +3109,7 @@ html[data-theme="dark"] body .brand-fallback,html[data-theme="dark"] body .custo
     id="kiyaraNotificationLink"
     href="/notifications"
     style="color:#15803d;font-weight:700;text-decoration:none;"
-  >View notification →</a>
+  >View notification â†’</a>
 </div>
 
 
@@ -3348,8 +3363,8 @@ document.addEventListener("DOMContentLoaded", function () {
   function updateKiyaraSoundButton() {
     if (kiyaraSoundToggle) {
       kiyaraSoundToggle.textContent = kiyaraSoundEnabled
-        ? "🔔 KIYARA Sound: ON"
-        : "🔕 KIYARA Sound: OFF";
+        ? "ðŸ”” KIYARA Sound: ON"
+        : "ðŸ”• KIYARA Sound: OFF";
 
       kiyaraSoundToggle.setAttribute(
         "aria-pressed",

@@ -1,4 +1,4 @@
-﻿
+
 """
 KIYARA DAIRY - single-file Flask application
 Database schema: kiyara_dairy_xampp_database.sql
@@ -90,6 +90,50 @@ from festival_email import register_festival_email
 
 app = Flask(__name__)
 register_festival_email(app, lambda: get_db())
+
+# ============================================================
+# SEO: Robots.txt and XML Sitemap
+# ============================================================
+
+@app.get("/robots.txt")
+def robots_txt():
+    sitemap_url = request.url_root.rstrip("/") + "/sitemap.xml"
+
+    content = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        f"Sitemap: {sitemap_url}\n"
+    )
+
+    return app.response_class(content, mimetype="text/plain")
+
+
+@app.get("/sitemap.xml")
+def sitemap_xml():
+    base_url = request.url_root.rstrip("/")
+
+    public_pages = [
+        "/",
+        "/products",
+        "/offers",
+        "/subscriptions",
+        "/contact",
+    ]
+
+    urls = "".join(
+        f"<url><loc>{base_url}{path}</loc></url>"
+        for path in public_pages
+    )
+
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        f"{urls}"
+        "</urlset>"
+    )
+
+    return app.response_class(xml, mimetype="application/xml")
+
 
 app.config.update(
     SECRET_KEY=os.getenv(
