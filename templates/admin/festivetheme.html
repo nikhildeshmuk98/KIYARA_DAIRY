@@ -88,7 +88,7 @@
 
     <section class="festival-panel">
         <h2>Draft Media Studio</h2>
-        <p>Upload your festival GIF, banner, logo and message. Changes stay in Draft until you activate the campaign.</p>
+        <p>Upload your festival GIF, MP4 video, banner, logo and message. Changes stay in Draft until you activate the campaign.</p>
 
         {% set draft_campaigns = campaigns | selectattr('status', 'equalto', 'draft') | list %}
         {% if draft_campaigns %}
@@ -110,6 +110,21 @@
                            accept=".gif,image/gif" required>
                     <div class="festival-media-actions">
                         <button class="festival-button" type="submit">Upload GIF</button>
+                    </div>
+                </form>
+
+                <form method="POST" enctype="multipart/form-data"
+                      action="{{ url_for('festival_theme.upload_festival_media', campaign_id=campaign.id, media_kind='video') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label for="video-{{ campaign.id }}">Festival MP4 Video (MP4, max 50 MB)</label>
+                    {% if campaign.video_url %}
+                    <video class="festival-media-preview" src="{{ campaign.video_url }}" controls muted playsinline preload="metadata"></video>
+                    {% endif %}
+                    <video class="festival-media-preview js-video-preview" hidden controls muted playsinline preload="metadata"></video>
+                    <input id="video-{{ campaign.id }}" type="file" name="video_file"
+                           accept=".mp4,video/mp4" required>
+                    <div class="festival-media-actions">
+                        <button class="festival-button" type="submit">Upload MP4 Video</button>
                     </div>
                 </form>
 
@@ -246,6 +261,7 @@
 (function () {
     document.querySelectorAll('.festival-media-card').forEach(function (card) {
         const gifInput = card.querySelector('input[name="gif_file"]');
+        const videoInput = card.querySelector('input[name="video_file"]');
         const bannerInput = card.querySelector('input[name="banner_file"]');
         const logoInput = card.querySelector('input[name="logo_file"]');
 
@@ -265,6 +281,7 @@
         }
 
         previewFile(gifInput, '.js-gif-preview');
+        previewFile(videoInput, '.js-video-preview');
         previewFile(bannerInput, '.js-banner-preview');
         previewFile(logoInput, '.js-logo-preview');
 

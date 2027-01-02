@@ -228,9 +228,10 @@ html[data-theme="dark"] .kd-festival-message-panel { filter: brightness(.92); }
 {% set fh_key = festival_theme.theme_key|default('') %}
 {% set fh_message = festival_theme.festival_message|default('', true)|trim %}
 {% set fh_gif = festival_theme.gif_url|default('', true)|trim %}
+{% set fh_video = festival_theme.video_url|default('', true)|trim %}
 {% set fh_banner = festival_theme.banner_url|default('', true)|trim %}
 
-{% if fh_gif or fh_banner or fh_message %}
+{% if fh_gif or fh_video or fh_banner or fh_message %}
 <div class="kd-festival-media-sequence"
      data-kd-festival-slideshow
      role="region"
@@ -244,8 +245,17 @@ html[data-theme="dark"] .kd-festival-message-panel { filter: brightness(.92); }
     </figure>
     {% endif %}
 
-    {% if fh_banner %}
+    {% if fh_video %}
     <figure class="kd-festival-slide kd-festival-media-frame{% if not fh_gif %} is-active{% endif %}">
+        <video class="kd-fh-image" autoplay muted loop playsinline preload="metadata"
+               aria-label="{{ festival_theme.festival_name|e }} festival video">
+            <source src="{{ fh_video|e }}" type="video/mp4">
+        </video>
+    </figure>
+    {% endif %}
+
+    {% if fh_banner %}
+    <figure class="kd-festival-slide kd-festival-media-frame{% if not fh_gif and not fh_video %} is-active{% endif %}">
         <img class="kd-fh-backdrop" src="{{ fh_banner|e }}" alt="" aria-hidden="true">
         <img class="kd-fh-image" src="{{ fh_banner|e }}"
              alt="{{ festival_theme.festival_name|e }} festival banner" decoding="async">
@@ -253,7 +263,7 @@ html[data-theme="dark"] .kd-festival-message-panel { filter: brightness(.92); }
     {% endif %}
 
     {% if fh_message %}
-    <section class="kd-festival-slide kd-festival-message-panel fh-{{ fh_key|e }}{% if not fh_gif and not fh_banner %} is-active{% endif %}"
+    <section class="kd-festival-slide kd-festival-message-panel fh-{{ fh_key|e }}{% if not fh_gif and not fh_video and not fh_banner %} is-active{% endif %}"
              aria-label="Festival greeting">
 
         {% for corner in ['is-tl', 'is-br'] %}
@@ -284,7 +294,7 @@ html[data-theme="dark"] .kd-festival-message-panel { filter: brightness(.92); }
         stage.dataset.initialized = "true";
 
         var slides = Array.from(stage.querySelectorAll(".kd-festival-slide"));
-        if (slides.length <= 1) return;
+        if (!slides.length) return;
 
         var current = 0;
         var timer = null;
@@ -303,20 +313,21 @@ html[data-theme="dark"] .kd-festival-message-panel { filter: brightness(.92); }
             return el;
         }
 
-        var dots = slides.map(function (_, i) {
+        var dots = slides.length > 1 ? slides.map(function (_, i) {
             return button("Show slide " + (i + 1), "kd-fh-dot", function () {
                 show(i);
                 start();
             });
-        });
+        }) : [];
 
-        var toggle = button("", "kd-fh-toggle", function () {
+        var toggle = slides.length > 1 ? button("", "kd-fh-toggle", function () {
             paused = !paused;
             label();
             start();
-        });
+        }) : null;
 
         function label() {
+            if (!toggle) return;
             toggle.textContent = paused ? "\u25B6\uFE0E" : "\u275A\u275A";
             toggle.setAttribute("aria-label", paused ? "Play slideshow" : "Pause slideshow");
         }
@@ -325,19 +336,37 @@ html[data-theme="dark"] .kd-festival-message-panel { filter: brightness(.92); }
             current = index;
             slides.forEach(function (slide, i) {
                 slide.classList.toggle("is-active", i === index);
-                dots[i].setAttribute("aria-current", String(i === index));
+
+                var video = slide.querySelector("video");
+                if (video) {
+                    if (i === index) {
+                        video.muted = true;
+                        var playResult = video.play();
+                        if (playResult && playResult.catch) {
+                            playResult.catch(function () {});
+                        }
+                    } else {
+                        video.pause();
+                    }
+                }
+
+                if (dots[i]) {
+                    dots[i].setAttribute("aria-current", String(i === index));
+                }
             });
         }
 
         function start() {
             window.clearInterval(timer);
-            if (paused) return;
+            if (paused || slides.length <= 1) return;
             timer = window.setInterval(function () {
                 if (!document.hidden) show((current + 1) % slides.length);
             }, 8000);
         }
 
-        stage.appendChild(controls);
+        if (slides.length > 1) {
+            stage.appendChild(controls);
+        }
         label();
         show(0);
         start();

@@ -77,7 +77,7 @@ def get_active_festival_theme():
                     """
                     SELECT c.id, c.festival_key, c.festival_name, c.theme_key,
                            c.start_date, c.end_date, c.priority,
-                           m.gif_url, m.banner_url, m.festival_logo_url, m.festival_message
+                           m.gif_url, m.video_url, m.banner_url, m.festival_logo_url, m.festival_message
                     FROM festival_campaigns c
                     LEFT JOIN festival_campaign_media m
                       ON m.campaign_id = c.id
@@ -103,6 +103,7 @@ def get_active_festival_theme():
                         "theme_key": theme_key,
                         "priority": row.get("priority"),
                         "gif_url": row.get("gif_url"),
+                        "video_url": row.get("video_url"),
                         "banner_url": row.get("banner_url"),
                         "festival_logo_url": row.get("festival_logo_url"),
                         "festival_message": row.get("festival_message"),
@@ -133,7 +134,7 @@ def admin_festival_themes():
                 """
                 SELECT c.id, c.festival_key, c.festival_name, c.theme_key,
                        c.start_date, c.end_date, c.status, c.priority,
-                       m.gif_url, m.banner_url, m.festival_logo_url, m.festival_message
+                       m.gif_url, m.video_url, m.banner_url, m.festival_logo_url, m.festival_message
                 FROM festival_campaigns c
                 LEFT JOIN festival_campaign_media m
                   ON m.campaign_id = c.id
@@ -283,7 +284,7 @@ def _festival_campaign_is_draft(campaign_id):
 
 
 def _festival_upload_url(file_storage, media_kind):
-    """Upload festival media to Cloudinary only; never use Render local disk."""
+    """Validate festival media and upload it to Cloudinary only."""
     if not file_storage or not file_storage.filename:
         raise ValueError("Please choose a file.")
 
@@ -298,6 +299,7 @@ def _festival_upload_url(file_storage, media_kind):
 
     limits = {
         "gif": {"gif": 20 * 1024 * 1024},
+        "video": {"mp4": 50 * 1024 * 1024},
         "banner": {
             "jpg": 10 * 1024 * 1024,
             "jpeg": 10 * 1024 * 1024,
@@ -326,28 +328,34 @@ def _festival_upload_url(file_storage, media_kind):
     header = stream.read(12)
     stream.seek(original_position)
 
-    valid_header = (
-        header.startswith((b"GIF87a", b"GIF89a"))
-        if media_kind == "gif"
-        else (
+    if media_kind == "gif":
+        valid_header = header.startswith((b"GIF87a", b"GIF89a"))
+    elif media_kind == "video":
+        valid_header = len(header) >= 12 and header[4:8] == b"ftyp"
+    else:
+        valid_header = (
             header.startswith(b"\xff\xd8\xff")
             or header.startswith(b"\x89PNG\r\n\x1a\n")
             or (header.startswith(b"RIFF") and header[8:12] == b"WEBP")
         )
-    )
+
     if not valid_header:
-        raise ValueError("The file content does not match its image extension.")
+        raise ValueError("The file content does not match its extension.")
 
     from app import cloudinary
-    result = cloudinary.uploader.upload(
-        file_storage,
-        folder="kiyara/festival",
-        resource_type="image",
-        use_filename=False,
-        unique_filename=True,
-        overwrite=False,
-    )
+    upload_options = {
+        "folder": "kiyara/festival",
+        "resource_type": "video" if media_kind == "video" else "image",
+        "use_filename": False,
+        "unique_filename": True,
+        "overwrite": False,
+    }
+    if media_kind == "video":
+        upload_options["eager_async"] = False
+
+    result = cloudinary.uploader.upload(file_storage, **upload_options)
     secure_url = result.get("secure_url")
+
     if not secure_url or not secure_url.startswith("https://"):
         raise ValueError("Cloudinary did not return a secure media URL.")
 
@@ -356,7 +364,7 @@ def _festival_upload_url(file_storage, media_kind):
 
 @festival_theme_bp.post("/<int:campaign_id>/media/<media_kind>")
 def upload_festival_media(campaign_id, media_kind):
-    if media_kind not in ("gif", "banner", "logo"):
+    if media_kind not in ("gif", "video", "banner", "logo"):
         abort(404)
 
     db = _database()
@@ -367,14 +375,17 @@ def upload_festival_media(campaign_id, media_kind):
 
         field_names = {
             "gif": "gif_file",
+            "video": "video_file",
             "banner": "banner_file",
             "logo": "logo_file",
         }
         columns = {
             "gif": "gif_url",
+            "video": "video_url",
             "banner": "banner_url",
             "logo": "festival_logo_url",
         }
+
         field_name = field_names[media_kind]
         media_url = _festival_upload_url(
             request.files.get(field_name), media_kind
