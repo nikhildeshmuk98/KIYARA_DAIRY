@@ -17,6 +17,19 @@
 .festival-preview{padding:20px;border-radius:14px;background:linear-gradient(120deg,#fff2d5,#f8d9a0);color:#59380d;margin-top:18px}
 .festival-warning{padding:14px;border-radius:10px;background:#fff4d6;color:#704b00;margin:14px 0}
 @media(max-width:650px){.festival-table{display:block;overflow-x:auto}.festival-panel{padding:16px}}
+
+.festival-media-studio{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin:18px 0}
+.festival-media-card{border:1px solid rgba(120,120,120,.25);border-radius:15px;padding:18px;background:var(--card-bg,#fff);min-width:0}
+.festival-media-card h3{margin-top:0}
+.festival-media-card label{display:block;font-weight:650;margin:12px 0 6px}
+.festival-media-card input[type=file],.festival-media-card textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #aaa;border-radius:9px;background:var(--input-bg,#fff);color:inherit}
+.festival-media-card textarea{min-height:110px;resize:vertical}
+.festival-media-preview{display:block;width:100%;max-height:220px;object-fit:contain;border-radius:10px;margin:10px 0;background:rgba(120,120,120,.08)}
+.festival-media-preview[hidden]{display:none}
+.festival-media-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.festival-media-note{font-size:.88rem;opacity:.78}
+.festival-button:disabled{opacity:.5;cursor:not-allowed}
+
 </style>
 
 <main class="festival-admin">
@@ -70,6 +83,73 @@
             </p>
             <strong>Preview only — this does not change the live customer website.</strong>
         </div>
+    </section>
+
+
+    <section class="festival-panel">
+        <h2>Draft Media Studio</h2>
+        <p>Upload your festival GIF, banner and message. Changes stay in Draft until you activate the campaign.</p>
+
+        {% set draft_campaigns = campaigns | selectattr('status', 'equalto', 'draft') | list %}
+        {% if draft_campaigns %}
+        <div class="festival-media-studio">
+            {% for campaign in draft_campaigns %}
+            <article class="festival-media-card" data-campaign-id="{{ campaign.id }}">
+                <h3>{{ campaign.festival_name }}</h3>
+                <p class="festival-media-note">Campaign #{{ campaign.id }} - Draft</p>
+
+                <form method="POST" enctype="multipart/form-data"
+                      action="{{ url_for('festival_theme.upload_festival_media', campaign_id=campaign.id, media_kind='gif') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label for="gif-{{ campaign.id }}">Festival GIF (GIF, max 20 MB)</label>
+                    {% if campaign.gif_url %}
+                    <img class="festival-media-preview" src="{{ campaign.gif_url }}" alt="Current festival GIF">
+                    {% endif %}
+                    <img class="festival-media-preview js-gif-preview" hidden alt="Selected GIF preview">
+                    <input id="gif-{{ campaign.id }}" type="file" name="gif_file"
+                           accept=".gif,image/gif" required>
+                    <div class="festival-media-actions">
+                        <button class="festival-button" type="submit">Upload GIF</button>
+                    </div>
+                </form>
+
+                <form method="POST" enctype="multipart/form-data"
+                      action="{{ url_for('festival_theme.upload_festival_media', campaign_id=campaign.id, media_kind='banner') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label for="banner-{{ campaign.id }}">Festival Banner (JPG, PNG, WEBP - max 10 MB)</label>
+                    {% if campaign.banner_url %}
+                    <img class="festival-media-preview" src="{{ campaign.banner_url }}" alt="Current festival banner">
+                    {% endif %}
+                    <img class="festival-media-preview js-banner-preview" hidden alt="Selected banner preview">
+                    <input id="banner-{{ campaign.id }}" type="file" name="banner_file"
+                           accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
+                    <div class="festival-media-actions">
+                        <button class="festival-button" type="submit">Upload Banner</button>
+                    </div>
+                </form>
+
+                <form method="POST"
+                      action="{{ url_for('festival_theme.save_festival_message', campaign_id=campaign.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label for="message-{{ campaign.id }}">Festival Message</label>
+                    <textarea id="message-{{ campaign.id }}" name="festival_message"
+                              maxlength="5000" placeholder="Write your festival greeting...">{{ campaign.festival_message or '' }}</textarea>
+                    <p class="festival-media-note">Maximum 5000 characters. Plain text only.</p>
+                    <div class="festival-media-actions">
+                        <button class="festival-button" type="submit">Save Draft Message</button>
+                        <button class="festival-button secondary js-preview-message" type="button">Preview Message</button>
+                    </div>
+                    <div class="festival-preview js-message-preview" hidden aria-live="polite">
+                        <strong>Message Preview</strong>
+                        <p class="js-message-preview-text"></p>
+                    </div>
+                </form>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p>No Draft campaigns available. Create a campaign above to upload its festival media.</p>
+        {% endif %}
     </section>
 
     <section class="festival-panel">
@@ -146,4 +226,45 @@
     updatePreview();
 })();
 </script>
+
+<script>
+(function () {
+    document.querySelectorAll('.festival-media-card').forEach(function (card) {
+        const gifInput = card.querySelector('input[name="gif_file"]');
+        const bannerInput = card.querySelector('input[name="banner_file"]');
+
+        function previewFile(input, selector) {
+            if (!input) return;
+            input.addEventListener('change', function () {
+                const preview = card.querySelector(selector);
+                const file = input.files && input.files[0];
+                if (!preview || !file) return;
+                if (preview.dataset.objectUrl) {
+                    URL.revokeObjectURL(preview.dataset.objectUrl);
+                }
+                preview.dataset.objectUrl = URL.createObjectURL(file);
+                preview.src = preview.dataset.objectUrl;
+                preview.hidden = false;
+            });
+        }
+
+        previewFile(gifInput, '.js-gif-preview');
+        previewFile(bannerInput, '.js-banner-preview');
+
+        const previewButton = card.querySelector('.js-preview-message');
+        const message = card.querySelector('textarea[name="festival_message"]');
+        const previewBox = card.querySelector('.js-message-preview');
+        const previewText = card.querySelector('.js-message-preview-text');
+
+        if (previewButton && message && previewBox && previewText) {
+            previewButton.addEventListener('click', function () {
+                previewText.textContent =
+                    message.value || 'Your festival message preview will appear here.';
+                previewBox.hidden = false;
+            });
+        }
+    });
+})();
+</script>
+
 {% endblock %}

@@ -1,4 +1,4 @@
-﻿<style>
+<style>
 /* KIYARA Festival Hero — isolated component */
 .kd-festival-hero {
     --fh-primary: #a66b12;
@@ -82,44 +82,44 @@
     animation: kdFestivalFloat 3s ease-in-out infinite;
 }
 
-.kd-festival-hero.fh-new-year {
+.kd-festival-message-panel.fh-new-year {
     --fh-primary: #f5cf72;
     --fh-secondary: #e7ad42;
     --fh-bg1: #101b39;
     --fh-bg2: #263b68;
     --fh-text: #fff7df;
 }
-.kd-festival-hero.fh-holi {
+.kd-festival-message-panel.fh-holi {
     --fh-primary: #a12b9b;
     --fh-secondary: #ffb34d;
     --fh-bg1: #fff0f6;
     --fh-bg2: #e6f5ff;
     --fh-text: #53245d;
 }
-.kd-festival-hero.fh-sankranti,
-.kd-festival-hero.fh-ugadi {
+.kd-festival-message-panel.fh-sankranti,
+.kd-festival-message-panel.fh-ugadi {
     --fh-primary: #8c4b13;
     --fh-secondary: #e6a83e;
     --fh-bg1: #fff8df;
     --fh-bg2: #f4d9a0;
     --fh-text: #49290d;
 }
-.kd-festival-hero.fh-eid {
+.kd-festival-message-panel.fh-eid {
     --fh-primary: #d4b35d;
     --fh-secondary: #77b99b;
     --fh-bg1: #102e2a;
     --fh-bg2: #20564b;
     --fh-text: #fff9e7;
 }
-.kd-festival-hero.fh-diwali,
-.kd-festival-hero.fh-dussehra {
+.kd-festival-message-panel.fh-diwali,
+.kd-festival-message-panel.fh-dussehra {
     --fh-primary: #a34b13;
     --fh-secondary: #ffca58;
     --fh-bg1: #fff0d3;
     --fh-bg2: #f2bd65;
     --fh-text: #48210a;
 }
-.kd-festival-hero.fh-christmas {
+.kd-festival-message-panel.fh-christmas {
     --fh-primary: #b52d38;
     --fh-secondary: #4c9b69;
     --fh-bg1: #e8f5eb;
@@ -150,9 +150,57 @@
     }
 }
 
-html[data-theme="dark"] .kd-festival-hero {
+html[data-theme="dark"] .kd-festival-message-panel {
     filter: brightness(.92);
 }
+
+.kd-festival-media-sequence {
+    width: min(1120px, calc(100% - 32px));
+    margin: 22px auto 30px;
+    display: grid;
+    gap: 18px;
+}
+.kd-festival-media-frame {
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--card-bg, #fff);
+    border: 1px solid rgba(120,120,120,.18);
+    box-shadow: 0 10px 30px rgba(0,0,0,.08);
+}
+.kd-festival-media-frame img {
+    display: block;
+    width: 100%;
+    max-height: 520px;
+    object-fit: cover;
+}
+.kd-festival-message-panel {
+    padding: clamp(22px, 4vw, 42px);
+    border-radius: 20px;
+    text-align: center;
+    color: var(--fh-text, #402707);
+    background: linear-gradient(135deg, var(--fh-bg1, #fff9e9), var(--fh-bg2, #f7e4b8));
+    border: 1px solid rgba(120,120,120,.18);
+    box-shadow: 0 10px 30px rgba(0,0,0,.07);
+}
+.kd-festival-message-panel h2 {
+    margin: 0 0 12px;
+    font-size: clamp(25px, 4vw, 38px);
+}
+.kd-festival-message-panel p {
+    max-width: 850px;
+    margin: 0 auto;
+    font-size: clamp(15px, 2vw, 19px);
+    line-height: 1.85;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+@media(max-width:600px) {
+    .kd-festival-media-sequence { width: calc(100% - 20px); gap: 12px; }
+    .kd-festival-media-frame { border-radius: 13px; }
+    .kd-festival-media-frame img { max-height: 320px; object-fit: contain; }
+    .kd-festival-message-panel { border-radius: 13px; }
+}
+
 </style>
 
 {% set fh_key = festival_theme.theme_key|default('') %}
@@ -164,7 +212,7 @@ html[data-theme="dark"] .kd-festival-hero {
     'eid': '🌙 ✨ 🌙',
     'diwali': '🪔 ✨ 🪔',
     'dussehra': '🏵️ 🏹 🏵️',
-    'christmas': '🎄 ⭐ 🎄'
+    'christmas': '🎄 ⭐ 🎄',
 } %}
 {% set fh_message = {
     'new_year': 'A fresh beginning, new hopes and beautiful moments. Celebrate every day with the goodness of KIYARA Dairy.',
@@ -176,11 +224,27 @@ html[data-theme="dark"] .kd-festival-hero {
     'dussehra': 'May goodness, courage and happiness brighten every new beginning.',
     'christmas': 'Wishing your family a season filled with love, peace and joyful moments.'
 } %}
-<section class="kd-festival-hero fh-{{ fh_key|e }}" aria-label="{{ festival_theme.festival_name|e }} celebration">
-    <div class="kd-festival-content">
-        <span class="kd-festival-eyebrow">Celebrate with KIYARA Dairy</span>
-        <span class="kd-festival-decoration" aria-hidden="true">{{ fh_decoration.get(fh_key, '✨ 🌸 ✨') }}</span>
-        <h1 class="kd-festival-title">{{ festival_theme.festival_name|e }}</h1>
-        <p class="kd-festival-message">{{ fh_message.get(fh_key, 'Celebrate special moments with the goodness of KIYARA Dairy.') }}</p>
-    </div>
-</section>
+<div class="kd-festival-media-sequence">
+    {% if festival_theme.gif_url %}
+    <figure class="kd-festival-media-frame">
+        <img src="{{ festival_theme.gif_url|e }}"
+             alt="{{ festival_theme.festival_name|e }} celebration animation"
+             loading="eager" decoding="async">
+    </figure>
+    {% endif %}
+
+    {% if festival_theme.banner_url %}
+    <figure class="kd-festival-media-frame">
+        <img src="{{ festival_theme.banner_url|e }}"
+             alt="{{ festival_theme.festival_name|e }} festival banner"
+             loading="eager" decoding="async">
+    </figure>
+    {% endif %}
+
+    <section class="kd-festival-message-panel fh-{{ fh_key|e }}" aria-label="Festival greeting">
+        <div class="kd-festival-decoration" aria-hidden="true">{{ fh_decoration.get(fh_key, '✨ 🌸 ✨') }}</div>
+
+        <h2>{{ festival_theme.festival_name|e }} Wishes</h2>
+        <p>{{ festival_theme.festival_message or fh_message.get(fh_key, 'Celebrate special moments with the goodness of KIYARA Dairy.') }}</p>
+    </section>
+</div>

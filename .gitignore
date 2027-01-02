@@ -66,3 +66,5 @@ verify_*.py
 # KIYARA Festival Theme migration
 !migrations/
 !migrations/20261231_festival_theme_system.sql
+
+!migrations/20270102_festival_media_experience.sql
