@@ -1,4 +1,4 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block title %}Festival Theme Management | KIYARA Dairy{% endblock %}
 
 {% block content %}
@@ -88,7 +88,7 @@
 
     <section class="festival-panel">
         <h2>Draft Media Studio</h2>
-        <p>Upload your festival GIF, banner and message. Changes stay in Draft until you activate the campaign.</p>
+        <p>Upload your festival GIF, banner, logo and message. Changes stay in Draft until you activate the campaign.</p>
 
         {% set draft_campaigns = campaigns | selectattr('status', 'equalto', 'draft') | list %}
         {% if draft_campaigns %}
@@ -125,6 +125,21 @@
                            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
                     <div class="festival-media-actions">
                         <button class="festival-button" type="submit">Upload Banner</button>
+                    </div>
+                </form>
+
+                <form method="POST" enctype="multipart/form-data"
+                      action="{{ url_for('festival_theme.upload_festival_media', campaign_id=campaign.id, media_kind='logo') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label for="logo-{{ campaign.id }}">Festival Logo (JPG, PNG, WEBP - max 10 MB)</label>
+                    {% if campaign.festival_logo_url %}
+                    <img class="festival-media-preview" src="{{ campaign.festival_logo_url }}" alt="Current festival logo">
+                    {% endif %}
+                    <img class="festival-media-preview js-logo-preview" hidden alt="Selected festival logo preview">
+                    <input id="logo-{{ campaign.id }}" type="file" name="logo_file"
+                           accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
+                    <div class="festival-media-actions">
+                        <button class="festival-button" type="submit">Upload Festival Logo</button>
                     </div>
                 </form>
 
@@ -232,6 +247,7 @@
     document.querySelectorAll('.festival-media-card').forEach(function (card) {
         const gifInput = card.querySelector('input[name="gif_file"]');
         const bannerInput = card.querySelector('input[name="banner_file"]');
+        const logoInput = card.querySelector('input[name="logo_file"]');
 
         function previewFile(input, selector) {
             if (!input) return;
@@ -250,6 +266,7 @@
 
         previewFile(gifInput, '.js-gif-preview');
         previewFile(bannerInput, '.js-banner-preview');
+        previewFile(logoInput, '.js-logo-preview');
 
         const previewButton = card.querySelector('.js-preview-message');
         const message = card.querySelector('textarea[name="festival_message"]');

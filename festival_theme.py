@@ -77,7 +77,7 @@ def get_active_festival_theme():
                     """
                     SELECT c.id, c.festival_key, c.festival_name, c.theme_key,
                            c.start_date, c.end_date, c.priority,
-                           m.gif_url, m.banner_url, m.festival_message
+                           m.gif_url, m.banner_url, m.festival_logo_url, m.festival_message
                     FROM festival_campaigns c
                     LEFT JOIN festival_campaign_media m
                       ON m.campaign_id = c.id
@@ -104,6 +104,7 @@ def get_active_festival_theme():
                         "priority": row.get("priority"),
                         "gif_url": row.get("gif_url"),
                         "banner_url": row.get("banner_url"),
+                        "festival_logo_url": row.get("festival_logo_url"),
                         "festival_message": row.get("festival_message"),
                     }
 
@@ -132,7 +133,7 @@ def admin_festival_themes():
                 """
                 SELECT c.id, c.festival_key, c.festival_name, c.theme_key,
                        c.start_date, c.end_date, c.status, c.priority,
-                       m.gif_url, m.banner_url, m.festival_message
+                       m.gif_url, m.banner_url, m.festival_logo_url, m.festival_message
                 FROM festival_campaigns c
                 LEFT JOIN festival_campaign_media m
                   ON m.campaign_id = c.id
@@ -303,6 +304,12 @@ def _festival_upload_url(file_storage, media_kind):
             "png": 10 * 1024 * 1024,
             "webp": 10 * 1024 * 1024,
         },
+        "logo": {
+            "jpg": 10 * 1024 * 1024,
+            "jpeg": 10 * 1024 * 1024,
+            "png": 10 * 1024 * 1024,
+            "webp": 10 * 1024 * 1024,
+        },
     }
     if media_kind not in limits or extension not in limits[media_kind]:
         raise ValueError("Invalid file type for this festival media field.")
@@ -349,7 +356,7 @@ def _festival_upload_url(file_storage, media_kind):
 
 @festival_theme_bp.post("/<int:campaign_id>/media/<media_kind>")
 def upload_festival_media(campaign_id, media_kind):
-    if media_kind not in ("gif", "banner"):
+    if media_kind not in ("gif", "banner", "logo"):
         abort(404)
 
     db = _database()
@@ -358,9 +365,21 @@ def upload_festival_media(campaign_id, media_kind):
             flash("Only Draft campaigns can be edited. Active campaigns are protected.", "warning")
             return redirect(url_for("festival_theme.admin_festival_themes"))
 
-        field_name = "gif_file" if media_kind == "gif" else "banner_file"
-        media_url = _festival_upload_url(request.files.get(field_name), media_kind)
-        column = "gif_url" if media_kind == "gif" else "banner_url"
+        field_names = {
+            "gif": "gif_file",
+            "banner": "banner_file",
+            "logo": "logo_file",
+        }
+        columns = {
+            "gif": "gif_url",
+            "banner": "banner_url",
+            "logo": "festival_logo_url",
+        }
+        field_name = field_names[media_kind]
+        media_url = _festival_upload_url(
+            request.files.get(field_name), media_kind
+        )
+        column = columns[media_kind]
 
         with db.cursor() as cursor:
             cursor.execute(

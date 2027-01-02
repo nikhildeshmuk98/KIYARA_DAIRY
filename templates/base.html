@@ -2455,9 +2455,15 @@ html[data-theme="dark"] body .brand-fallback,html[data-theme="dark"] body .custo
        href="{{ url_for('index') }}"
        aria-label="KIYARA Dairy home">
 
+      {% set header_festival_logo = none %}
+      {% if festival_mode|default(false)
+            and not birthday_mode|default(false)
+            and festival_theme|default(none) %}
+        {% set header_festival_logo = festival_theme.get('festival_logo_url') %}
+      {% endif %}
       <img
-        src="{{ url_for('static', filename='images/Kiyara Milk Products Logo.png') }}"
-        alt="KIYARA Dairy Logo"
+        src="{{ header_festival_logo or url_for('static', filename='images/Kiyara Milk Products Logo.png') }}"
+        alt="{{ 'Festival logo' if header_festival_logo else 'KIYARA Dairy Logo' }}"
         onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
 
       <span class="brand-fallback" style="display:none">
