@@ -154,51 +154,110 @@ html[data-theme="dark"] .kd-festival-message-panel {
     filter: brightness(.92);
 }
 
+
 .kd-festival-media-sequence {
-    width: min(1120px, calc(100% - 32px));
-    margin: 22px auto 30px;
+    position: relative;
     display: grid;
-    gap: 18px;
+    width: 100%;
+    min-height: clamp(300px, 65vh, 760px);
+    margin: 12px auto 30px;
+    overflow: hidden;
+    isolation: isolate;
+    background: #101827;
 }
+
+.kd-festival-slide {
+    grid-area: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    min-height: clamp(300px, 65vh, 760px);
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 1.1s ease, visibility 1.1s ease;
+}
+
+.kd-festival-slide.is-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    z-index: 1;
+}
+
 .kd-festival-media-frame {
     overflow: hidden;
-    border-radius: 20px;
-    background: var(--card-bg, #fff);
-    border: 1px solid rgba(120,120,120,.18);
-    box-shadow: 0 10px 30px rgba(0,0,0,.08);
+    width: 100%;
+    min-height: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #101827;
 }
+
 .kd-festival-media-frame img {
     display: block;
     width: 100%;
-    max-height: 520px;
-    object-fit: cover;
+    height: auto;
+    max-height: 76vh;
+    object-fit: contain;
+    object-position: center;
 }
+
 .kd-festival-message-panel {
-    padding: clamp(22px, 4vw, 42px);
-    border-radius: 20px;
+    width: 100%;
+    min-height: inherit;
+    padding: clamp(24px, 5vw, 64px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     text-align: center;
     color: var(--fh-text, #402707);
-    background: linear-gradient(135deg, var(--fh-bg1, #fff9e9), var(--fh-bg2, #f7e4b8));
-    border: 1px solid rgba(120,120,120,.18);
-    box-shadow: 0 10px 30px rgba(0,0,0,.07);
+    background:
+        radial-gradient(ellipse at 15% 15%, #ffffffb8, transparent 35%),
+        radial-gradient(ellipse at 85% 80%, var(--fh-secondary), transparent 35%),
+        linear-gradient(135deg, var(--fh-bg1), var(--fh-bg2));
 }
+
 .kd-festival-message-panel h2 {
-    margin: 0 0 12px;
-    font-size: clamp(25px, 4vw, 38px);
+    margin: 0 0 18px;
+    font-size: clamp(30px, 5vw, 58px);
 }
+
 .kd-festival-message-panel p {
-    max-width: 850px;
+    max-width: 900px;
     margin: 0 auto;
-    font-size: clamp(15px, 2vw, 19px);
+    font-size: clamp(16px, 2.2vw, 23px);
     line-height: 1.85;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
+
 @media(max-width:600px) {
-    .kd-festival-media-sequence { width: calc(100% - 20px); gap: 12px; }
-    .kd-festival-media-frame { border-radius: 13px; }
-    .kd-festival-media-frame img { max-height: 320px; object-fit: contain; }
-    .kd-festival-message-panel { border-radius: 13px; }
+    .kd-festival-media-sequence,
+    .kd-festival-slide {
+        min-height: 360px;
+    }
+
+    .kd-festival-media-frame img {
+        max-height: 65vh;
+        object-fit: contain;
+    }
+
+    .kd-festival-message-panel {
+        padding: 28px 18px;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    .kd-festival-slide {
+        transition: none;
+    }
 }
 
 </style>
@@ -224,27 +283,81 @@ html[data-theme="dark"] .kd-festival-message-panel {
     'dussehra': 'May goodness, courage and happiness brighten every new beginning.',
     'christmas': 'Wishing your family a season filled with love, peace and joyful moments.'
 } %}
-<div class="kd-festival-media-sequence">
-    {% if festival_theme.gif_url %}
-    <figure class="kd-festival-media-frame">
-        <img src="{{ festival_theme.gif_url|e }}"
+
+{% set has_festival_gif = festival_theme.gif_url|default('', true)|trim %}
+{% set has_festival_banner = festival_theme.banner_url|default('', true)|trim %}
+{% set has_festival_message = festival_theme.festival_message|default('', true)|trim %}
+
+{% if has_festival_gif or has_festival_banner or has_festival_message %}
+<div class="kd-festival-media-sequence"
+     data-kd-festival-slideshow
+     aria-label="{{ festival_theme.festival_name|e }} celebration"
+     aria-live="off">
+
+    {% if has_festival_gif %}
+    <figure class="kd-festival-slide kd-festival-media-frame is-active">
+        <img src="{{ has_festival_gif|e }}"
              alt="{{ festival_theme.festival_name|e }} celebration animation"
-             loading="eager" decoding="async">
+             loading="eager"
+             decoding="async">
     </figure>
     {% endif %}
 
-    {% if festival_theme.banner_url %}
-    <figure class="kd-festival-media-frame">
-        <img src="{{ festival_theme.banner_url|e }}"
+    {% if has_festival_banner %}
+    <figure class="kd-festival-slide kd-festival-media-frame{% if not has_festival_gif %} is-active{% endif %}">
+        <img src="{{ has_festival_banner|e }}"
              alt="{{ festival_theme.festival_name|e }} festival banner"
-             loading="eager" decoding="async">
+             loading="eager"
+             decoding="async">
     </figure>
     {% endif %}
 
-    <section class="kd-festival-message-panel fh-{{ fh_key|e }}" aria-label="Festival greeting">
-        <div class="kd-festival-decoration" aria-hidden="true">{{ fh_decoration.get(fh_key, '✨ 🌸 ✨') }}</div>
-
+    {% if has_festival_message %}
+    <section class="kd-festival-slide kd-festival-message-panel fh-{{ fh_key|e }}{% if not has_festival_gif and not has_festival_banner %} is-active{% endif %}"
+             aria-label="Festival greeting">
+        <div class="kd-festival-decoration" aria-hidden="true">
+            {{ fh_decoration.get(fh_key, '? ?? ?') }}
+        </div>
         <h2>{{ festival_theme.festival_name|e }} Wishes</h2>
-        <p>{{ festival_theme.festival_message or fh_message.get(fh_key, 'Celebrate special moments with the goodness of KIYARA Dairy.') }}</p>
+        <p>{{ has_festival_message|e }}</p>
     </section>
+    {% endif %}
+
 </div>
+
+<script>
+(function () {
+    const stages = document.querySelectorAll("[data-kd-festival-slideshow]");
+
+    stages.forEach(function (stage) {
+        if (stage.dataset.initialized === "true") return;
+        stage.dataset.initialized = "true";
+
+        const slides = Array.from(
+            stage.querySelectorAll(".kd-festival-slide")
+        );
+
+        if (slides.length <= 1) return;
+
+        const reducedMotion = window.matchMedia &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        if (reducedMotion) return;
+
+        let current = slides.findIndex(function (slide) {
+            return slide.classList.contains("is-active");
+        });
+
+        if (current < 0) current = 0;
+
+        window.setInterval(function () {
+            if (document.hidden) return;
+
+            slides[current].classList.remove("is-active");
+            current = (current + 1) % slides.length;
+            slides[current].classList.add("is-active");
+        }, 8000);
+    });
+})();
+</script>
+{% endif %}
